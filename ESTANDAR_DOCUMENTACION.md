@@ -6,7 +6,7 @@
 3. **Veracidad técnica:** Prohibido documentar endpoints, tablas, tecnologías, puertos o controles inexistentes. Toda afirmación debe corresponder al código fuente y configuración vigente.
 
 ## 2. Reglas de Seguridad Documental
-- **Prohibidas rutas locales absolutas:** Nunca incluir enlaces `file:///home/...`, `C:\Users\...` o rutas de máquina personal. Usar siempre rutas relativas dentro del repositorio.
+- **Prohibidas rutas locales absolutas:** Nunca incluir enlaces con esquema `file://` a directorios personales (`/home/...`, `C:\Users\...`). Usar siempre rutas relativas dentro del repositorio.
 - **Prohibidos secretos y credenciales reales:** Nunca incluir contraseñas, claves privadas, tokens JWT activos ni secretos `.env` reales. Usar placeholders explícitos (ej. `<POSTGRES_APP_PASSWORD>`).
 - **Prohibidos datos personales reales (PII):** No incluir RUTs, teléfonos, correos o fichas FIBE reales de ciudadanos en ejemplos o capturas.
 
