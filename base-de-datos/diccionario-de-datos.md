@@ -26,14 +26,17 @@ Este documento es la **fuente de verdad técnica y arquitectónica** de la base 
 
 ## 2. Modelo Entidad-Relación Maestro y Arquitectura Conceptual
 
-### 2.1 Diagrama Entidad-Relación Original (SGRAI)
+### 2.1 Diagrama Entidad-Relación Maestro (SGRAI — Notación Chen Clásica)
 
-La fuente de verdad arquitectónica del sistema es el **Diagrama Entidad-Relación Maestro** desarrollado en el diseño fundacional del SGRAI para la Dirección de Gestión de Riesgos de Desastres de la Municipalidad de Valdivia.
+La fuente de verdad conceptual del modelo de datos es el **Diagrama Entidad-Relación** de SGRAI (migraciones `001`–`082`), unificado en notación Chen clásica:
 
-- **Diagrama Gráfico Oficial (PNG):** [`Diagrama Entidad-Relación - SGRAI.png`](./Diagrama%20Entidad-Relación%20-%20SGRAI.png)
-- **Modelo Fuente Editable (Draw.io):** [`Diagrama Entidad-Relación - SGRAI.drawio.png`](./Diagrama%20Entidad-Relación%20-%20SGRAI.drawio.png)
+- **Diagrama Gráfico Oficial (PNG):** [`diagrama_er.png`](../arquitectura/diagramas/diagrama_er.png)
+- **Modelo Fuente Editable (PlantUML / Graphviz):** [`diagrama_er.puml`](../arquitectura/diagramas/src/diagrama_er.puml)
 
-![Diagrama Entidad-Relación Maestro SGRAI](./Diagrama%20Entidad-Relación%20-%20SGRAI.png)
+> [!NOTE]
+> Las tablas técnicas auxiliares de infraestructura sin llaves foráneas (`rate_limit_buckets` y `jwt_revocados`, migración `082`) se documentan específicamente en la sección **§3.5** para mantener la claridad conceptual del diagrama ER.
+
+![Diagrama Entidad-Relación SGRAI (Notación Chen Clásica)](../arquitectura/diagramas/diagrama_er.png)
 
 ### 2.2 Entidades Fundacionales del Modelo (Concebidas desde el Inicio)
 

@@ -9,7 +9,7 @@ Este directorio contiene los **90 diagramas UML** del sistema SGRAI (fuentes Pla
 | Diagrama | Tipo | Descripción |
 |---|---|---|
 | [`diagrama_componentes_general.png`](diagrama_componentes_general.png) | Componentes | Arquitectura completa (`sgrai-web`, `sgrai-pwa`, `sgrai-api`, Caddy, PostgreSQL 16 + PostGIS, Redis 7, ClamAV, 8 roles) |
-| [`diagrama_er.png`](diagrama_er.png) | Entidad-Relación | Esquema físico completo (migraciones contiguas `001`–`082`) |
+| [`diagrama_er.png`](diagrama_er.png) | Entidad-Relación (Chen) | Modelo conceptual en notación Chen clásica (migraciones `001`–`082`; tablas auxiliares sin FK documentadas en el diccionario) |
 | [`H25-estados-evento-asistencia-social.png`](H25-estados-evento-asistencia-social.png) | Estados | Ciclo de estado de derivación a Asistencia Social post-incidente |
 | [`H72-ciclo-estado-social.png`](H72-ciclo-estado-social.png) | Estados | Ciclo completo de caso de Asistencia Social hasta su cierre |
 

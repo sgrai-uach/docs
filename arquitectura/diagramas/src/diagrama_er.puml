@@ -1,467 +1,492 @@
-@startuml
-title Diagrama Entidad-Relación Físico (Esquema PostgreSQL 16 + PostGIS — Migraciones 001–082)
-hide circle
-skinparam linetype ortho
-skinparam roundcorner 6
-skinparam shadowing false
-skinparam defaultFontName "Noto Sans", "Helvetica", "Arial", sans-serif
-skinparam defaultFontSize 10
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #14505A
-  HeaderBackgroundColor #F0F8FF
-  ArrowColor #1B6F7D
+@startdot
+graph ER {
+  layout=neato;
+  overlap=prism;
+  overlap_scaling=3.2;
+  splines=false;
+  sep="+24,24";
+  bgcolor="white";
+  pad=0.6;
+  dpi=130;
+
+  node [
+    fontname="Arial",
+    fontsize=11,
+    style=filled,
+    fillcolor="white",
+    color="black",
+    fontcolor="black",
+    penwidth=1.1
+  ];
+  edge [
+    fontname="Arial",
+    fontsize=10,
+    color="black",
+    fontcolor="black",
+    penwidth=1.0
+  ];
+
+  // ============================================================================
+  // ENTIDADES (Rectángulos - 26 entidades de dominio, migraciones 001–081)
+  // ============================================================================
+  // Seguridad y Organización
+  Rol                 [shape=box, width=1.2, height=0.5, pos="2,18"];
+  Permiso             [shape=box, width=1.3, height=0.5, pos="0,21"];
+  Usuario             [shape=box, width=1.3, height=0.5, pos="6,18"];
+  Personal            [shape=box, width=1.3, height=0.5, pos="10,19"];
+  Delegacion          [shape=box, width=1.4, height=0.5, pos="8,14"];
+  TokenRecuperacion   [shape=box, width=1.7, height=0.5, pos="4,22"];
+  AuditoriaSeguridad  [shape=box, width=1.8, height=0.5, pos="7,22"];
+
+  // Incidentes, Avisos y Evidencia
+  Informante          [shape=box, width=1.4, height=0.5, pos="0,12"];
+  TipoIncidente       [shape=box, width=1.4, height=0.5, pos="0,9"];
+  FuenteIncidente     [shape=box, width=1.5, height=0.5, pos="0,6"];
+  AvisoIncidente      [shape=box, width=1.5, height=0.5, pos="4,10"];
+  Incidente           [shape=box, width=1.4, height=0.5, pos="8,9"];
+  Adjunto             [shape=box, width=1.2, height=0.5, pos="4,5"];
+
+  // Operaciones, Logística y Terreno
+  Recurso             [shape=box, width=1.3, height=0.5, pos="16,16"];
+  Cuadrilla           [shape=box, width=1.3, height=0.5, pos="14,13"];
+  PatrullaVerificadora [shape=box, width=1.9, height=0.5, pos="14,18"];
+  Prevencion          [shape=box, width=1.4, height=0.5, pos="13,9"];
+  Mision              [shape=box, width=1.2, height=0.5, pos="15,6"];
+  MisionHito          [shape=box, width=1.3, height=0.5, pos="19,9"];
+  NotificacionMision  [shape=box, width=1.7, height=0.5, pos="19,6"];
+  ReporteTerreno      [shape=box, width=1.5, height=0.5, pos="18,3"];
+
+  // Eventos ATP, Prevención, Recuperación, Asistencia Social y Reportería
+  EventoAtp           [shape=box, width=1.3, height=0.5, pos="6,2"];
+  EventoPrevencion    [shape=box, width=1.7, height=0.5, pos="10,0"];
+  Recuperacion        [shape=box, width=1.4, height=0.5, pos="14,1"];
+  EventoAsistenciaSocial [shape=box, width=2.0, height=0.5, pos="8,5"];
+  AuditoriaExportacionReporte [shape=box, width=2.3, height=0.5, pos="2,1"];
+
+  // ============================================================================
+  // ATRIBUTOS (Óvalos - Claves primarias sin subrayado)
+  // ============================================================================
+  // Rol
+  a_rol_id [shape=ellipse, label="id_rol"];
+  a_rol_nom [shape=ellipse, label="nombre"];
+  Rol -- a_rol_id [len=0.88];
+  Rol -- a_rol_nom [len=0.88];
+
+  // Permiso
+  a_perm_id [shape=ellipse, label="id_permiso"];
+  a_perm_cod [shape=ellipse, label="codigo"];
+  a_perm_mod [shape=ellipse, label="modulo"];
+  Permiso -- a_perm_id [len=0.88];
+  Permiso -- a_perm_cod [len=0.88];
+  Permiso -- a_perm_mod [len=0.88];
+
+  // Usuario
+  a_usr_id [shape=ellipse, label="id_usuario"];
+  a_usr_rut [shape=ellipse, label="rut"];
+  a_usr_mail [shape=ellipse, label="email"];
+  a_usr_act [shape=ellipse, label="activo"];
+  a_usr_ver [shape=ellipse, label="token_version"];
+  a_usr_est [shape=ellipse, label="estado_operativo"];
+  Usuario -- a_usr_id [len=0.88];
+  Usuario -- a_usr_rut [len=0.88];
+  Usuario -- a_usr_mail [len=0.88];
+  Usuario -- a_usr_act [len=0.88];
+  Usuario -- a_usr_ver [len=0.88];
+  Usuario -- a_usr_est [len=0.88];
+
+  // Personal
+  a_pers_id [shape=ellipse, label="id_personal"];
+  a_pers_rut [shape=ellipse, label="rut"];
+  a_pers_nom [shape=ellipse, label="nombre"];
+  a_pers_car [shape=ellipse, label="cargo"];
+  a_pers_act [shape=ellipse, label="activo"];
+  Personal -- a_pers_id [len=0.88];
+  Personal -- a_pers_rut [len=0.88];
+  Personal -- a_pers_nom [len=0.88];
+  Personal -- a_pers_car [len=0.88];
+  Personal -- a_pers_act [len=0.88];
+
+  // Delegacion
+  a_del_id [shape=ellipse, label="id_delegacion"];
+  a_del_nom [shape=ellipse, label="nombre"];
+  a_del_cod [shape=ellipse, label="codigo"];
+  a_del_lim [shape=ellipse, label="limite"];
+  Delegacion -- a_del_id [len=0.88];
+  Delegacion -- a_del_nom [len=0.88];
+  Delegacion -- a_del_cod [len=0.88];
+  Delegacion -- a_del_lim [len=0.88];
+
+  // TokenRecuperacion
+  a_tok_id [shape=ellipse, label="id_token"];
+  a_tok_hash [shape=ellipse, label="token_hash"];
+  a_tok_exp [shape=ellipse, label="expira_en"];
+  a_tok_uso [shape=ellipse, label="usado_en"];
+  TokenRecuperacion -- a_tok_id [len=0.88];
+  TokenRecuperacion -- a_tok_hash [len=0.88];
+  TokenRecuperacion -- a_tok_exp [len=0.88];
+  TokenRecuperacion -- a_tok_uso [len=0.88];
+
+  // AuditoriaSeguridad
+  a_aud_id [shape=ellipse, label="id_auditoria"];
+  a_aud_evt [shape=ellipse, label="evento"];
+  a_aud_sev [shape=ellipse, label="severidad"];
+  a_aud_ip [shape=ellipse, label="ip"];
+  a_aud_cre [shape=ellipse, label="creado_en"];
+  AuditoriaSeguridad -- a_aud_id [len=0.88];
+  AuditoriaSeguridad -- a_aud_evt [len=0.88];
+  AuditoriaSeguridad -- a_aud_sev [len=0.88];
+  AuditoriaSeguridad -- a_aud_ip [len=0.88];
+  AuditoriaSeguridad -- a_aud_cre [len=0.88];
+
+  // Informante
+  a_inf_id [shape=ellipse, label="id_informante"];
+  a_inf_rut [shape=ellipse, label="rut"];
+  a_inf_nom [shape=ellipse, label="nombre"];
+  a_inf_tel [shape=ellipse, label="telefono"];
+  Informante -- a_inf_id [len=0.88];
+  Informante -- a_inf_rut [len=0.88];
+  Informante -- a_inf_nom [len=0.88];
+  Informante -- a_inf_tel [len=0.88];
+
+  // TipoIncidente
+  a_tip_id [shape=ellipse, label="id_tipo"];
+  a_tip_cod [shape=ellipse, label="codigo"];
+  a_tip_nom [shape=ellipse, label="nombre"];
+  TipoIncidente -- a_tip_id [len=0.88];
+  TipoIncidente -- a_tip_cod [len=0.88];
+  TipoIncidente -- a_tip_nom [len=0.88];
+
+  // FuenteIncidente
+  a_fue_id [shape=ellipse, label="id_fuente"];
+  a_fue_cod [shape=ellipse, label="codigo"];
+  a_fue_nom [shape=ellipse, label="nombre"];
+  FuenteIncidente -- a_fue_id [len=0.88];
+  FuenteIncidente -- a_fue_cod [len=0.88];
+  FuenteIncidente -- a_fue_nom [len=0.88];
+
+  // AvisoIncidente
+  a_avi_id [shape=ellipse, label="id_aviso"];
+  a_avi_seg [shape=ellipse, label="codigo_seguimiento"];
+  a_avi_est [shape=ellipse, label="estado"];
+  a_avi_dir [shape=ellipse, label="direccion"];
+  a_avi_ubi [shape=ellipse, label="ubicacion"];
+  AvisoIncidente -- a_avi_id [len=0.88];
+  AvisoIncidente -- a_avi_seg [len=0.88];
+  AvisoIncidente -- a_avi_est [len=0.88];
+  AvisoIncidente -- a_avi_dir [len=0.88];
+  AvisoIncidente -- a_avi_ubi [len=0.88];
+
+  // Incidente
+  a_inc_id [shape=ellipse, label="id_incidente"];
+  a_inc_cod [shape=ellipse, label="codigo"];
+  a_inc_est [shape=ellipse, label="estado"];
+  a_inc_pri [shape=ellipse, label="prioridad"];
+  a_inc_ubi [shape=ellipse, label="ubicacion"];
+  a_inc_per [shape=ellipse, label="personas_afectadas"];
+  a_inc_cie [shape=ellipse, label="fecha_cierre"];
+  Incidente -- a_inc_id [len=0.92];
+  Incidente -- a_inc_cod [len=0.92];
+  Incidente -- a_inc_est [len=0.92];
+  Incidente -- a_inc_pri [len=0.92];
+  Incidente -- a_inc_ubi [len=0.92];
+  Incidente -- a_inc_per [len=0.92];
+  Incidente -- a_inc_cie [len=0.92];
+
+  // Adjunto
+  a_adj_id [shape=ellipse, label="id_adjunto"];
+  a_adj_nom [shape=ellipse, label="nombre_archivo"];
+  a_adj_mim [shape=ellipse, label="mime_type"];
+  a_adj_sha [shape=ellipse, label="sha256"];
+  Adjunto -- a_adj_id [len=0.88];
+  Adjunto -- a_adj_nom [len=0.88];
+  Adjunto -- a_adj_mim [len=0.88];
+  Adjunto -- a_adj_sha [len=0.88];
+
+  // Recurso
+  a_rec_id [shape=ellipse, label="id_recurso"];
+  a_rec_cod [shape=ellipse, label="codigo"];
+  a_rec_nom [shape=ellipse, label="nombre"];
+  a_rec_tip [shape=ellipse, label="tipo"];
+  a_rec_stot [shape=ellipse, label="stock_total"];
+  a_rec_sdis [shape=ellipse, label="stock_disponible"];
+  Recurso -- a_rec_id [len=0.88];
+  Recurso -- a_rec_cod [len=0.88];
+  Recurso -- a_rec_nom [len=0.88];
+  Recurso -- a_rec_tip [len=0.88];
+  Recurso -- a_rec_stot [len=0.88];
+  Recurso -- a_rec_sdis [len=0.88];
+
+  // PatrullaVerificadora
+  a_pat_id [shape=ellipse, label="id_patrulla"];
+  a_pat_cod [shape=ellipse, label="codigo"];
+  a_pat_nom [shape=ellipse, label="nombre"];
+  a_pat_est [shape=ellipse, label="estado"];
+  a_pat_ubi [shape=ellipse, label="ultima_ubicacion"];
+  PatrullaVerificadora -- a_pat_id [len=0.88];
+  PatrullaVerificadora -- a_pat_cod [len=0.88];
+  PatrullaVerificadora -- a_pat_nom [len=0.88];
+  PatrullaVerificadora -- a_pat_est [len=0.88];
+  PatrullaVerificadora -- a_pat_ubi [len=0.88];
+
+  // Cuadrilla
+  a_cua_id [shape=ellipse, label="id_cuadrilla"];
+  a_cua_cod [shape=ellipse, label="codigo"];
+  a_cua_nom [shape=ellipse, label="nombre"];
+  a_cua_est [shape=ellipse, label="estado"];
+  a_cua_ubi [shape=ellipse, label="ultima_ubicacion"];
+  Cuadrilla -- a_cua_id [len=0.88];
+  Cuadrilla -- a_cua_cod [len=0.88];
+  Cuadrilla -- a_cua_nom [len=0.88];
+  Cuadrilla -- a_cua_est [len=0.88];
+  Cuadrilla -- a_cua_ubi [len=0.88];
+
+  // Prevencion
+  a_prv_id [shape=ellipse, label="id_prevencion"];
+  a_prv_nom [shape=ellipse, label="nombre"];
+  a_prv_rie [shape=ellipse, label="nivel_riesgo"];
+  a_prv_ubi [shape=ellipse, label="ubicacion"];
+  Prevencion -- a_prv_id [len=0.88];
+  Prevencion -- a_prv_nom [len=0.88];
+  Prevencion -- a_prv_rie [len=0.88];
+  Prevencion -- a_prv_ubi [len=0.88];
+
+  // Mision
+  a_mis_id [shape=ellipse, label="id_mision"];
+  a_mis_tip [shape=ellipse, label="tipo"];
+  a_mis_est [shape=ellipse, label="estado"];
+  a_mis_ini [shape=ellipse, label="fecha_inicio"];
+  a_mis_fin [shape=ellipse, label="fecha_fin"];
+  Mision -- a_mis_id [len=0.88];
+  Mision -- a_mis_tip [len=0.88];
+  Mision -- a_mis_est [len=0.88];
+  Mision -- a_mis_ini [len=0.88];
+  Mision -- a_mis_fin [len=0.88];
+
+  // MisionHito
+  a_hit_id [shape=ellipse, label="id_hito"];
+  a_hit_tip [shape=ellipse, label="tipo_hito"];
+  a_hit_des [shape=ellipse, label="descripcion"];
+  a_hit_cre [shape=ellipse, label="creado_en"];
+  MisionHito -- a_hit_id [len=0.88];
+  MisionHito -- a_hit_tip [len=0.88];
+  MisionHito -- a_hit_des [len=0.88];
+  MisionHito -- a_hit_cre [len=0.88];
+
+  // NotificacionMision
+  a_not_id [shape=ellipse, label="id_notificacion"];
+  a_not_est [shape=ellipse, label="estado"];
+  a_not_lei [shape=ellipse, label="leida_en"];
+  NotificacionMision -- a_not_id [len=0.88];
+  NotificacionMision -- a_not_est [len=0.88];
+  NotificacionMision -- a_not_lei [len=0.88];
+
+  // ReporteTerreno
+  a_rep_id [shape=ellipse, label="id_reporte"];
+  a_rep_tip [shape=ellipse, label="tipo_reporte"];
+  a_rep_res [shape=ellipse, label="resumen"];
+  a_rep_per [shape=ellipse, label="personas_afectadas"];
+  ReporteTerreno -- a_rep_id [len=0.88];
+  ReporteTerreno -- a_rep_tip [len=0.88];
+  ReporteTerreno -- a_rep_res [len=0.88];
+  ReporteTerreno -- a_rep_per [len=0.88];
+
+  // EventoAtp
+  a_atp_id [shape=ellipse, label="id_evento_atp"];
+  a_atp_cod [shape=ellipse, label="codigo"];
+  a_atp_nom [shape=ellipse, label="nombre"];
+  a_atp_niv [shape=ellipse, label="nivel_alerta"];
+  a_atp_est [shape=ellipse, label="estado"];
+  EventoAtp -- a_atp_id [len=0.88];
+  EventoAtp -- a_atp_cod [len=0.88];
+  EventoAtp -- a_atp_nom [len=0.88];
+  EventoAtp -- a_atp_niv [len=0.88];
+  EventoAtp -- a_atp_est [len=0.88];
+
+  // EventoPrevencion
+  a_evp_id [shape=ellipse, label="id_ev_prevencion"];
+  a_evp_cod [shape=ellipse, label="codigo"];
+  a_evp_nom [shape=ellipse, label="nombre"];
+  a_evp_est [shape=ellipse, label="estado"];
+  a_evp_ini [shape=ellipse, label="fecha_inicio"];
+  EventoPrevencion -- a_evp_id [len=0.88];
+  EventoPrevencion -- a_evp_cod [len=0.88];
+  EventoPrevencion -- a_evp_nom [len=0.88];
+  EventoPrevencion -- a_evp_est [len=0.88];
+  EventoPrevencion -- a_evp_ini [len=0.88];
+
+  // Recuperacion
+  a_rcp_id [shape=ellipse, label="id_recuperacion"];
+  a_rcp_cod [shape=ellipse, label="codigo"];
+  a_rcp_est [shape=ellipse, label="estado"];
+  Recuperacion -- a_rcp_id [len=0.88];
+  Recuperacion -- a_rcp_cod [len=0.88];
+  Recuperacion -- a_rcp_est [len=0.88];
+
+  // EventoAsistenciaSocial
+  a_soc_id [shape=ellipse, label="id_ev_social"];
+  a_soc_cod [shape=ellipse, label="codigo"];
+  a_soc_est [shape=ellipse, label="estado"];
+  a_soc_fib [shape=ellipse, label="ficha_fibe"];
+  a_soc_cie [shape=ellipse, label="fecha_cierre"];
+  EventoAsistenciaSocial -- a_soc_id [len=0.88];
+  EventoAsistenciaSocial -- a_soc_cod [len=0.88];
+  EventoAsistenciaSocial -- a_soc_est [len=0.88];
+  EventoAsistenciaSocial -- a_soc_fib [len=0.88];
+  EventoAsistenciaSocial -- a_soc_cie [len=0.88];
+
+  // AuditoriaExportacionReporte
+  a_exp_id [shape=ellipse, label="id_exportacion"];
+  a_exp_tip [shape=ellipse, label="tipo_reporte"];
+  a_exp_fmt [shape=ellipse, label="formato"];
+  a_exp_arc [shape=ellipse, label="nombre_archivo"];
+  AuditoriaExportacionReporte -- a_exp_id [len=0.88];
+  AuditoriaExportacionReporte -- a_exp_tip [len=0.88];
+  AuditoriaExportacionReporte -- a_exp_fmt [len=0.88];
+  AuditoriaExportacionReporte -- a_exp_arc [len=0.88];
+
+  // ============================================================================
+  // RELACIONES (Rombos con cardinalidades 1 / N)
+  // ============================================================================
+  // Seguridad y Organización
+  r_rol_perm     [shape=diamond, label="posee", width=1.1, height=0.75];
+  a_rp_asig      [shape=ellipse, label="asignado_por"];
+  r_rol_perm -- a_rp_asig [len=0.88];
+  Rol     -- r_rol_perm [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+  r_rol_perm -- Permiso [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_rol_usr      [shape=diamond, label="asigna", width=1.1, height=0.75];
+  Rol     -- r_rol_usr [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_rol_usr -- Usuario [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_usr_pers     [shape=diamond, label="corresponde", width=1.35, height=0.8];
+  Usuario -- r_usr_pers [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_usr_pers -- Personal [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+
+  r_del_usr      [shape=diamond, label="pertenece", width=1.2, height=0.75];
+  Delegacion -- r_del_usr [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_del_usr  -- Usuario   [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_usr_tok      [shape=diamond, label="solicita", width=1.1, height=0.75];
+  Usuario -- r_usr_tok [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_usr_tok -- TokenRecuperacion [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_usr_aud      [shape=diamond, label="registra", width=1.1, height=0.75];
+  Usuario -- r_usr_aud [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_usr_aud -- AuditoriaSeguridad [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  // Incidentes, Avisos y Evidencia
+  r_inf_avi      [shape=diamond, label="envia", width=1.1, height=0.75];
+  Informante -- r_inf_avi [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_inf_avi  -- AvisoIncidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_tip_inc      [shape=diamond, label="clasifica", width=1.15, height=0.75];
+  TipoIncidente -- r_tip_inc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_tip_inc     -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_fue_inc      [shape=diamond, label="origina", width=1.1, height=0.75];
+  FuenteIncidente -- r_fue_inc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_fue_inc       -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_avi_inc      [shape=diamond, label="promueve", width=1.2, height=0.75];
+  AvisoIncidente -- r_avi_inc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_avi_inc      -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+
+  r_del_inc      [shape=diamond, label="ubica", width=1.1, height=0.75];
+  Delegacion -- r_del_inc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_del_inc  -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_inc_adj      [shape=diamond, label="incluye", width=1.1, height=0.75];
+  Incidente -- r_inc_adj [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_inc_adj -- Adjunto   [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  // Operaciones, Logística y Terreno
+  r_pat_pers     [shape=diamond, label="integra", width=1.1, height=0.75];
+  a_pp_lid       [shape=ellipse, label="es_lider"];
+  r_pat_pers -- a_pp_lid [len=0.88];
+  PatrullaVerificadora -- r_pat_pers [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+  r_pat_pers -- Personal [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_cua_pers     [shape=diamond, label="conforma", width=1.2, height=0.75];
+  a_cp_lid       [shape=ellipse, label="es_lider"];
+  r_cua_pers -- a_cp_lid [len=0.88];
+  Cuadrilla  -- r_cua_pers [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+  r_cua_pers -- Personal [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_cua_rec      [shape=diamond, label="asigna", width=1.1, height=0.75];
+  a_cr_can       [shape=ellipse, label="cantidad"];
+  r_cua_rec -- a_cr_can [len=0.88];
+  Cuadrilla -- r_cua_rec [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+  r_cua_rec -- Recurso   [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_inc_mis      [shape=diamond, label="genera", width=1.1, height=0.75];
+  Incidente -- r_inc_mis [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_inc_mis -- Mision    [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_prv_mis      [shape=diamond, label="origina", width=1.1, height=0.75];
+  Prevencion -- r_prv_mis [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_prv_mis  -- Mision    [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_pat_mis      [shape=diamond, label="verifica", width=1.1, height=0.75];
+  PatrullaVerificadora -- r_pat_mis [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_pat_mis -- Mision    [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_cua_mis      [shape=diamond, label="ejecuta", width=1.1, height=0.75];
+  Cuadrilla -- r_cua_mis [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_cua_mis -- Mision    [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_mis_hit      [shape=diamond, label="registra", width=1.15, height=0.75];
+  Mision    -- r_mis_hit [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_mis_hit -- MisionHito [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_mis_not      [shape=diamond, label="notifica", width=1.15, height=0.75];
+  Mision    -- r_mis_not [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_mis_not -- NotificacionMision [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_mis_rep      [shape=diamond, label="produce", width=1.15, height=0.75];
+  Mision    -- r_mis_rep [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_mis_rep -- ReporteTerreno [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  // Eventos ATP, Prevención, Recuperación, Social y Reportería
+  r_atp_del      [shape=diamond, label="abarca", width=1.1, height=0.75];
+  EventoAtp -- r_atp_del [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+  r_atp_del -- Delegacion [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+
+  r_atp_inc      [shape=diamond, label="agrupa", width=1.1, height=0.75];
+  EventoAtp -- r_atp_inc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_atp_inc -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_evp_rec      [shape=diamond, label="utiliza", width=1.1, height=0.75];
+  a_ep_casg      [shape=ellipse, label="cantidad_asignada"];
+  a_ep_cdev      [shape=ellipse, label="cantidad_devuelta"];
+  r_evp_rec -- a_ep_casg [len=0.88];
+  r_evp_rec -- a_ep_cdev [len=0.88];
+  EventoPrevencion -- r_evp_rec [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+  r_evp_rec        -- Recurso   [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+
+  r_rcp_rec      [shape=diamond, label="emplea", width=1.1, height=0.75];
+  a_rr_casg      [shape=ellipse, label="cantidad_asignada"];
+  a_rr_ccon      [shape=ellipse, label="cantidad_consumida"];
+  a_rr_cdev      [shape=ellipse, label="cantidad_devuelta"];
+  r_rcp_rec -- a_rr_casg [len=0.88];
+  r_rcp_rec -- a_rr_ccon [len=0.88];
+  r_rcp_rec -- a_rr_cdev [len=0.88];
+  Recuperacion -- r_rcp_rec [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+  r_rcp_rec    -- Recurso   [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
+
+  r_inc_rcp      [shape=diamond, label="deriva", width=1.1, height=0.75];
+  Incidente    -- r_inc_rcp [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_inc_rcp    -- Recuperacion [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_inc_soc      [shape=diamond, label="asiste", width=1.1, height=0.75];
+  Incidente    -- r_inc_soc [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_inc_soc    -- EventoAsistenciaSocial [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_atp_evp      [shape=diamond, label="contiene", width=1.15, height=0.75];
+  EventoAtp    -- r_atp_evp [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.7];
+  r_atp_evp    -- EventoPrevencion [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.7];
+
+  r_usr_exp      [shape=diamond, label="exporta", width=1.1, height=0.75];
+  Usuario      -- r_usr_exp [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >, len=2.9];
+  r_usr_exp    -- AuditoriaExportacionReporte [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >, len=2.9];
 }
-
-package "Seguridad, RBAC y Auditoría" #F9FAFB {
-  entity "rol" as rol {
-    * id : UUID <<PK>>
-    --
-    * nombre : VARCHAR(50) <<UK>>
-    descripcion : TEXT
-  }
-
-  entity "permiso" as permiso {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(100) <<UK>>
-    * modulo : VARCHAR(50)
-    descripcion : TEXT
-  }
-
-  entity "rol_permiso" as rol_permiso {
-    * rol_id : UUID <<PK,FK>>
-    * permiso_id : UUID <<PK,FK>>
-    --
-    asignado_por : UUID <<FK>>
-    creado_en : TIMESTAMPTZ
-  }
-
-  entity "delegacion" as delegacion {
-    * id : UUID <<PK>>
-    --
-    * nombre : VARCHAR(100) <<UK>>
-    codigo : VARCHAR(20)
-    limite : GEOMETRY(MultiPolygon, 4326)
-  }
-
-  entity "usuario" as usuario {
-    * id : UUID <<PK>>
-    --
-    * rut : VARCHAR(15) <<UK>>
-    * correo : VARCHAR(150) <<UK>>
-    * password_hash : TEXT
-    * rol_id : UUID <<FK>>
-    delegacion_id : UUID <<FK>>
-    * activo : BOOLEAN
-    * token_version : INTEGER
-    estado_operativo : VARCHAR(30)
-  }
-
-  entity "personal" as personal {
-    * id : UUID <<PK>>
-    --
-    usuario_id : UUID <<FK>>
-    delegacion_id : UUID <<FK>>
-    * rut : VARCHAR(15) <<UK>>
-    * nombre : VARCHAR(150)
-    cargo : VARCHAR(100)
-    telefono : VARCHAR(30)
-    * activo : BOOLEAN
-  }
-
-  entity "token_recuperacion_contrasena" as token_rec {
-    * id : UUID <<PK>>
-    --
-    * usuario_id : UUID <<FK>>
-    * token_hash : VARCHAR(128) <<UK>>
-    * expira_en : TIMESTAMPTZ
-    usado_en : TIMESTAMPTZ
-  }
-
-  entity "auditoria_seguridad" as aud_seg {
-    * id : UUID <<PK>>
-    --
-    * evento : VARCHAR(80)
-    usuario_id : UUID <<FK>>
-    ip : VARCHAR(64)
-    detalle : JSONB
-    * creado_en : TIMESTAMPTZ
-  }
-
-  entity "rate_limit_buckets" as rl_buckets {
-    * clave : VARCHAR(160) <<PK>>
-    --
-    * contador : INTEGER
-    * expira_en : TIMESTAMPTZ
-  }
-
-  entity "jwt_revocados" as jwt_rev {
-    * jti : VARCHAR(64) <<PK>>
-    --
-    * expira_en : TIMESTAMPTZ
-  }
-}
-
-package "Incidentes, Avisos y Evidencia" #FEFCE8 {
-  entity "informante" as informante {
-    * id : UUID <<PK>>
-    --
-    rut : VARCHAR(15)
-    nombre : VARCHAR(150)
-    telefono : VARCHAR(30)
-    correo : VARCHAR(150)
-  }
-
-  entity "tipo_incidente" as tipo_inc {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(50) <<UK>>
-    * nombre : VARCHAR(100)
-    * activo : BOOLEAN
-  }
-
-  entity "fuente_incidente" as fuente_inc {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(50) <<UK>>
-    * nombre : VARCHAR(100)
-  }
-
-  entity "aviso_incidente" as aviso {
-    * id : UUID <<PK>>
-    --
-    * codigo_seguimiento : VARCHAR(20) <<UK>>
-    tipo_incidente_id : UUID <<FK>>
-    fuente_incidente_id : UUID <<FK>>
-    informante_id : UUID <<FK>>
-    operador_id : UUID <<FK>>
-    incidente_id : UUID <<FK>>
-    duplicado_de_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    ubicacion : GEOMETRY(Point, 4326)
-    direccion : TEXT
-    descripcion : TEXT
-  }
-
-  entity "incidente" as incidente {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    * tipo_incidente_id : UUID <<FK>>
-    * fuente_incidente_id : UUID <<FK>>
-    delegacion_id : UUID <<FK>>
-    informante_id : UUID <<FK>>
-    operador_id : UUID <<FK>>
-    encargado_id : UUID <<FK>>
-    evento_atp_id : UUID <<FK>>
-    punto_critico_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    * prioridad : VARCHAR(20)
-    ubicacion : GEOMETRY(Point, 4326)
-    personas_afectadas : INTEGER
-    requiere_asistencia_social : BOOLEAN
-    fecha_cierre : TIMESTAMPTZ
-  }
-
-  entity "adjunto" as adjunto {
-    * id : UUID <<PK>>
-    --
-    aviso_id : UUID <<FK>>
-    incidente_id : UUID <<FK>>
-    reporte_terreno_id : UUID <<FK>>
-    subido_por_id : UUID <<FK>>
-    * nombre_archivo : VARCHAR(255)
-    * mime_type : VARCHAR(100)
-    * sha256 : VARCHAR(64)
-    * tamano_bytes : BIGINT
-  }
-}
-
-package "Operaciones, Logística y Terreno" #F0FDF4 {
-  entity "recurso" as recurso {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(50) <<UK>>
-    * nombre : VARCHAR(150)
-    * tipo : VARCHAR(50)
-    delegacion_id : UUID <<FK>>
-    creado_por_id : UUID <<FK>>
-    * stock_total : INTEGER
-    * stock_disponible : INTEGER
-    * estado : VARCHAR(30)
-    * activo : BOOLEAN
-  }
-
-  entity "patrulla_verificadora" as patrulla {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    * nombre : VARCHAR(100)
-    delegacion_id : UUID <<FK>>
-    lider_usuario_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    ultima_ubicacion : GEOMETRY(Point, 4326)
-    * activo : BOOLEAN
-  }
-
-  entity "patrulla_personal" as patrulla_pers {
-    * patrulla_id : UUID <<PK,FK>>
-    * personal_id : UUID <<PK,FK>>
-    --
-    * es_lider : BOOLEAN
-  }
-
-  entity "cuadrilla" as cuadrilla {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    * nombre : VARCHAR(100)
-    delegacion_id : UUID <<FK>>
-    lider_usuario_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    ultima_ubicacion : GEOMETRY(Point, 4326)
-    * activo : BOOLEAN
-  }
-
-  entity "cuadrilla_personal" as cuad_pers {
-    * cuadrilla_id : UUID <<PK,FK>>
-    * personal_id : UUID <<PK,FK>>
-    --
-    * es_lider : BOOLEAN
-  }
-
-  entity "cuadrilla_recurso" as cuad_rec {
-    * id : UUID <<PK>>
-    --
-    * cuadrilla_id : UUID <<FK>>
-    * recurso_id : UUID <<FK>>
-    * cantidad : INTEGER
-    * activo : BOOLEAN
-  }
-
-  entity "prevencion" as prevencion {
-    * id : UUID <<PK>>
-    --
-    * nombre : VARCHAR(150)
-    delegacion_id : UUID <<FK>>
-    * nivel_riesgo : VARCHAR(30)
-    ubicacion : GEOMETRY(Point, 4326)
-    * activo : BOOLEAN
-  }
-
-  entity "mision" as mision {
-    * id : UUID <<PK>>
-    --
-    incidente_id : UUID <<FK>>
-    prevencion_id : UUID <<FK>>
-    patrulla_id : UUID <<FK>>
-    cuadrilla_id : UUID <<FK>>
-    despachador_id : UUID <<FK>>
-    * tipo : VARCHAR(30)
-    * estado : VARCHAR(30)
-    fecha_inicio : TIMESTAMPTZ
-    fecha_fin : TIMESTAMPTZ
-  }
-
-  entity "mision_hito" as mision_hito {
-    * id : UUID <<PK>>
-    --
-    * mision_id : UUID <<FK>>
-    usuario_id : UUID <<FK>>
-    * tipo_hito : VARCHAR(50)
-    descripcion : TEXT
-    ubicacion : GEOMETRY(Point, 4326)
-    * creado_en : TIMESTAMPTZ
-  }
-
-  entity "notificaciones_mision" as notif_mision {
-    * id : UUID <<PK>>
-    --
-    * mision_id : UUID <<FK>>
-    * usuario_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    leida_en : TIMESTAMPTZ
-  }
-
-  entity "reporte_terreno" as rep_terreno {
-    * id : UUID <<PK>>
-    --
-    * mision_id : UUID <<FK>>
-    * usuario_id : UUID <<FK>>
-    * tipo_reporte : VARCHAR(40)
-    resumen : TEXT
-    personas_afectadas : INTEGER
-    requiere_asistencia_social : BOOLEAN
-    * creado_en : TIMESTAMPTZ
-  }
-}
-
-package "Eventos ATP, Prevención, Recuperación y Asistencia Social" #EFF6FF {
-  entity "evento_atp" as evento_atp {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    * nombre : VARCHAR(150)
-    * tipo : VARCHAR(50)
-    * estado : VARCHAR(30)
-    creado_por_id : UUID <<FK>>
-    * activo : BOOLEAN
-    eliminado_en : TIMESTAMPTZ
-    eliminado_por_id : UUID <<FK>>
-  }
-
-  entity "evento_atp_delegacion" as evento_atp_del {
-    * evento_atp_id : UUID <<PK,FK>>
-    * delegacion_id : UUID <<PK,FK>>
-  }
-
-  entity "evento_prevencion" as ev_prev {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    * nombre : VARCHAR(150)
-    delegacion_id : UUID <<FK>>
-    evento_atp_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    fecha_inicio : TIMESTAMPTZ
-    fecha_fin : TIMESTAMPTZ
-  }
-
-  entity "evento_prevencion_recurso" as ev_prev_rec {
-    * id : UUID <<PK>>
-    --
-    * evento_prevencion_id : UUID <<FK>>
-    * recurso_id : UUID <<FK>>
-    * cantidad_asignada : INTEGER
-    cantidad_devuelta : INTEGER
-  }
-
-  entity "recuperacion" as recuperacion {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    incidente_id : UUID <<FK>>
-    mision_id : UUID <<FK>>
-    evento_atp_id : UUID <<FK>>
-    cuadrilla_id : UUID <<FK>>
-    cerrado_por_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-  }
-
-  entity "recuperacion_recurso" as rec_recurso {
-    * id : UUID <<PK>>
-    --
-    * recuperacion_id : UUID <<FK>>
-    * recurso_id : UUID <<FK>>
-    * cantidad_asignada : INTEGER
-    cantidad_consumida : INTEGER
-    cantidad_devuelta : INTEGER
-    devuelto_en : TIMESTAMPTZ
-    descontado_de_uso : BOOLEAN
-  }
-
-  entity "evento_asistencia_social" as ev_social {
-    * id : UUID <<PK>>
-    --
-    * codigo : VARCHAR(30) <<UK>>
-    incidente_id : UUID <<FK>>
-    asistente_social_id : UUID <<FK>>
-    * estado : VARCHAR(30)
-    ficha_fibe : JSONB
-    observaciones_cierre : TEXT
-    fecha_cierre : TIMESTAMPTZ
-  }
-
-  entity "auditoria_exportacion_reporte" as aud_senapred {
-    * id : UUID <<PK>>
-    --
-    * tipo_reporte : VARCHAR(50)
-    * formato : VARCHAR(10)
-    * usuario_id : UUID <<FK>>
-    delegacion_id : UUID <<FK>>
-    evento_atp_id : UUID <<FK>>
-    nombre_archivo : VARCHAR(255)
-    * creado_en : TIMESTAMPTZ
-  }
-}
-
-' Relaciones Seguridad
-rol ||--o{ usuario : "asigna"
-rol ||--o{ rol_permiso
-permiso ||--o{ rol_permiso
-delegacion ||--o{ usuario
-delegacion ||--o{ personal
-usuario ||--o| personal
-usuario ||--o{ token_rec
-usuario ||--o{ aud_seg
-
-' Relaciones Incidentes y Avisos
-tipo_inc ||--o{ aviso
-fuente_inc ||--o{ aviso
-informante ||--o{ aviso
-usuario ||--o{ aviso
-incidente ||--o| aviso : "promovido_a"
-aviso ||--o{ aviso : "duplicado_de"
-
-tipo_inc ||--o{ incidente
-fuente_inc ||--o{ incidente
-delegacion ||--o{ incidente
-informante ||--o{ incidente
-usuario ||--o{ incidente
-prevencion ||--o{ incidente
-evento_atp ||--o{ incidente
-
-aviso ||--o{ adjunto
-incidente ||--o{ adjunto
-rep_terreno ||--o{ adjunto
-usuario ||--o{ adjunto
-
-' Relaciones Operaciones y Terreno
-delegacion ||--o{ recurso
-delegacion ||--o{ patrulla
-delegacion ||--o{ cuadrilla
-delegacion ||--o{ prevencion
-
-patrulla ||--o{ patrulla_pers
-personal ||--o{ patrulla_pers
-cuadrilla ||--o{ cuad_pers
-personal ||--o{ cuad_pers
-cuadrilla ||--o{ cuad_rec
-recurso ||--o{ cuad_rec
-
-incidente ||--o{ mision
-prevencion ||--o{ mision
-patrulla ||--o{ mision
-cuadrilla ||--o{ mision
-usuario ||--o{ mision
-
-mision ||--o{ mision_hito
-mision ||--o{ notif_mision
-usuario ||--o{ notif_mision
-mision ||--o{ rep_terreno
-usuario ||--o{ rep_terreno
-
-' Relaciones Eventos ATP, Prevención, Recuperación y Social
-evento_atp ||--o{ evento_atp_del
-delegacion ||--o{ evento_atp_del
-evento_atp ||--o{ ev_prev
-delegacion ||--o{ ev_prev
-ev_prev ||--o{ ev_prev_rec
-recurso ||--o{ ev_prev_rec
-
-incidente ||--o{ recuperacion
-mision ||--o{ recuperacion
-evento_atp ||--o{ recuperacion
-cuadrilla ||--o{ recuperacion
-recuperacion ||--o{ rec_recurso
-recurso ||--o{ rec_recurso
-
-incidente ||--o{ ev_social
-usuario ||--o{ ev_social
-
-usuario ||--o{ aud_senapred
-delegacion ||--o{ aud_senapred
-evento_atp ||--o{ aud_senapred
-
-@enduml
+@enddot
