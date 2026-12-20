@@ -1,0 +1,43 @@
+# Matriz de Roles, Permisos RBAC y Aislamiento de Datos (`PCG-03`)
+
+## 1. Perfiles Institucionales (8 Roles Canónicos)
+
+| Rol | Código | Ámbito | Descripción Operativa |
+|---|---|---|---|
+| **Administrador** | `ADMIN` | Global / Mando | Administración integral de personal, roles, permisos, delegaciones, catálogos y configuración. |
+| **Encargado** | `ENCARGADO` | Mando / Despacho | Gestión de tablero Kanban, verificación de avisos, despacho de misiones, ATP, prevención y recuperación. |
+| **Supervisor Estratégico** | `SUPERVISOR` | Supervisión (Solo Lectura + Reportería) | Visualización estratégica de incidentes, mapa, misiones, estadísticas y exportación de informes SENAPRED Alfa 37-G. |
+| **Call Center** | `CALL_CENTER` | Recepción | Registro y seguimiento de avisos e incidentes ciudadanos. |
+| **Asistente Social** | `ASISTENTE_SOCIAL` | Asistencia Social | Gestión de eventos de asistencia social, fichas FIBE y entrega de ayuda. |
+| **Patrulla Verificadora** | `PATRULLA_VERIFICADORA` / `PATRULLA` | Terreno (`sgrai-pwa`) | Verificación en terreno de avisos/incidentes, evaluación de prioridad, tipología y reporte de cierre. |
+| **Delegado de Cuadrilla** | `DELEGADO_CUADRILLA` / `CUADRILLA` | Terreno (`sgrai-pwa`) | Ejecución de misiones de respuesta/recuperación en terreno, solicitud de apoyo y cierre operativo. |
+| **Observador Sin Permisos** | `OBSERVADOR` | Auditoría / Restringido | Perfil sin permisos operativos asignados para pruebas de denegación por defecto. |
+
+---
+
+## 2. Permisos Granulares por Módulo
+
+| Módulo | Códigos de Permiso |
+|---|---|
+| **Seguridad y Personal** | `seguridad:roles:leer`, `seguridad:roles:gestionar`, `personal:leer`, `personal:crear`, `personal:gestionar` |
+| **Incidentes y Avisos** | `incidentes:kanban`, `incidentes:leer`, `incidentes:crear`, `incidentes:editar` |
+| **Misiones y Terreno** | `misiones:leer`, `misiones:asignar`, `misiones:terreno:verificar`, `misiones:terreno:ejecutar`, `reportes:crear` |
+| **Geolocalización** | `geolocalizacion:mapa:leer` |
+| **Eventos ATP / Prevención / Recuperación** | `eventos_atp:leer`, `eventos_atp:crear`, `eventos_atp:editar`, `eventos_atp:eliminar`, `prevencion:eventos:leer`, `prevencion:eventos:cerrar`, `recuperacion:eventos:leer`, `recuperacion:eventos:gestionar` |
+| **Asistencia Social** | `asistencia_social:leer`, `asistencia_social:gestionar` |
+| **Reportería SENAPRED** | `reportes:senapred:generar` |
+
+---
+
+## 3. Controles de Aislamiento Horizontal (Anti-IDOR) y Enmascaramiento
+
+1. **Aislamiento de Terreno (`terreno-scope.service.ts`):**
+   - Los usuarios con rol de terreno (`PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA`) solo pueden consultar, actualizar o cerrar misiones asignadas a su propia patrulla o cuadrilla (`usuarioAutorizadoEnMision`).
+   - En `GET /uploads/evidencia/[filename]`, se consulta por coincidencia exacta (`nombre_archivo` o `url`) devolviendo todos los registros asociados (por deduplicación SHA-256) y verificando autorización horizontal contra `incidente_id` / `reporte_terreno_id`.
+2. **Salas Socket.IO (`telemetria.handler.ts`):**
+   - Las suscripciones a `patrulla:<id>`, `cuadrilla:<id>` y `mision:<id>` validan pertenencia real del usuario en BD antes de ejecutar `socket.join(room)`.
+   - Todo rechazo se audita en `auditoria_seguridad` (`SOCKET_SALA_DENEGADA`).
+3. **Enmascaramiento de PII para Solo Lectura:**
+   - En `GET /api/incidentes` y `GET /api/incidentes/[id]`, cuando el actor posee `incidentes:leer` sin `incidentes:kanban` ni rol `ADMIN`, se enmascaran `informanteNombre`, RUT y teléfono del informante.
+4. **Auditoría de Denegaciones RBAC:**
+   - Todo rechazo `403` en `validarAccesoRoles()` registra el evento `ACCESO_DENEGADO_RBAC` en `auditoria_seguridad`.
