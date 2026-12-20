@@ -8,12 +8,13 @@ Este documento describe la operativa técnica del módulo de **Seguridad, Autent
 
 El módulo **Seguridad** centraliza la autenticación formal de funcionarios, emisión de sesiones JWT stateless, perfiles de usuario, roles y permisos granulares en el SGRAI:
 
-1. **Autenticación Unificada y Sesiones Stateless (H59):**
+1. **Autenticación Unificada y Sesiones con Revocación (`H59` / `PCG-CIB-001 v4.2`):**
    - El endpoint `POST /api/seguridad/login` es la puerta de entrada oficial al sistema.
-   - Toda la API utiliza estrictamente la cabecera estándar `Authorization: Bearer <token_jwt>`. La cabecera transitoria legacy `Authorization: Bearer / Cookie HttpOnly` y el paso de UUIDs planos en Bearer han sido **completamente eliminados**.
-   - El token es un JSON Web Token (JWT) autocontenido y firmado criptográficamente (algoritmo HMAC-SHA256 / `HS256`) con una clave secreta institucional (`JWT_SECRET`) y vigencia definida (`JWT_EXPIRES_IN`, por defecto 8 horas correspondientes a un turno operativo).
+   - Para navegadores (`sgrai-web` y `sgrai-pwa`), la sesión se transporta mediante la cookie `HttpOnly` `sgrai_auth_token` (`SameSite=Lax`, `Secure` en producción), omitiendo el JWT del cuerpo JSON.
+   - Para clientes no-navegador (CLI, scripts o integraciones), se admite la cabecera `X-Auth-Mode: bearer` (sin `Origin` ni `Sec-Fetch-Mode`) para recibir el token en JSON y autenticarse con `Authorization: Bearer <token_jwt>`. El paso de UUIDs planos en Bearer está completamente eliminado.
+   - El token es un JSON Web Token (JWT) firmado criptográficamente (algoritmo HMAC-SHA256 / `HS256`, `iss: "sgrai-api"`, `aud: "sgrai-clients"`) con una clave secreta institucional (`JWT_SECRET`), `jti` único, `ver` (`token_version`) para revocación inmediata (en Redis y PostgreSQL `jwt_revocados`) y vigencia definida (`JWT_EXPIRES_IN`, por defecto 8 horas correspondientes a un turno operativo).
 2. **Validación Criptográfica y Contraseña Estándar:**
-   - La contraseña se valida contra el hash seguro almacenado (`usuario.password_hash`) utilizando el algoritmo **bcrypt** con factor de costo 10.
+   - La contraseña se valida contra el hash seguro almacenado (`usuario.password_hash`) utilizando el algoritmo **bcrypt** (factor de costo **12** en producción y **10** en desarrollo/pruebas).
    - En entornos de desarrollo y pruebas, todos los usuarios semilla institucionales cuentan con la contraseña estándar **`Valdivia2026!`**.
 3. **Normalización Inteligente de Identificadores:**
    - Admite inicio de sesión con correo corporativo (`@valdivia.cl`, sensible a minúsculas) o RUT chileno con guion y dígito verificador.
@@ -76,14 +77,15 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 
 | Método | Ruta | Propósito | Autenticación Requerida |
 |---|---|---|---|
-| `POST` | `/api/seguridad/login` | Iniciar sesión institucional mediante correo o RUT y contraseña. Retorna JWT y perfil. | **Pública** |
+| `POST` | `/api/seguridad/login` | Iniciar sesión institucional mediante correo o RUT y contraseña. Emite cookie `HttpOnly` (navegadores) o JWT en JSON (`X-Auth-Mode: bearer` en no-navegadores). | **Pública** |
+| `POST` | `/api/seguridad/logout` | Cerrar sesión revocando el `jti` en Redis y PostgreSQL (`jwt_revocados`) y limpiando la cookie `sgrai_auth_token`. | `Cookie HttpOnly o Bearer <JWT>` |
 | `POST` | `/api/seguridad/recuperar-contrasena` | Solicitar restablecimiento de contraseña mediante correo o RUT. Responde 200 OK genérico anti-enumeración. | **Pública** |
-| `POST` | `/api/seguridad/restablecer-contrasena` | Restablecer contraseña con token efímero, invalidándolo y desbloqueando la cuenta atómicamente. | **Pública** |
-| `GET` | `/api/seguridad/usuario-activo` | Obtener datos del usuario autenticado, su rol y la lista de todos sus permisos dinámicos en tiempo real. | `Bearer <JWT>` |
-| `GET` | `/api/seguridad/roles` | Listar todos los perfiles registrados con sus permisos asignados y metadatos de auditoría. | `Bearer <JWT>` (Admin) |
-| `GET` | `/api/seguridad/roles/{id}` | Obtener el detalle interactivo de un rol específico con la lista completa de sus acciones autorizadas. | `Bearer <JWT>` (Admin) |
-| `GET` | `/api/seguridad/permisos` | Listar el catálogo completo de permisos disponibles clasificados por módulo funcional. | `Bearer <JWT>` (Admin) |
-| `PUT` | `/api/seguridad/roles/{id}/permisos` | Actualizar atómica y masivamente los permisos asociados a un rol específico (`{ "permisoIds": string[] }`). | `Bearer <JWT>` (Admin) |
+| `POST` | `/api/seguridad/restablecer-contrasena` | Restablecer contraseña con token efímero, invalidándolo, incrementando `token_version` y desbloqueando la cuenta atómicamente. | **Pública** |
+| `GET` | `/api/seguridad/usuario-activo` | Obtener datos del usuario autenticado, su rol y la lista de todos sus permisos dinámicos en tiempo real. | `Cookie HttpOnly o Bearer <JWT>` |
+| `GET` | `/api/seguridad/roles` | Listar todos los perfiles registrados con sus permisos asignados y metadatos de auditoría. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `GET` | `/api/seguridad/roles/{id}` | Obtener el detalle interactivo de un rol específico con la lista completa de sus acciones autorizadas. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `GET` | `/api/seguridad/permisos` | Listar el catálogo completo de permisos disponibles clasificados por módulo funcional. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `PUT` | `/api/seguridad/roles/{id}/permisos` | Actualizar atómica y masivamente los permisos asociados a un rol específico (`{ "permisoIds": string[] }`). | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
 
 > Nota: La especificación técnica OpenAPI 3.0 completa y los tipos se generan automáticamente desde los esquemas Zod en `GET /openapi.json`.
 
@@ -100,12 +102,12 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 ```
 *(También admite `"identificador": "11.111.111-1"` o `"11111111-1"`)*.
 
-### Response `200 OK` (`LoginResponse`)
+### Response `200 OK` por defecto (Navegadores — Cookie `HttpOnly`)
+Emite la cookie `Set-Cookie: sgrai_auth_token=<jwt>; HttpOnly; SameSite=Lax; Path=/` (`Secure` en producción) y omite `token` y `tipoToken` del cuerpo JSON:
 ```json
 {
   "data": {
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "tipoToken": "Bearer",
+    "tipoSesion": "cookie",
     "expiraEn": "2026-10-01T04:28:18.000Z",
     "usuario": {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -134,15 +136,31 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 }
 ```
 
+### Response `200 OK` para clientes no-navegador (`X-Auth-Mode: bearer`)
+Requiere cabecera `X-Auth-Mode: bearer` **sin** cabeceras de navegador (`Origin` ni `Sec-Fetch-Mode`); retorna el token en JSON y **no** emite cookie `Set-Cookie` (si incluye `Origin` o `Sec-Fetch-Mode`, responde `400 Bad Request`):
+```json
+{
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "tipoToken": "Bearer",
+    "tipoSesion": "bearer",
+    "expiraEn": "2026-10-01T04:28:18.000Z",
+    "usuario": { "..." : "..." }
+  }
+}
+```
+
 ### Claims del Token JWT (`payload`)
-El token generado contiene en su cuerpo los claims esenciales para inspección segura o decodificación en frontends:
+El token generado contiene únicamente claims mínimos sin PII (`rut` ni `email`) para inspección segura y verificación estricta:
 * `sub`: UUID del usuario (`usuario.id`).
-* `rut`: RUT del funcionario.
-* `email`: Correo.
 * `rolId`: UUID del rol asignado.
 * `rolCodigo`: Código canónico (`ADMIN`, `CALL_CENTER`, etc.).
 * `rolNombre`: Nombre legible del perfil.
 * `delegacionId`: UUID de la delegación (o `null`).
+* `ver`: Versión de token (`usuario.token_version`) para revocación masiva.
+* `jti`: Identificador único del token para revocación individual en logout.
+* `iss`: Emisor (`"sgrai-api"`).
+* `aud`: Audiencia (`"sgrai-clients"`).
 * `iat`: Marca Unix de emisión.
 * `exp`: Marca Unix de expiración.
 
@@ -168,14 +186,14 @@ El token generado contiene en su cuerpo los claims esenciales para inspección s
 * **Propósito:** Consumir el token recibido por correo para actualizar la contraseña del usuario.
 * **Validación de Token:** El token en texto plano enviado por el usuario es hasheado con SHA-256 y contrastado con la tabla `token_recuperacion_contrasena`. Debe existir, tener `usado_en IS NULL`, no haber expirado (`expira_en > NOW()`) y el usuario debe encontrarse activo.
 * **Políticas de Contraseña:**
-  - Longitud entre 8 y 72 caracteres (límite superior impuesto por el algoritmo bcrypt).
-  - Al menos una letra mayúscula, una letra minúscula y un número.
+  - Longitud entre 10 y 72 caracteres (máximo 72 bytes UTF-8 por límite del algoritmo bcrypt).
+  - Al menos una letra mayúscula, una letra minúscula, un número y un carácter especial.
   - La nueva contraseña debe ser distinta a la contraseña actual registrada en el sistema.
 * **Desbloqueo Atómico y Sinergia con H59:**
-  - La nueva contraseña se almacena con hash `bcrypt` (factor de costo 10).
+  - La nueva contraseña se almacena con hash `bcrypt` (factor de costo 12 en producción, 10 en desarrollo/pruebas).
   - En la misma transacción relacional, se reinician atómicamente los contadores de penalización por fuerza bruta:
     `intentos_fallidos = 0`, `bloqueado_hasta = NULL`.
-    De este modo, si la cuenta se encontraba bloqueada temporalmente por reintentos fallidos (H59), el restablecimiento exitoso la desbloquea de inmediato.
+    De este modo, si la cuenta se encontraba bloqueada temporalmente por reintentos fallidos (H59), el restablecimiento exitoso la desbloquea de inmediato, e incrementa `token_version` para invalidar sesiones previas.
   - El token queda marcado como consumido (`usado_en = CURRENT_TIMESTAMP`), impidiendo cualquier reutilización.
   - Se genera un registro inmutable en `log_cambios_usuarios` para trazabilidad institucional.
 
@@ -197,9 +215,13 @@ El token generado contiene en su cuerpo los claims esenciales para inspección s
 - **`403 Forbidden` en `POST /api/seguridad/login`**:
   - Cuenta deshabilitada (`usuario.activo = false`).
   - Cuenta bloqueada temporalmente por haber alcanzado 5 intentos fallidos (*"Cuenta temporalmente bloqueada por múltiples intentos fallidos. Intente nuevamente en X minuto(s) o contacte al Administrador."*).
+- **`400 Bad Request` en `POST /api/seguridad/login`**:
+  - Solicitud proveniente de navegador (`Origin` o `Sec-Fetch-Mode`) que intenta usar `X-Auth-Mode: bearer`.
+- **`429 Too Many Requests` en `POST /api/seguridad/login`, `recuperar-contrasena` y `restablecer-contrasena`**:
+  - Exceso de intentos en las dimensiones compartidas (IP, cuenta SHA-256 o par cuenta+IP), incluyendo cabecera `Retry-After`.
 - **`401 Unauthorized` en rutas protegidas (`/api/seguridad/*`, `/api/incidentes/*`, `/api/recursos/*`)**:
-  - Falta la cabecera `Authorization: Bearer <token>`.
-  - El token es inválido, manipulado o ha expirado.
+  - Falta la cookie `HttpOnly` `sgrai_auth_token` y la cabecera `Authorization: Bearer <token>`.
+  - El token es inválido, fue revocado (`jti` / `token_version`), manipulado o ha expirado.
 - **`403 Forbidden` en endpoints de gestión de roles**:
   - El usuario está autenticado y activo, pero su perfil asignado **no es `'Administrador'`**.
 - **`404 Not Found` en `/api/seguridad/roles/{id}`**:
@@ -216,13 +238,11 @@ El token generado contiene en su cuerpo los claims esenciales para inspección s
    - El usuario abre el enlace recibido por correo (`/restablecer-contrasena?token=<token>`).
    - La vista presenta el formulario para ingresar y confirmar la nueva contraseña, consumiendo `POST /api/seguridad/restablecer-contrasena`.
    - Tras el éxito, notifica al funcionario y lo redirige automáticamente a `/login`.
-2. **Almacenamiento de Sesión:**
-   - Tras recibir el `200 OK` de `POST /api/seguridad/login`, el cliente web o PWA debe persistir el `token` (en almacenamiento de sesión seguro o cookie HTTPOnly) y registrar el perfil de usuario en su estado global de sesión.
-3. **Invocación de Endpoints:**
-   - El cliente HTTP de presentación (`apiClient`) debe inyectar automáticamente la cabecera en cada solicitud:
-     ```http
-     Authorization: Bearer <token>
-     ```
+2. **Almacenamiento de Sesión en Navegadores (`sgrai-web` y `sgrai-pwa`):**
+   - Tras recibir el `200 OK` de `POST /api/seguridad/login`, la sesión se mantiene automáticamente en la cookie `HttpOnly` `sgrai_auth_token` gestionada por el servidor. Los clientes web y PWA **no** almacenan tokens JWT en `localStorage` ni `sessionStorage`, y registran únicamente el perfil de usuario (`data.usuario`) en su estado de sesión.
+3. **Invocación de Endpoints y WebSockets:**
+   - El cliente HTTP de presentación (`apiClient`) y el cliente Socket.IO operan en modo `same-origin` con `credentials: 'include'` y `withCredentials: true`, enviando la cookie `HttpOnly` automáticamente sin inyectar manualmente `Authorization: Bearer`.
+   - La cabecera `Authorization: Bearer <token>` se reserva exclusivamente para clientes no-navegador autenticados mediante `X-Auth-Mode: bearer`.
 4. **Generación Automática de Tipos TypeScript:**
    - Los frontends sincronizan sus interfaces ejecutando:
      ```bash
