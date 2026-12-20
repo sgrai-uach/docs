@@ -1,0 +1,67 @@
+@startuml
+title H45 - Dashboard Estadístico (Supervisor)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "DashboardEstadisticasPage" as ui
+participant "useDashboardEstadisticas" as hook
+participant "dashboardService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/dashboard/estadisticas" as route
+participant "auth.guard / RBAC" as auth
+participant "DashboardEstadisticasService" as svc
+participant "DashboardEstadisticasRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Carga inicial y filtros ==
+
+user -> ui: Ingresa a /gestion/supervisor/dashboard\n(opcional: fechaDesde, fechaHasta, delegacionId, eventoAtpId)
+ui -> hook: cargarEstadisticas(filtros)
+hook -> service: obtenerEstadisticas(filtros)
+service -> route: GET /api/dashboard/estadisticas?...\n(Cookie HttpOnly sgrai_auth_token)
+
+== 2. Autenticación, RBAC y validación ==
+
+route -> auth: extraerUsuarioId(req)\n(valida JWT, token_version y activo)
+auth --> route: usuarioId / UnauthorizedError
+route -> auth: verificarPermiso(usuarioId, "dashboard:estadisticas:leer")
+auth --> route: OK / ForbiddenError
+route -> route: normalizarQueryParams(searchParams)\n+ DashboardEstadisticasQuerySchema.safeParse()
+
+alt Sin sesión, sin permiso o query inválida
+  route --> service: 401 Unauthorized / 403 Forbidden / 400 Bad Request
+  service --> hook: Error
+  hook --> ui: Muestra estado de error o acceso denegado
+else Sesión, permiso y parámetros válidos
+  == 3. Agregación de métricas en PostgreSQL ==
+  route -> svc: obtenerDashboardEstadisticasService(filtros)
+  svc -> repo: consultarConsumoInventario(filtros)
+  repo -> db: SELECT estado, stock_actual, stock_minimo\nFROM recurso WHERE activo = true (alertas BAJO_STOCK)
+  db --> repo: métricas de inventario
+
+  svc -> repo: consultarIncidentesMensuales(filtros)
+  repo -> db: SELECT estado, tipo_incidente_id, delegacion_id, COUNT(*)\nFROM incidente JOIN tipo_incidente / delegacion\nGROUP BY mes, estado, tipología
+  db --> repo: series mensuales por estado y tipología
+
+  svc -> repo: consultarTiemposRespuestaResolucion(filtros)
+  repo -> db: SELECT delegacion_id, AVG(tiempo_respuesta), AVG(tiempo_resolucion)\nFROM incidente_tiempos JOIN mision / delegacion
+  db --> repo: tiempos promedio por delegación
+
+  repo --> svc: EstadisticasAgregadas
+  svc --> route: DashboardEstadisticasDTO
+  route --> service: 200 OK { inventario, incidentesMensuales, tiemposPorDelegacion }
+
+  == 4. Renderizado de gráficos ==
+  service --> hook: datos estadísticos
+  hook --> ui: Actualiza tarjetas KPI y gráficos\n(consumo inventario, barras/líneas mensuales, SLA por delegación)
+  ui --> user: Visualiza tablero estadístico en solo lectura
+end
+
+@enduml

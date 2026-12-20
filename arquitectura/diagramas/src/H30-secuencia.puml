@@ -1,0 +1,79 @@
+@startuml
+title H30 - Crear Evento Manual de Prevención
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado de Mando" as user
+participant "PrevencionModalUI" as view
+participant "usePrevencionForm" as hook
+participant "prevencionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/eventos-atp/prevencion" as route
+participant "EventoPrevencionService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Ingreso de datos y vinculación a Punto Crítico ==
+
+user -> view: Abre modal "Nuevo Evento de Prevención"
+user -> view: Selecciona Punto Crítico (opcional)
+view -> hook: seleccionarPuntoCritico(puntoId)
+hook --> view: Autocompleta GPS, sector y delegación
+user -> view: Ingresa instrucciones tácticas (>= 5 chars),\npatrulla disponible e insumos
+view -> hook: submitForm(prevencionData)
+hook -> hook: Validar esquema Zod y stock en cliente
+
+== 2. Procesamiento backend y transacción ==
+
+hook -> service: crearEventoPrevencion(payload)
+service -> route: POST /api/eventos-atp/prevencion\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso 'prevencion:eventos:crear'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Datos inválidos (Zod)
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: crearEventoPrevencion(payload, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: SELECT prevencion (punto crítico) si aplica\nSELECT patrulla_verificadora FOR UPDATE\nSELECT recurso FOR UPDATE
+  alt Punto crítico inexistente
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Patrulla ocupada o stock insuficiente
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido y disponible
+    biz -> db: INSERT INTO evento_prevencion (prevencion_id, ubicacion, ...)
+    biz -> db: INSERT INTO mision (tipo_mision='PREVENCION', estado='DESPACHADA', ...)
+    biz -> db: INSERT INTO evento_prevencion_recurso (...)
+    biz -> db: UPDATE patrulla_verificadora SET estado='EN_PREVENCION'
+    biz -> db: UPDATE recurso SET cantidad_en_uso = cantidad_en_uso + :cant
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "prevencion:creada"\na salas: encargado, sala:encargados, supervisor, mapa
+    biz --> route: PrevencionDTO
+    route --> service: 201 Created
+  end
+end
+
+== 3. Feedback al usuario ==
+
+alt Error HTTP (400 / 403 / 404 / 409)
+  service --> hook: Error
+  hook -> view: Muestra mensajes de corrección
+else 201 Created
+  service --> hook: PrevencionDTO
+  hook -> view: Toast "Evento de prevención registrado"\ny cierra modal
+  view --> user: Muestra marcador ámbar en Mapa Operativo
+end
+
+@enduml

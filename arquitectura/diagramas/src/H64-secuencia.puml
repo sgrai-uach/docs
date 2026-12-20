@@ -1,0 +1,64 @@
+@startuml
+title H64 - Editar Evento ATP y Decretar Cierre Oficial
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Encargado" as user
+participant "EditarEventoAtpModal" as modal
+participant "eventosAtpService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/eventos-atp/{id}" as route
+participant "auth.guard / RBAC / CSRF" as auth
+participant "EventoAtpService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Edición y cierre opcional ==
+
+user -> modal: Modifica nombre, grado alerta, delegaciones\no cambia estado a "FINALIZADO" con fechaFinReal
+user -> modal: Presiona "Guardar Cambios"
+modal -> modal: Validación local con Zod
+modal -> service: actualizarEventoAtp(id, payload)
+service -> route: PATCH /api/eventos-atp/{id}\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+
+== 2. Seguridad, RBAC y validación ==
+
+route -> auth: Validar guarda CSRF, extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "eventos_atp:editar")
+route -> route: Validar UUID {id} + ActualizarEventoAtpInputSchema.safeParse(body)
+
+alt Sin sesión, sin permiso, CSRF inválido o datos inválidos
+  route --> service: 401 / 403 / 400
+  service --> modal: Error
+  modal --> user: Muestra error de validación o permisos
+else Autorizado y payload válido
+  route -> svc: actualizarEventoAtpService(id, data, usuarioId)
+  svc -> db: BEGIN; SELECT * FROM evento_atp WHERE id = :id FOR UPDATE
+
+  alt Evento ATP no encontrado
+    db --> svc: sin filas
+    svc -> db: ROLLBACK
+    svc --> route: NotFoundError
+    route --> service: 404 Not Found
+  else Transición de estado inválida o falta fechaFinReal al finalizar
+    svc -> db: ROLLBACK
+    svc --> route: ConflictError / BadRequestError
+    route --> service: 409 Conflict / 400 Bad Request
+  else Actualización válida
+    svc -> db: UPDATE evento_atp SET ... (estado, fecha_fin_real, ...)\nSincroniza evento_atp_delegacion\nCOMMIT
+    db --> svc: EventoAtpActualizado
+    svc -> socket: emitirEventoAtpActualizado(respuesta)
+    socket --> socket: Publica "evento_atp:actualizado" en sgrai:socket-events
+    svc --> route: EventoAtpDTO
+    route --> service: 200 OK { message, data }
+    service --> modal: éxito
+    modal --> user: Toast "Evento ATP actualizado" y refresca vista
+  end
+end
+
+@enduml

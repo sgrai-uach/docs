@@ -1,0 +1,81 @@
+@startuml
+title H55 - Editar Punto Crítico
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "MapaPuntosCriticos /\nModalEditarPuntoCritico" as ui
+participant "puntosCriticosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PUT /api/puntos-criticos/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "PuntosCriticosService" as svc
+participant "PuntosCriticosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Edición en interfaz ==
+
+user -> ui: Selecciona punto crítico y edita\nnombre, nivel_riesgo, sector o coordenadas
+ui -> ui: Validación preliminar de formulario (Zod)
+user -> ui: Clic en "Guardar cambios"
+
+== 2. Solicitud autenticada al backend ==
+
+ui -> service: actualizarPuntoCritico(id, payload)
+service -> route: PUT /api/puntos-criticos/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login / muestra alerta
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "puntos_criticos:editar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Mensaje "Sin permisos para editar"
+  else Permiso válido
+    route -> route: Validar UUID y body con esquema Zod\n(nombre, nivel_riesgo, lat, lng, delegacion_id)
+    alt Payload o UUID inválido
+      route --> service: 400 Bad Request
+      service --> ui: Errores de validación
+      ui --> user: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: actualizar(id, dto, usuarioId)
+      svc -> repo: actualizarPuntoCritico(id, dto)
+      repo -> db: BEGIN
+      repo -> db: SELECT id, activo FROM prevencion\nWHERE id = $1 FOR UPDATE
+      alt Punto crítico no existe o activo = false
+        db --> repo: sin filas / inactivo
+        repo -> db: ROLLBACK
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        service --> ui: Error "Punto crítico no encontrado"
+        ui --> user: Notifica y refresca listado
+      else Registro activo encontrado
+        repo -> db: UPDATE prevencion\nSET nombre, nivel_riesgo, delegacion_id,\nubicacion = ST_SetSRID(ST_MakePoint(lng, lat), 4326),\nactualizado_en = CURRENT_TIMESTAMP\nWHERE id = $1 RETURNING *
+        db --> repo: registro actualizado
+        repo -> db: COMMIT
+        repo --> svc: PuntoCriticoDTO
+        svc -> socket: emitir "punto_critico:actualizado"\n{ id, nombre, nivelRiesgo, ubicacion }
+        socket --> socket: salas: mapa, encargados
+        svc --> route: PuntoCriticoDTO
+        route --> service: 200 OK
+        service --> ui: { exito: true, datos }
+        ui --> user: Toast "Punto crítico actualizado" y refresca mapa
+      end
+    end
+  end
+end
+
+@enduml

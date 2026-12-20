@@ -1,0 +1,56 @@
+@startuml
+title H4 - Visualizar Matriz de Permisos y Roles
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "RolesPermisosPage" as ui
+participant "useRoles" as hook
+participant "rolesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/seguridad/roles\nGET /api/seguridad/permisos" as route
+participant "auth.guard" as guard
+participant "SeguridadService" as svc
+participant "SeguridadRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Carga inicial de matriz RBAC ==
+
+user -> ui: Accede a Administración > Roles y Permisos
+ui -> hook: cargarMatrizPermisos()
+hook -> service: obtenerRolesYPermisos()
+service -> route: GET /api/seguridad/roles\nGET /api/seguridad/permisos\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "roles:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Muestra mensaje "Acceso denegado"
+  else Permiso válido
+    route -> svc: listarRolesConPermisos()
+    svc -> repo: obtenerRolesYPermisos()
+    repo -> db: SELECT r.id, r.nombre, r.descripcion,\nCOALESCE(json_agg(p.codigo) FILTER (WHERE p.id IS NOT NULL), '[]') AS permisos\nFROM rol r\nLEFT JOIN rol_permiso rp ON r.id = rp.rol_id\nLEFT JOIN permiso p ON rp.permiso_id = p.id\nGROUP BY r.id ORDER BY r.nombre
+    db --> repo: 8 roles institucionales con permisos
+    repo --> svc: RolesDTO[]
+    svc --> route: { roles, permisos }
+    route --> service: 200 OK
+    service --> hook: { exito: true, datos }
+    hook --> ui: Renderiza matriz interactiva de 8 roles y permisos por módulo
+  end
+end
+
+@enduml

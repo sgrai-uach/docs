@@ -1,0 +1,62 @@
+@startuml
+title H79 - Crear Cuadrilla Operativa
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Logística" as user
+participant "Modal Nueva Cuadrilla\n/logistica/cuadrillas" as ui
+participant "cuadrillasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/cuadrillas" as route
+participant "crearCuadrilla\n(cuadrilla.service)" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Registro de nueva cuadrilla ==
+
+user -> ui: Ingresa nombre, delegación base, delegado,\ntrabajadores y recursos iniciales
+ui -> service: crearCuadrilla(payload)
+service -> route: POST /api/cuadrillas\n(Cookie sgrai_auth_token o Bearer)
+route -> route: extraerUsuarioId(req)\n+ CrearCuadrillaInputSchema.safeParse
+
+alt Sin sesión o payload inválido
+  route --> service: 401 / 400
+  service --> ui: Error de validación
+  ui --> user: Muestra campos inválidos
+else Payload válido
+  route -> svc: crearCuadrilla(data, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:crear" o Admin)
+
+  alt Sin permiso RBAC
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: Verifica delegación, delegado, dotación y stock de recursos
+
+    alt Delegación/personal/recurso no existe
+      svc --> route: NotFoundError
+      route --> service: 404 Not Found
+    else Nombre duplicado, personal ocupado o stock insuficiente
+      svc --> route: ConflictError
+      route --> service: 409 Conflict
+    else Válido
+      svc -> db: INSERT INTO cuadrilla (estado='DISPONIBLE')
+      svc -> db: INSERT / UPDATE dotación personal y cuadrilla_recurso\n+ descuenta stock disponible en recurso
+      svc -> db: COMMIT
+      svc -> socket: emitir "cuadrilla:actualizada", "recurso:actualizado"\n(salas: encargado, logistica)
+      svc --> route: cuadrillaCreada
+      route --> service: 201 Created { data }
+      service --> ui: Cuadrilla creada
+      ui --> user: Toast de éxito y refresca listado
+    end
+  end
+end
+
+@enduml

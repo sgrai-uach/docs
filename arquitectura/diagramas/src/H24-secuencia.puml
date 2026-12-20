@@ -1,0 +1,71 @@
+@startuml
+title H24 - Historia e Informes Finales de Misiones
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "HistorialMisionesView /\nMisionDetalleModal" as ui
+participant "misionesService\n(openapi-fetch)" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nverificarPermiso" as guard
+participant "GET /api/misiones\nGET /api/misiones/{id}\nGET /api/misiones/{id}/hitos" as route
+participant "GET /api/evidencia/adjuntos" as evRoute
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Listado de misiones finalizadas (H24) ==
+
+user -> ui: Abre "Historial de Misiones" y aplica filtros\n(fechaDesde, fechaHasta, tipoMision, delegacionId)
+ui -> service: listarHistorialMisiones(filtros)
+service -> route: GET /api/misiones?estado=COMPLETADA\n&ordenarPor=fechaCierre&fechaDesde=...&fechaHasta=...\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC estricto 'misiones:leer'\n(perfiles de terreno reciben 403)
+
+alt Sin sesión o sin permiso misiones:leer
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service --> ui: Acceso denegado
+else Parámetros Zod inválidos (fechas / rango > 366d)
+  route --> service: 400 Bad Request
+else Autorizado
+  route -> biz: listarMisiones(filtros)
+  biz -> db: SELECT m.* FROM mision m\nWHERE m.estado = 'COMPLETADA'\nAND m.fecha_cierre BETWEEN :desde AND :hasta\nORDER BY m.fecha_cierre DESC NULLS LAST, m.id DESC
+  db --> biz: Misiones finalizadas + total
+  biz --> route: { data, meta }
+  route --> service: 200 OK
+  service --> ui: Renderiza tabla paginada de historial
+end
+
+== 2. Consulta de informe técnico final, hitos y adjuntos ==
+
+user -> ui: Selecciona misión cerrada para ver informe final
+ui -> service: obtenerDetalleCompleto(misionId)
+service -> route: GET /api/misiones/{id}
+route -> guard: Validar JWT + 'misiones:leer'
+route -> db: SELECT mision, reporte_terreno (último informe),\nincidente, patrulla_verificadora, cuadrilla
+alt Misión no encontrada
+  db --> route: sin filas
+  route --> service: 404 Not Found
+else Misión encontrada
+  db --> route: Detalle + reporte_terreno
+  route --> service: 200 OK
+end
+
+service -> route: GET /api/misiones/{id}/hitos
+route -> db: SELECT * FROM mision_hito\nWHERE mision_id = :id ORDER BY creado_en ASC, id ASC
+db --> route: Hitos cronológicos
+route --> service: 200 OK
+
+service -> evRoute: GET /api/evidencia/adjuntos?reporte_terreno_id={reporteId}
+evRoute -> db: SELECT * FROM adjunto WHERE reporte_terreno_id = :reporteId
+db --> evRoute: Evidencia multimedia asociada
+evRoute --> service: 200 OK
+
+service --> ui: Muestra informe técnico final, hitos y galería de evidencia
+
+@enduml

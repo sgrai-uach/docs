@@ -1,0 +1,87 @@
+@startuml
+title H15 - Tablero Kanban de Incidentes (Encargado)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "KanbanBoardUI" as ui
+participant "useKanban" as hook
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes\nPATCH /api/incidentes/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "IncidentesService" as svc
+participant "IncidentesRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Carga inicial del tablero ==
+
+user -> ui: Abre Tablero Kanban de Incidentes
+ui -> hook: cargarTablero()
+hook -> service: listarIncidentes()
+service -> route: GET /api/incidentes\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256 + verificarPermiso("incidentes:kanban")
+route -> db: SELECT id, codigo, estado, prioridad, tipo_incidente_id FROM incidente
+db --> route: incidentes por columna
+route --> service: 200 OK
+service --> ui: Renderiza columnas (PENDIENTE, EN_ATENCION, RESUELTO)
+
+== 2. Transición de estado por Drag & Drop ==
+
+user -> ui: Arrastra tarjeta a columna "EN_ATENCION"
+ui -> hook: moverIncidente(id, "EN_ATENCION")
+hook -> hook: Actualización optimista en UI
+hook -> service: actualizarEstado(id, { estado: "EN_ATENCION" })
+service -> route: PATCH /api/incidentes/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error
+  hook --> ui: Rollback de tarjeta y redirección a login
+else Sin permiso RBAC ("incidentes:kanban")
+  guard --> route: 403 Forbidden
+  route --> service: 403
+  service --> hook: Error
+  hook --> ui: Rollback de tarjeta y Toast de permiso denegado
+else Permiso válido
+  route -> route: Validar UUID y body Zod
+  route -> svc: transicionarEstado(id, dto)
+  svc -> repo: actualizarEstadoRepo(id, dto)
+  repo -> db: BEGIN
+  repo -> db: SELECT id, estado FROM incidente WHERE id = $1 FOR UPDATE
+  alt Incidente no existe
+    db --> repo: sin filas
+    repo -> db: ROLLBACK
+    repo --> svc: NotFoundError
+    svc --> route: 404 Not Found
+    route --> service: 404
+    hook --> ui: Rollback y Toast de error
+  else Transición inválida
+    repo -> db: ROLLBACK
+    repo --> svc: ConflictError
+    svc --> route: 409 Conflict
+    route --> service: 409
+    hook --> ui: Rollback y Toast de conflicto
+  else Transición válida
+    repo -> db: UPDATE incidente SET estado = $1, actualizado_en = CURRENT_TIMESTAMP WHERE id = $2
+    repo -> db: COMMIT
+    repo --> svc: IncidenteDTO
+    svc -> socket: emitir "incidente:actualizado" { id, nuevoEstado, prioridad }
+    socket --> socket: salas: encargados, call_center, mapa
+    svc --> route: IncidenteDTO
+    route --> service: 200 OK
+    service --> hook: { exito: true, datos }
+    hook --> ui: Consolida tarjeta en nueva columna
+  end
+end
+
+@enduml

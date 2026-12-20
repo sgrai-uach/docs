@@ -1,0 +1,78 @@
+@startuml
+title H39 - Enviar Reporte y Cerrar Tarea de Patrulla (con Dictamen de No Abordabilidad)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla Verificadora" as user
+participant "ReporteVerificacionPWA" as ui
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/reporte" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura de informe técnico y dictamen ==
+
+user -> ui: Completa observaciones, recursos sugeridos,\npersonasAfectadas y dictamen (ABORDABLE | NO_ABORDABLE)
+ui -> ui: Valida esquema Zod (si NO_ABORDABLE exige motivo >= 5 chars)
+ui -> service: enviarReporteVerificacion(misionId, payload)
+service -> route: POST /api/misiones/{id}/reporte\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación de seguridad y cierre transaccional ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:verificar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+else Payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: registrarReportePatrulla(misionId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE\nSELECT incidente FOR UPDATE\nSELECT patrulla_verificadora FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Patrulla ajena a la misión
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión no está EN_CURSO
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Misión EN_CURSO
+    biz -> db: INSERT INTO reporte_terreno (mision_id, dictamen, observaciones, ...)
+    biz -> db: UPDATE mision SET estado='COMPLETADA', fecha_cierre=NOW()
+    biz -> db: UPDATE patrulla_verificadora SET estado='DISPONIBLE'
+    alt dictamen == NO_ABORDABLE
+      biz -> db: UPDATE incidente SET estado='NO_ABORDABLE', fecha_cierre=NOW()\nINSERT INTO mision_hito (hito='CIERRE_NO_ABORDABLE', ...)
+    else dictamen == ABORDABLE
+      biz -> db: UPDATE incidente SET estado='EN_ATENCION'\nINSERT INTO mision_hito (hito='VERIFICACION_COMPLETADA', ...)
+    end
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:actualizada", "incidente:actualizado",\n"patrulla:actualizada" a salas: encargado, sala:encargados,\nsupervisor, mapa, patrulla:{id}
+    biz --> route: ReporteCerradoDTO
+    route --> service: 201 Created
+  end
+end
+
+== 3. Actualización en PWA ==
+
+alt 201 Created
+  service --> ui: Misión completada y patrulla liberada
+  ui --> user: Toast de cierre y regresa a bandeja disponible
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra mensaje de error
+end
+
+@enduml

@@ -1,0 +1,66 @@
+@startuml
+title H7 - Listado General de Recursos
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Encargado" as user
+participant "RecursosListPage" as ui
+participant "useRecursos" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/recursos" as route
+participant "auth.guard" as guard
+participant "RecursosService" as svc
+participant "RecursosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Paginación y filtros ==
+
+user -> ui: Accede al inventario o aplica filtros (tipo, estado, delegación, page)
+ui -> hook: actualizarFiltros({ page, limit, tipo, estado })
+hook -> service: listarRecursos(filtros)
+
+== 2. Consulta autenticada al backend ==
+
+service -> route: GET /api/recursos?page=1&limit=10\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "recursos:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Muestra mensaje "Acceso denegado"
+  else Permiso válido
+    route -> route: Validar query params con Zod
+    alt Parámetros inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Error de validación
+      hook --> ui: Muestra alerta de filtros inválidos
+    else Parámetros válidos
+      route -> svc: listarPaginado(filtros)
+      svc -> repo: consultarRecursos(filtros)
+      repo -> db: SELECT r.*, d.nombre AS delegacion_nombre\nFROM recurso r LEFT JOIN delegacion d ON r.delegacion_id = d.id\nWHERE r.activo = true\nORDER BY r.creado_en DESC LIMIT $1 OFFSET $2;\nSELECT COUNT(*) FROM recurso WHERE activo = true;
+      db --> repo: { filas, total }
+      repo --> svc: { items, meta }
+      svc --> route: PaginatedResultDTO
+      route --> service: 200 OK
+      service --> hook: { items, meta }
+      hook --> ui: Renderiza tabla paginada de recursos
+    end
+  end
+end
+
+@enduml

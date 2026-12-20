@@ -1,0 +1,71 @@
+@startuml
+title H17 - Ver Detalle Completo del Incidente
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "IncidenteDetalleDrawer" as ui
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes/{id}" as route
+participant "auth.guard" as guard
+participant "IncidentesService" as svc
+participant "IncidentesRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+end box
+
+== 1. Apertura del detalle ==
+
+user -> ui: Selecciona tarjeta de incidente en Kanban o Mapa
+ui -> service: obtenerDetalleIncidente(id)
+service -> route: GET /api/incidentes/{id}\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "incidentes:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Mensaje "Acceso denegado"
+  else Permiso válido
+    route -> route: Validar UUID de parámetro id
+    alt UUID inválido
+      route --> service: 400 Bad Request
+      service --> ui: Error de formato
+      ui --> user: Muestra alerta de ID inválido
+    else UUID válido
+      route -> svc: obtenerDetalle(id, usuario)
+      svc -> repo: buscarDetalleCompleto(id)
+      repo -> db: SELECT i.*, ti.nombre AS tipo, d.nombre AS delegacion,\ninf.nombre AS informante_nombre, inf.telefono AS informante_tel\nFROM incidente i\nJOIN tipo_incidente ti ON i.tipo_incidente_id = ti.id\nLEFT JOIN delegacion d ON i.delegacion_id = d.id\nLEFT JOIN informante inf ON i.informante_id = inf.id\nWHERE i.id = $1;\nSELECT * FROM mision WHERE incidente_id = $1;\nSELECT * FROM adjunto WHERE incidente_id = $1;
+
+      alt Incidente no existe
+        db --> repo: sin filas
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        service --> ui: Error 404
+        ui --> user: Toast "Incidente no encontrado"
+      else Incidente encontrado
+        db --> repo: detalle completo + misiones + adjuntos
+        repo --> svc: DetalleIncidenteDTO (enmascara PII si es solo lectura)
+        svc --> route: DetalleIncidenteDTO
+        route --> service: 200 OK
+        service --> ui: { exito: true, datos }
+        ui --> user: Renderiza drawer con datos, ubicación GIS, misiones y evidencia
+      end
+    end
+  end
+end
+
+@enduml

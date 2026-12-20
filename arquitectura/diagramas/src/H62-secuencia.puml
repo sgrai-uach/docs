@@ -1,0 +1,61 @@
+@startuml
+title H62 - Listado y Resumen de Eventos ATP
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Encargado / Supervisor" as user
+participant "EventosAtpPage" as view
+participant "eventosAtpService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/eventos-atp" as listRoute
+participant "GET /api/eventos-atp/{id}/resumen" as resumenRoute
+participant "auth.guard / RBAC" as auth
+participant "EventoAtpService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Listado paginado de Eventos ATP ==
+
+user -> view: Ingresa a /gestion/admin/eventos-atp\n(opcional: estado, busqueda, page, limit)
+view -> service: listarEventosAtp(filtros)
+service -> listRoute: GET /api/eventos-atp?page=1&limit=20\n(Cookie HttpOnly sgrai_auth_token)
+listRoute -> auth: extraerUsuarioId + verificarPermiso("eventos_atp:leer")
+listRoute -> listRoute: ListarEventosAtpQuerySchema.safeParse(query)
+
+alt Sin sesión, sin permiso o query inválida
+  listRoute --> service: 401 / 403 / 400
+  service --> view: Muestra error o acceso denegado
+else Autorizado
+  listRoute -> svc: listarEventosAtpService(query, usuarioId)
+  svc -> db: SELECT ea.*, ARRAY_AGG(d.nombre) AS delegaciones\nFROM evento_atp ea\nLEFT JOIN evento_atp_delegacion ead / delegacion d\nWHERE ea.activo = true ORDER BY ea.creado_en DESC
+  db --> svc: eventos + total
+  listRoute --> service: 200 OK { data, meta }
+  service --> view: Renderiza tabla de Eventos ATP
+end
+
+== 2. Consulta de resumen consolidado por evento ==
+
+user -> view: Selecciona un Evento ATP para ver resumen
+view -> service: obtenerResumenEventoAtp(id)
+service -> resumenRoute: GET /api/eventos-atp/{id}/resumen\n(Cookie HttpOnly sgrai_auth_token)
+resumenRoute -> auth: extraerUsuarioId + verificarPermiso("eventos_atp:leer")
+resumenRoute -> resumenRoute: Validar UUID {id}
+
+alt UUID inválido, no encontrado o sin permiso
+  resumenRoute --> service: 400 / 404 / 401 / 403
+  service --> view: Muestra error
+else Evento ATP encontrado
+  resumenRoute -> svc: obtenerResumenEventoAtpService(id, usuarioId)
+  svc -> db: SELECT evento_atp + COUNT(*) agrupado en\nincidente, mision, evento_prevencion,\nrecuperacion, evento_asistencia_social
+  db --> svc: resumen con contadores
+  resumenRoute --> service: 200 OK { message, data }
+  service --> view: Muestra panel resumen del Evento ATP
+  view --> user: Visualiza métricas consolidadas del evento
+end
+
+@enduml

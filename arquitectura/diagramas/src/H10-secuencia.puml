@@ -1,0 +1,81 @@
+@startuml
+title H10 - Registrar Nuevo Funcionario
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "PersonalFormModal" as ui
+participant "useAdminEmpleados" as hook
+participant "empleadosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/personal" as route
+participant "auth.guard & CSRF" as guard
+participant "PersonalService" as svc
+participant "PersonalRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Ingreso de datos ==
+
+user -> ui: Completa RUT, nombre, correo, rol, delegación, cargo y contraseña
+ui -> hook: handleSubmit(payload)
+hook -> hook: Validación preliminar con esquema Zod (RUT y contraseña)
+
+== 2. Registro en backend ==
+
+hook -> service: crearPersonal(payload)
+service -> route: POST /api/personal\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "personal:crear")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para registrar personal"
+  else Permiso válido
+    route -> route: Validar body Zod (rut, correo, rolId, password)
+    alt Datos inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Errores de validación
+      hook --> ui: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: crearFuncionario(dto, adminId)
+      svc -> svc: Hash de contraseña (argon2 / bcrypt)
+      svc -> repo: verificarDuplicado(dto.rut, dto.correo)
+      repo -> db: SELECT id FROM usuario WHERE rut = $1 OR correo = $2
+      alt RUT o correo ya registrado
+        db --> repo: usuario existente
+        repo --> svc: ConflictError
+        svc --> route: 409 Conflict
+        route --> service: 409
+        service --> hook: Error de duplicado
+        hook --> ui: Muestra error en campo RUT/correo
+      else Disponible
+        repo -> db: BEGIN
+        repo -> db: INSERT INTO usuario (id, rut, correo, password_hash, rol_id, delegacion_id, activo, token_version)\nVALUES (..., true, 1) RETURNING id
+        repo -> db: INSERT INTO personal (id, usuario_id, delegacion_id, rut, nombre, cargo, telefono, activo)
+        repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('USUARIO_CREADO', $adminId, ...)
+        repo -> db: COMMIT
+        repo --> svc: FuncionarioDTO
+        svc --> route: FuncionarioDTO
+        route --> service: 201 Created
+        service --> hook: { exito: true, datos }
+        hook --> ui: Cierra modal, refresca directorio y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

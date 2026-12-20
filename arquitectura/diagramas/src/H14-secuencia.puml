@@ -1,0 +1,56 @@
+@startuml
+title H14 - Visualizar Recursos Disponibles vs Asignados
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Logística" as user
+participant "RecursosDisponibilidadView" as ui
+participant "useRecursos" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/recursos" as route
+participant "auth.guard" as guard
+participant "RecursosService" as svc
+participant "RecursosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Solicitud de disponibilidad de inventario ==
+
+user -> ui: Accede a Logística > Disponibilidad de Recursos
+ui -> hook: cargarDisponibilidad({ delegacionId, estado })
+hook -> service: listarRecursos(filtros)
+service -> route: GET /api/recursos?incluirAsignaciones=true\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "recursos:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Muestra mensaje "Acceso denegado"
+  else Permiso válido
+    route -> svc: obtenerDisponibilidadRecursos(filtros)
+    svc -> repo: consultarDisponibilidad(filtros)
+    repo -> db: SELECT r.id, r.codigo, r.nombre, r.stock_total, r.stock_disponible,\n(r.stock_total - r.stock_disponible) AS stock_asignado, r.estado\nFROM recurso r\nLEFT JOIN cuadrilla_recurso cr ON r.id = cr.recurso_id AND cr.activo = true\nLEFT JOIN evento_prevencion_recurso epr ON r.id = epr.recurso_id\nLEFT JOIN recuperacion_recurso rr ON r.id = rr.recurso_id AND rr.devuelto_en IS NULL\nWHERE r.activo = true
+    db --> repo: filas con desglose disponible vs asignado
+    repo --> svc: RecursosDisponibilidadDTO[]
+    svc --> route: { items, resumen }
+    route --> service: 200 OK
+    service --> hook: { items, resumen }
+    hook --> ui: Muestra tarjetas KPI (Disponible vs Asignado) y tabla comparativa
+  end
+end
+
+@enduml

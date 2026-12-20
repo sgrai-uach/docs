@@ -1,0 +1,83 @@
+@startuml
+title H33 - Asignar Patrulla y Recursos Logísticos a Evento de Prevención
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado de Mando" as user
+participant "DetalleEventoPrevencionClient\n(/eventos-atp/prevencion/[id])" as view
+participant "prevencionService\n(openapi-fetch)" as service
+participant "usePrevencionSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "GET/POST /api/eventos-atp/prevencion/{id}/recursos" as route
+participant "EventoPrevencionService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Carga consolidada del evento preventivo ==
+
+user -> view: Ingresa a /eventos-atp/prevencion/[id]
+view -> service: obtenerEventoPrevencion(id)
+service -> route: GET /api/eventos-atp/prevencion/{id}\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version\ny permiso (prevencion:eventos:leer | misiones:asignar)
+route -> db: SELECT evento_prevencion, prevencion, mision, evento_prevencion_recurso
+db --> route: Detalle consolidado
+route --> service: 200 OK
+view -> service: GET /api/patrullas?estado=DISPONIBLE & GET /api/recursos
+
+== 2. Selección y pre-validación UX ==
+
+user -> view: Selecciona patrulla DISPONIBLE e insumos (granel / activo individual)
+view -> view: Valida stock visible, individual fijo en 1, sin duplicados
+user -> view: Confirma despacho ("Confirmar y Despachar Misión Preventiva")
+
+== 3. Transacción atómica con bloqueo pesimista FOR UPDATE ==
+
+view -> service: asignarRecursosPrevencion(id, { patrullaId, recursos })
+service -> route: POST /api/eventos-atp/prevencion/{id}/recursos\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso estricto 'misiones:asignar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: asignarRecursosPrevencionService(id, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT evento_prevencion FOR UPDATE\nSELECT patrulla_verificadora FOR UPDATE\nSELECT recurso FOR UPDATE
+  alt Evento o recurso no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Evento cerrado, patrulla ocupada o stock insuficiente
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict (STOCK_INSUFICIENTE | PATRULLA_OCUPADA | EVENTO_CERRADO)
+  else Válido y disponible
+    biz -> db: INSERT INTO mision (tipo_mision='PREVENCION', estado='DESPACHADA',\nevento_prevencion_id, incidente_id=NULL)\nUPDATE patrulla_verificadora SET estado='EN_PREVENCION'\nUPDATE usuario SET estado_operativo='en_mision'\nINSERT INTO evento_prevencion_recurso (...)\nUPDATE recurso SET cantidad_en_uso = cantidad_en_uso + :cant
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "prevencion:actualizada", "recurso:actualizado",\n"patrulla:actualizada" a encargado, sala:encargados, supervisor, mapa, patrulla:{id}
+    biz --> route: AsignarRecursosPrevencionResponse
+    route --> service: 200 OK
+  end
+end
+
+== 4. Difusión WebSocket y feedback ==
+
+alt 200 OK
+  service --> view: AsignarRecursosPrevencionResponse
+  view --> user: Toast de confirmación + recarga historial e inventario
+  socket -->> wsHook: Notifica a operadores y mapa operativo
+  wsHook -> view: Refresca ficha, stock (debounce 300ms) y patrullas
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> view: PrevencionServiceError
+  view --> user: InlineNotice de conflicto + refresco de catálogos
+end
+
+@enduml

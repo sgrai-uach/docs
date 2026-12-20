@@ -1,0 +1,82 @@
+@startuml
+title H59 - Inicio de Sesión de Funcionario (Cookie HttpOnly / Bearer + Rate-Limit 3D)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web / Cliente)" #White
+actor "Funcionario" as user
+participant "LoginFormUI" as view
+participant "authService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/seguridad/login" as route
+participant "RateLimiter 3D" as rl
+participant "SeguridadService" as svc
+participant "SecurityLogger" as secLog
+end box
+
+box "Infraestructura" #F0F8FF
+database "Redis 7 (Lua)" as redis
+database "PostgreSQL" as db
+end box
+
+== 1. Envío de credenciales ==
+
+user -> view: Ingresa correo/RUT y contraseña
+view -> view: Validación local con Zod (LoginRequestSchema)
+view -> service: login({ identificador, password })
+service -> route: POST /api/seguridad/login\n(opcional no-navegador: X-Auth-Mode: bearer)
+
+== 2. Rate-Limit 3D (IP, Cuenta, Par Cuenta+IP) ==
+
+route -> rl: verificarRateLimit("login:ip:" + ip, 15, 300s)
+rl -> redis: EVAL script Lua ventana deslizante
+alt Redis no disponible
+  rl -> db: INSERT INTO rate_limit_buckets ... ON CONFLICT DO UPDATE
+end
+
+alt Límite por IP excedido
+  rl --> route: permitido = false
+  route -> secLog: registrarAuditoriaSeguridad("LOGIN_RATE_LIMIT_EXCEDIDO", HIGH)
+  secLog -> db: INSERT INTO auditoria_seguridad (...)
+  route --> service: 429 Too Many Requests (Retry-After)
+else IP permitida
+  route -> route: LoginRequestSchema.safeParse(body)\n+ valida que X-Auth-Mode: bearer no venga con Origin/Sec-Fetch-Mode
+  alt JSON malformado, Zod inválido o bearer desde navegador
+    route --> service: 400 Bad Request
+  else Payload válido
+    route -> rl: verificarRateLimit("login:cuenta:" + hashCuenta, 10, 300s)\n+ verificarRateLimit("login:par:" + hashCuenta + ":" + ip, 8, 300s)
+    alt Límite por cuenta o par excedido
+      route -> secLog: registrarAuditoriaSeguridad("LOGIN_RATE_LIMIT_EXCEDIDO", HIGH)
+      secLog -> db: INSERT INTO auditoria_seguridad (...)
+      route --> service: 429 Too Many Requests (Retry-After)
+    else Dentro de límites 3D
+      == 3. Verificación de cuenta y emisión de sesión ==
+      route -> svc: login(datos, { ip, userAgent })
+      svc -> db: SELECT u.*, r.nombre AS rol_nombre\nFROM usuario u JOIN rol r ON u.rol_id = r.id\nWHERE correo/rut = :identificador
+      db --> svc: usuario (hash, activo, token_version)
+      svc -> svc: bcrypt.compare(password, hash)
+
+      alt Usuario inactivo o credenciales inválidas
+        svc -> db: INSERT INTO auditoria_seguridad (LOGIN_FALLIDO)
+        svc --> route: 401 Unauthorized / 403 Forbidden
+        route --> service: Error HTTP
+        service --> view: Muestra error de autenticación
+      else Credenciales válidas
+        svc -> svc: Firma JWT con jti, sub, rol, token_version
+        svc -> db: INSERT INTO auditoria_seguridad (LOGIN_EXITOSO)
+        svc --> route: { token, expiraEn, usuario }
+
+        alt Cliente no-navegador con X-Auth-Mode: bearer
+          route --> service: 200 OK { data: { token, tipoToken: "Bearer", tipoSesion: "bearer", expiraEn, usuario } }
+        else Navegador (cookie-first por defecto)
+          route --> service: 200 OK { data: { tipoSesion: "cookie", expiraEn, usuario } }\n+ Set-Cookie: sgrai_auth_token=<jwt>; HttpOnly; SameSite=Lax; Path=/
+        end
+        service --> view: Redirige al panel según rol
+        view --> user: Sesión iniciada
+      end
+    end
+  end
+end
+
+@enduml

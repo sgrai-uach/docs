@@ -1,0 +1,63 @@
+@startuml
+title H18 - Dashboard Superior de KPIs (Encargado / Supervisor)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "DashboardKpisBar" as ui
+participant "useIncidentesKpis" as hook
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes/kpis" as route
+participant "auth.guard" as guard
+participant "IncidentesService" as svc
+participant "IncidentesRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Solicitud de KPIs ==
+
+user -> ui: Ingresa al Centro de Mando o ajusta rango de fechas
+ui -> hook: cargarKpis({ fechaDesde, fechaHasta, delegacionId })
+hook -> service: obtenerKpisIncidentes(query)
+service -> route: GET /api/incidentes/kpis?fechaDesde=...&fechaHasta=...\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "incidentes:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Oculta KPIs / muestra alerta
+  else Permiso válido
+    route -> route: Validar query params ISO8601 con Zod
+    alt Fechas inválidas
+      route --> service: 400 Bad Request
+      service --> hook: Error de validación
+      hook --> ui: Muestra error en filtro de fechas
+    else Query válida
+      route -> svc: calcularKpis(filtros)
+      svc -> repo: consultarMetricas(filtros)
+      repo -> db: SELECT COUNT(*) AS total,\nCOUNT(*) FILTER (WHERE estado = 'PENDIENTE') AS pendientes,\nCOUNT(*) FILTER (WHERE estado = 'EN_ATENCION') AS en_atencion,\nCOUNT(*) FILTER (WHERE estado = 'RESUELTO') AS resueltos,\nAVG(EXTRACT(EPOCH FROM (fecha_cierre - creado_en))) AS tiempo_promedio_seg\nFROM incidente WHERE creado_en BETWEEN $1 AND $2;\nSELECT ti.nombre, COUNT(*) FROM incidente i\nJOIN tipo_incidente ti ON i.tipo_incidente_id = ti.id\nGROUP BY ti.nombre;
+      db --> repo: métricas agregadas
+      repo --> svc: KpisDTO
+      svc --> route: KpisDTO
+      route --> service: 200 OK
+      service --> hook: { exito: true, datos }
+      hook --> ui: Actualiza tarjetas KPI (Total, Pendientes, En Atención, Resueltos, MTTR)
+    end
+  end
+end
+
+@enduml

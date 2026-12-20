@@ -1,0 +1,73 @@
+@startuml
+title H80 - Listar Cuadrillas y Consultar Dotación y Recursos
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Logística / Supervisor" as user
+participant "Panel Cuadrillas\n/logistica/cuadrillas" as ui
+participant "Drawer Detalle Cuadrilla" as drawer
+participant "cuadrillasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/cuadrillas" as routeList
+participant "GET /api/cuadrillas/{id}" as routeDet
+participant "listarCuadrillas /\nobtenerCuadrillaPorId" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Listado paginado con filtros ==
+
+user -> ui: Abre directorio de cuadrillas (filtros delegación, estado, búsqueda)
+ui -> service: listarCuadrillas(query)
+service -> routeList: GET /api/cuadrillas?delegacionId=...&estado=...
+routeList -> routeList: extraerUsuarioId(req)\n+ ListarCuadrillasQuerySchema.safeParse
+
+alt Sin sesión o query inválida
+  routeList --> service: 401 / 400
+else Válido
+  routeList -> svc: listarCuadrillas(query, usuarioId)
+  svc -> svc: Verifica permiso ("recursos:leer" / "recursos:gestionar")
+  alt Sin permiso RBAC
+    svc --> routeList: ForbiddenError
+    routeList --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: SELECT cuadrilla JOIN delegaciones, personal (delegado),\nconteos de dotación y recursos (paginado)
+    db --> svc: registros + meta paginación
+    svc --> routeList: resultado
+    routeList --> service: 200 OK
+    service --> ui: Lista de cuadrillas
+    ui --> user: Renderiza tabla operativa
+  end
+end
+
+== 2. Consulta de dotación y recursos de una cuadrilla ==
+
+user -> ui: Selecciona una cuadrilla
+ui -> drawer: Abre detalle(id)
+drawer -> service: obtenerCuadrillaPorId(id)
+service -> routeDet: GET /api/cuadrillas/{id}
+routeDet -> routeDet: extraerUsuarioId(req) + CuadrillaIdParamSchema
+
+alt UUID inválido, sin sesión o sin permiso
+  routeDet --> service: 400 / 401 / 403
+else Autorizado
+  routeDet -> svc: obtenerCuadrillaPorId(id, usuarioId)
+  svc -> db: SELECT cuadrilla, delegaciones, delegado,\ntrabajadores (personal), recursos (cuadrilla_recurso JOIN recurso)
+  alt Cuadrilla no existe
+    db --> svc: sin filas
+    svc --> routeDet: NotFoundError
+    routeDet --> service: 404 Not Found
+  else Encontrada
+    db --> svc: Detalle consolidado
+    svc --> routeDet: detalleCuadrilla
+    routeDet --> service: 200 OK { data: detalleCuadrilla }
+    service --> drawer: Dotación y equipamiento
+    drawer --> user: Muestra trabajadores y recursos asignados
+  end
+end
+
+@enduml

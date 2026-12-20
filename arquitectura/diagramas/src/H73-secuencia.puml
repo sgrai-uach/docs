@@ -1,0 +1,74 @@
+@startuml
+title H73 - Listado y Monitoreo de Operativos de Recuperación
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "Panel Recuperación\n/operaciones/recuperacion" as ui
+participant "Drawer Detalle\nRecuperacionDetalleDrawer" as drawer
+participant "recuperacionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/eventos-atp/\nrecuperacion" as routeList
+participant "GET /api/eventos-atp/\nrecuperacion/{id}" as routeDet
+participant "listarRecuperacionesService /\nobtenerDetalleRecuperacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Listado paginado con filtros ==
+
+user -> ui: Abre vista de operativos de recuperación (filtros H34 / ATP)
+ui -> service: listarRecuperaciones(query)
+service -> routeList: GET /api/eventos-atp/recuperacion?estado=...&eventoAtpId=...
+routeList -> routeList: extraerUsuarioId(req)\n+ ListarRecuperacionesQuerySchema.safeParse
+
+alt Sin sesión o query inválida
+  routeList --> service: 401 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Válido
+  routeList -> svc: listarRecuperacionesService(query, usuarioId)
+  svc -> svc: Valida permisos de lectura de recuperación o Eventos ATP
+  alt Sin permiso RBAC
+    svc --> routeList: ForbiddenError
+    routeList --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: SELECT evento_recuperacion, patrulla,\ndelegaciones, evento_atp (paginado + total)
+    db --> svc: registros + meta paginación
+    svc --> routeList: { total, data, meta }
+    routeList --> service: 200 OK
+    service --> ui: Lista de operativos
+    ui --> user: Renderiza tabla y KPIs de estado
+  end
+end
+
+== 2. Consulta de detalle del operativo ==
+
+user -> ui: Selecciona un operativo para monitorear
+ui -> drawer: Abre drawer(id)
+drawer -> service: obtenerDetalleRecuperacion(id)
+service -> routeDet: GET /api/eventos-atp/recuperacion/{id}
+routeDet -> routeDet: extraerUsuarioId(req) + RecuperacionIdParamSchema
+
+alt UUID inválido o sin sesión
+  routeDet --> service: 400 / 401
+else Válido
+  routeDet -> svc: obtenerDetalleRecuperacionService(id, usuarioId)
+  svc -> db: SELECT evento_recuperacion JOIN patrulla,\nrecurso_asignado, mision, reporte_terreno
+  alt No existe o sin permiso
+    svc --> routeDet: NotFoundError / ForbiddenError
+    routeDet --> service: 404 / 403
+  else Encontrado
+    db --> svc: Detalle completo
+    svc --> routeDet: detalle
+    routeDet --> service: 200 OK { data: detalle }
+    service --> drawer: Datos del operativo
+    drawer --> user: Muestra recursos, patrulla, hitos y avance
+  end
+end
+
+@enduml

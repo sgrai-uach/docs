@@ -1,0 +1,70 @@
+@startuml
+title H22 - Detalles en Tiempo Real de Cuadrillas
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "PanelCuadrillas /\nCuadrillaDetalleDrawer" as ui
+participant "cuadrillasService\n(openapi-fetch)" as service
+participant "useCuadrillasSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nverificarPermiso" as guard
+participant "GET /api/cuadrillas/{id}\nGET /api/geolocalizacion/posiciones" as route
+participant "CuadrillasService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Redis\n(caché GPS + Pub/Sub)" as redis
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Apertura del detalle y carga inicial ==
+
+user -> ui: Selecciona cuadrilla en listado o mapa
+ui -> service: obtenerDetalleCuadrilla(id)
+service -> route: GET /api/cuadrillas/{id}\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC (cuadrillas:leer | misiones:leer)
+
+alt Sesión inválida o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service --> ui: Muestra alerta de acceso
+else UUID inválido
+  route --> service: 400 Bad Request
+else Autorizado
+  route -> biz: obtenerPorId(id)
+  biz -> db: SELECT cuadrilla, delegacion, usuario_delegado\nJOIN cuadrilla_personal + usuario\nJOIN cuadrilla_recurso + recurso\nJOIN mision (activa)
+  alt Cuadrilla no existe
+    db --> biz: sin filas
+    biz --> route: 404 Not Found
+  else Cuadrilla encontrada
+    db --> biz: Detalle completo (integrantes, recursos, misión)
+    biz --> route: CuadrillaDetalleDTO
+    route --> service: 200 OK
+    service --> ui: Renderiza ficha, dotación e insumos
+  end
+end
+
+== 2. Snapshot de posición GPS en vivo ==
+
+ui -> service: obtenerPosicionesVivas()
+service -> route: GET /api/geolocalizacion/posiciones
+route -> guard: Validar JWT y sesión activa
+route -> redis: GET posiciones activas (TTL 300s)
+redis --> route: Snapshot coordenadas WGS84
+route --> service: 200 OK (posiciones[])
+service --> ui: Ubica marcador de cuadrilla en mapa
+
+== 3. Actualizaciones en tiempo real (Socket.io) ==
+
+wsHook -> socket: Suscripción a salas:\nencargado, sala:encargados, mapa, cuadrilla:{id}
+socket -->> wsHook: "telemetria:posicion"\n{ unidadId, tipoUnidad:'CUADRILLA', lat, lng, timestamp }
+wsHook -> ui: Actualiza marcador GPS y última señal sin recargar
+
+socket -->> wsHook: "cuadrilla:actualizada" / "mision:actualizada"\n{ cuadrillaId, estado, misionId }
+wsHook -> ui: Refresca estado operativo y misión asignada
+
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+title H3 - Botón de Llamada Directa de Emergencia
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Ciudadano / Informante" as user
+participant "PortalCiudadano /\nBotonEmergencia" as ui
+participant "catalogosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/catalogos" as route
+participant "CatalogosService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Carga de canales de emergencia oficiales ==
+
+user -> ui: Accede al Portal Ciudadano
+ui -> service: obtenerCatalogos()
+service -> route: GET /api/catalogos
+route -> svc: obtenerCatalogosMaestros()
+svc -> db: SELECT id, nombre, codigo FROM tipo_incidente WHERE activo = true;\nSELECT id, nombre FROM delegacion;
+db --> svc: catálogos maestros
+svc --> route: CatalogosDTO (incluye teléfonos de emergencia DGRD / 132 / 133 / 1441)
+route --> service: 200 OK
+service --> ui: Datos de catálogos y números oficiales
+
+== 2. Activación de llamada directa ==
+
+user -> ui: Presiona botón "Llamada Directa de Emergencia"
+ui --> user: Muestra modal con números oficiales\n(Emergencia Municipal 1441, Bomberos 132, Carabineros 133)
+user -> ui: Selecciona canal y confirma
+ui -> user: Ejecuta enlace nativo tel:{numero_emergencia}\n(inicia marcador telefónico del dispositivo)
+
+@enduml

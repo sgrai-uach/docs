@@ -1,0 +1,65 @@
+@startuml
+title H76 - Listado y Monitoreo de Eventos de Prevención
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "Panel Prevención\n/operaciones/prevencion" as ui
+participant "Drawer Detalle\nPrevencionDetalleDrawer" as drawer
+participant "prevencionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/eventos-atp/\nprevencion" as routeList
+participant "GET /api/eventos-atp/\nprevencion/{id}" as routeDet
+participant "listarEventosPrevencionService /\nobtenerDetalleEventoPrevencionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL (PostGIS)" as db
+end box
+
+== 1. Listado paginado con filtros ==
+
+user -> ui: Abre vista de eventos de prevención (filtros H34 / ATP)
+ui -> service: listarEventosPrevencion(query)
+service -> routeList: GET /api/eventos-atp/prevencion?estado=...&eventoAtpId=...
+routeList -> routeList: extraerUsuarioId + validarAccesoRoles(\n["prevencion:eventos:leer", "eventos_atp:vincular"])
+routeList -> routeList: ListarEventosPrevencionQuerySchema.safeParse
+
+alt Sin sesión, sin permiso o query inválida
+  routeList --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Autorizado y válido
+  routeList -> svc: listarEventosPrevencionService(query, usuarioId)
+  svc -> db: SELECT evento_prevencion, punto_critico (ST_AsGeoJSON),\ndelegaciones, evento_atp (paginado + total)
+  db --> svc: registros + paginación
+  svc --> routeList: resultado
+  routeList --> service: 200 OK
+  service --> ui: Lista de eventos preventivos
+  ui --> user: Renderiza tabla y estado de despliegue
+end
+
+== 2. Consulta de detalle integral ==
+
+user -> ui: Selecciona un evento preventivo
+ui -> drawer: Abre drawer(id)
+drawer -> service: obtenerDetallePrevencion(id)
+service -> routeDet: GET /api/eventos-atp/prevencion/{id}
+routeDet -> routeDet: extraerUsuarioId + validarAccesoRoles(\n["prevencion:eventos:leer", "prevencion:eventos:crear",\n"misiones:leer", "misiones:asignar", "misiones:terreno:verificar"])
+routeDet -> routeDet: EventoPrevencionIdParamSchema.safeParse
+
+alt Error de permisos, UUID o no encontrado
+  routeDet --> service: 401 / 403 / 400 / 404
+else Encontrado
+  routeDet -> svc: obtenerDetalleEventoPrevencionService(id)
+  svc -> db: SELECT evento_prevencion JOIN punto_critico,\nmision, patrulla, recurso_asignado
+  db --> svc: detalle completo
+  svc --> routeDet: detalle
+  routeDet --> service: 200 OK { data: detalle }
+  service --> drawer: Detalle del evento
+  drawer --> user: Muestra punto crítico PostGIS, misiones y recursos
+end
+
+@enduml

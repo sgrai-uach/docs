@@ -1,0 +1,65 @@
+@startuml
+title H67 - Catálogos Generales de Referencia y Tipos de Incidente
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web / sgrai-pwa)" #White
+actor "Funcionario / Usuario" as user
+participant "Formulario / Selector\n(Personal, Incidentes, Reclasificación)" as ui
+participant "catalogosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/catalogos" as routeCat
+participant "GET /api/incidentes/tipos" as routeTipos
+participant "auth.guard\n(exigirUsuarioId)" as guard
+participant "TipologiaService" as tipSvc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Carga de catálogos institucionales ==
+
+user -> ui: Abre formulario o filtro administrativo
+ui -> service: obtenerCatalogos()
+service -> routeCat: GET /api/catalogos\n(Cookie sgrai_auth_token o Bearer)
+routeCat -> guard: exigirUsuarioId(request)
+
+alt Sesión inválida o ausente
+  guard --> routeCat: UnauthorizedError
+  routeCat --> service: 401 Unauthorized
+  service --> ui: Sesión requerida
+  ui --> user: Redirección a /login
+else Sesión válida
+  guard --> routeCat: usuarioId
+  routeCat -> db: SELECT id, codigo, nombre FROM roles\nWHERE activo = true ORDER BY nombre ASC
+  routeCat -> db: SELECT id, codigo, nombre FROM delegaciones\nWHERE activo = true ORDER BY nombre ASC
+  routeCat -> db: SELECT DISTINCT especialidad FROM personal\nWHERE especialidad IS NOT NULL
+  routeCat -> db: SELECT DISTINCT cargo FROM personal\nWHERE cargo IS NOT NULL
+  db --> routeCat: roles, delegaciones, especialidades, cargos
+  routeCat --> service: 200 OK { data: { roles, delegaciones,\nespecialidades, cargos } }
+  service --> ui: Catálogos maestros
+  ui --> user: Puebla selectores del formulario
+end
+
+== 2. Consulta de catálogo de tipos de incidente ==
+
+user -> ui: Abre selector de tipo de incidente / reclasificación
+ui -> service: obtenerTiposIncidente(catalogo)
+service -> routeTipos: GET /api/incidentes/tipos?catalogo=true
+
+alt Parámetro ?catalogo=true o ?detallado=true
+  routeTipos -> tipSvc: listarTipos()
+  tipSvc -> db: SELECT id, nombre, descripcion, activo\nFROM tipo_incidente ORDER BY nombre ASC
+  db --> tipSvc: tipo_incidente[]
+  tipSvc --> routeTipos: lista detallada
+  routeTipos --> service: 200 OK { message, data: tipos[] }
+else Sin parámetros (compatibilidad)
+  routeTipos --> service: 200 OK { message, data: TIPOS_AFECTACION }
+end
+
+service --> ui: Lista de tipologías
+ui --> user: Muestra opciones de tipología
+
+@enduml

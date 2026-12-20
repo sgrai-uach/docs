@@ -1,0 +1,58 @@
+@startuml
+title H48 - Vista de Lista de Misiones (Supervisor)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "MisionesSupervisorPage" as ui
+participant "useMisiones" as hook
+participant "misionesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/misiones" as route
+participant "auth.guard / RBAC" as auth
+participant "MisionListadoService" as svc
+participant "MisionRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Solicitud de listado ==
+
+user -> ui: Ingresa a /gestion/supervisor/misiones\ny aplica filtros (estado, tipoMision, prioridad, delegacionId, fechas)
+ui -> hook: cargarMisiones(filtros)
+hook -> service: listarMisiones(filtros)
+service -> route: GET /api/misiones?page=1&limit=20&...\n(Cookie HttpOnly sgrai_auth_token)
+
+== 2. Autenticación, RBAC y validación ==
+
+route -> auth: extraerUsuarioId(req)\n(JWT, token_version, activo)
+auth --> route: usuarioId / UnauthorizedError
+route -> auth: verificarPermiso(usuarioId, "misiones:leer")
+auth --> route: OK / ForbiddenError
+route -> route: normalizarQueryParams(searchParams)\n+ ListarMisionesQuerySchema.safeParse()
+
+alt Sin sesión, sin permiso o query inválida
+  route --> service: 401 / 403 / 400
+  service --> hook: Error
+  hook --> ui: Muestra estado de error o acceso denegado
+else Autorizado y parámetros válidos
+  == 3. Consulta paginada ==
+  route -> svc: listarMisionesService(filtros)
+  svc -> repo: findMisiones(filtros)
+  repo -> db: SELECT m.*, i.codigo, c.nombre, p.nombre, d.nombre\nFROM mision m\nLEFT JOIN incidente i / cuadrilla c / patrulla_verificadora p / delegacion d\nWHERE (filtros AND) ORDER BY m.creado_en DESC LIMIT/OFFSET
+  db --> repo: filas + total
+  repo --> svc: MisionesPaginadas
+  svc --> route: Response DTO { data, meta }
+  route --> service: 200 OK
+
+  == 4. Renderizado solo lectura ==
+  service --> hook: lista de misiones
+  hook --> ui: Renderiza DataGrid solo lectura\n(sin acciones de despacho ni cierre)
+  ui --> user: Visualiza misiones, unidades asignadas y tiempos
+end
+
+@enduml

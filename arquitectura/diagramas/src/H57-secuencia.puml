@@ -1,0 +1,58 @@
+@startuml
+title H57 - Listado y Mapa de Puntos Críticos (Leaflet)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Encargado" as user
+participant "PuntosCriticosPage\n(Lista + Mapa Leaflet)" as view
+participant "usePuntosCriticos" as hook
+participant "puntosCriticosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/puntos-criticos" as listRoute
+participant "GET /api/puntos-criticos/mapa" as mapRoute
+participant "auth.guard / RBAC" as auth
+participant "PuntoCriticoService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL (PostGIS)" as db
+end box
+
+== 1. Carga inicial dual (lista + capa cartográfica) ==
+
+user -> view: Ingresa a /gestion/admin/puntos-criticos
+view -> hook: cargarPuntosCriticos(filtros)
+
+par Solicitudes paralelas (Cookie HttpOnly sgrai_auth_token)
+  hook -> service: getPuntosCriticos(filtros)
+  service -> listRoute: GET /api/puntos-criticos?page=1&limit=20
+  listRoute -> auth: extraerUsuarioId + verificarPermiso("puntos_criticos:leer")
+  listRoute -> listRoute: ListarPuntosCriticosQuerySchema.safeParse(query)
+  listRoute -> svc: listarPuntosCriticos(query, usuarioId)
+  svc -> db: SELECT p.*, d.nombre, ti.nombre\nFROM prevencion p LEFT JOIN delegacion d / tipo_incidente ti\nWHERE p.activo = true
+  db --> svc: registros paginados
+  listRoute --> service: 200 OK { data, meta }
+else
+  hook -> service: getPuntosCriticosMapa(filtros)
+  service -> mapRoute: GET /api/puntos-criticos/mapa
+  mapRoute -> auth: extraerUsuarioId + verificarAlgunPermiso(["mapa:ver", "puntos_criticos:leer"])
+  mapRoute -> mapRoute: ListarPuntosCriticosMapaQuerySchema.safeParse(query)
+  mapRoute -> db: SELECT p.id, p.codigo, p.nombre, p.nivel_riesgo,\nST_AsGeoJSON(p.geom) FROM prevencion p WHERE p.activo = true
+  db --> mapRoute: capa GeoJSON
+  mapRoute --> service: 200 OK (puntos georreferenciados)
+end
+
+alt Sin sesión, sin permiso o parámetros inválidos
+  listRoute --> service: 401 / 403 / 400
+  service --> hook: Error
+  hook --> view: Muestra estado de error o acceso denegado
+else Datos cargados correctamente
+  == 2. Visualización dual en Leaflet ==
+  service --> hook: listado + capa geográfica
+  hook --> view: Renderiza lista lateral y marcadores en mapa Leaflet
+  view --> user: Visualiza puntos críticos sincronizados entre lista y mapa
+end
+
+@enduml

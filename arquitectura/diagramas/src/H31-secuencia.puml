@@ -1,0 +1,75 @@
+@startuml
+title H31 - Asignar Asistentes Sociales a Eventos Manuales
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "PanelAsistenciaSocial /\nModalAsignarAsistenteSocial" as ui
+participant "asistenciaSocialService\n(openapi-fetch)" as service
+participant "useAsistenciaSocialSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "PATCH /api/eventos-atp/asistencia-social/{id}" as route
+participant "AsistenciaSocialService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Selección de evento PENDIENTE y profesional disponible ==
+
+user -> ui: Selecciona evento en estado PENDIENTE\ny clic en "Asignar Asistente Social"
+ui -> service: GET /api/personal?rolCodigo=ASISTENTE_SOCIAL&estadoOperativo=disponible
+service --> ui: 200 OK (nómina disponible)
+user -> ui: Elige profesional y confirma asignación
+
+== 2. Solicitud de asignación y validaciones ==
+
+ui -> service: asignarAsistente(eventoId, { asistenteSocialId })
+service -> route: PATCH /api/eventos-atp/asistencia-social/{id}\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso 'asistencia_social:asignar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: asignarAsistente(eventoId, asistenteSocialId, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: SELECT evento_asistencia_social FOR UPDATE\nSELECT usuario (asistenteSocialId) FOR UPDATE
+
+  alt Evento o asistente no existe
+    db --> biz: sin filas
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Evento no está PENDIENTE o asistente no está disponible
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: UPDATE evento_asistencia_social\nSET asistente_social_id = :asistenteId,\nestado = 'ASIGNADO', asignado_en = CURRENT_TIMESTAMP
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "asistencia_social:actualizada"\na salas: asistente_social, encargado,\nsala:encargados, centro_mando
+    biz --> route: EventoAsistenciaSocialDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Actualización en tiempo real ==
+
+alt 200 OK
+  service --> ui: Asignación confirmada
+  ui --> user: Toast "Asistente social asignado"
+  socket -->> wsHook: "asistencia_social:actualizada"
+  wsHook -> ui: Actualiza estado a ASIGNADO en bandeja
+else Error (400 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra alerta y refresca disponibles
+end
+
+@enduml

@@ -1,0 +1,71 @@
+@startuml
+title H46 - Exportar Reporte a SENAPRED (Informe ALFA 37-G)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor / Encargado" as user
+participant "ModalInformeAlfa37g" as ui
+participant "reportesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET .../alfa37g/borrador" as borradorRoute
+participant "POST /api/reportes/senapred/alfa37g" as postRoute
+participant "auth.guard / RBAC / CSRF" as auth
+participant "SenapredAlfa37gService" as svc
+participant "SenapredAlfa37gRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Generación de borrador previo ==
+
+user -> ui: Selecciona Evento ATP y presiona "Emitir Informe ALFA"
+ui -> service: obtenerBorrador(eventoAtpId)
+service -> borradorRoute: GET /api/reportes/senapred/alfa37g/borrador?eventoAtpId=...
+borradorRoute -> auth: extraerUsuarioId + verificarPermiso("reportes:senapred:exportar")
+auth --> borradorRoute: usuario autorizado
+borradorRoute -> svc: generarBorrador(eventoAtpId)
+svc -> repo: recopilarDatosEventoAtp(eventoAtpId)
+repo -> db: SELECT evento_atp, delegacion, incidente,\nreporte_terreno, evento_asistencia_social,\nevento_prevencion, recuperacion, mision, recurso
+db --> repo: datos consolidados
+borradorRoute --> service: 200 OK (borrador editable)
+service --> ui: Precarga formulario ALFA 37-G
+
+== 2. Emisión y descarga oficial (PDF Landscape o CSV) ==
+
+user -> ui: Revisa/completa campos y elige formato ("PDF" o "CSV")
+ui -> service: emitirInformeAlfa(payload)
+service -> postRoute: POST /api/reportes/senapred/alfa37g\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+postRoute -> auth: Validar guarda CSRF, JWT (token_version, activo)\ny verificarPermiso(usuarioId, "reportes:senapred:exportar")
+postRoute -> postRoute: EmitirInformeAlfaBodySchema.safeParse(body)
+
+alt Sin sesión, sin permiso, CSRF inválido o body inválido
+  postRoute --> service: 401 / 403 / 400
+  service --> ui: Error de validación o permisos
+  ui --> user: Muestra mensaje de error
+else Evento ATP no encontrado
+  postRoute -> svc: emitirInformeAlfaSenapredService(data, usuario)
+  svc -> repo: buscarEventoAtp(eventoAtpId)
+  repo -> db: SELECT * FROM evento_atp WHERE id = :id
+  db --> repo: sin filas
+  svc --> postRoute: NotFoundError
+  postRoute --> service: 404 Not Found
+  service --> ui: Error "Evento ATP no encontrado"
+else Datos válidos y Evento ATP existente
+  svc -> repo: recalcularTotalesServidor(eventoAtpId)
+  repo -> db: SELECT incidente, reporte_terreno,\nevento_asistencia_social, mision, recurso
+  db --> repo: totales verificados
+  svc -> repo: registrarAuditoriaExportacion(...)
+  repo -> db: INSERT INTO auditoria_exportacion_reporte\n(evento_atp_id, usuario_id, formato, numero_informe, ...)
+  db --> repo: registro auditoría (auditoriaId, creado_en)
+  svc -> svc: Genera archivo PDF (1 página Landscape) o CSV\ncon folio de auditoría
+  svc --> postRoute: ResultadoExportacionAlfa37g (buffer, headers)
+  postRoute --> service: 200 OK (application/pdf o text/csv)\nHeaders: Content-Disposition, X-Reporte-Auditoria-Id,\nX-Reporte-Numero-Informe
+  service --> ui: Descarga archivo oficial
+  ui --> user: Toast "Informe ALFA 37-G emitido" y descarga local
+end
+
+@enduml

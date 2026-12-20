@@ -1,0 +1,88 @@
+@startuml
+title H20 - Asignar Patrullas Verificadoras a Incidentes
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "IncidenteDetalleDrawer /\nModalDespachoPatrulla" as ui
+participant "misionesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/misiones" as route
+participant "auth.guard & CSRF" as guard
+participant "MisionesService" as svc
+participant "MisionesRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Selección de patrulla verificadora ==
+
+user -> ui: Selecciona incidente y elige patrulla disponible para verificación
+ui -> service: despacharMision({ incidenteId, patrullaId, tipo: "VERIFICACION" })
+
+== 2. Despacho transaccional en backend ==
+
+service -> route: POST /api/misiones\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "misiones:despachar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Toast "Sin permisos para despachar misiones"
+  else Permiso válido
+    route -> route: Validar body Zod (incidenteId, patrullaId, tipo="VERIFICACION")
+    alt Payload inválido
+      route --> service: 400 Bad Request
+      service --> ui: Errores de validación
+      ui --> user: Muestra error de validación
+    else Datos válidos
+      route -> svc: despacharPatrulla(dto, encargadoId)
+      svc -> repo: crearMisionPatrulla(dto, encargadoId)
+      repo -> db: BEGIN
+      repo -> db: SELECT id, estado FROM incidente WHERE id = $1 FOR UPDATE;\nSELECT id, estado, lider_usuario_id FROM patrulla_verificadora WHERE id = $2 FOR UPDATE;
+      alt Incidente o patrulla no existe
+        db --> repo: sin filas
+        repo -> db: ROLLBACK
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        ui --> user: Toast "Incidente o patrulla no encontrada"
+      else Patrulla no disponible o incidente cerrado
+        repo -> db: ROLLBACK
+        repo --> svc: ConflictError
+        svc --> route: 409 Conflict
+        route --> service: 409
+        ui --> user: Toast "La patrulla ya se encuentra en misión o incidente cerrado"
+      else Disponibilidad confirmada
+        repo -> db: INSERT INTO mision (id, incidente_id, patrulla_id, despachador_id, tipo, estado, fecha_inicio)\nVALUES (gen_random_uuid(), $1, $2, $3, 'VERIFICACION', 'ASIGNADA', CURRENT_TIMESTAMP) RETURNING id
+        repo -> db: UPDATE patrulla_verificadora SET estado = 'EN_MISION' WHERE id = $2
+        repo -> db: UPDATE incidente SET estado = 'EN_ATENCION' WHERE id = $1 AND estado = 'PENDIENTE'
+        repo -> db: INSERT INTO mision_hito (mision_id, usuario_id, tipo_hito, descripcion)\nVALUES ($misionId, $encargadoId, 'ASIGNACION', 'Patrulla despachada')
+        repo -> db: INSERT INTO notificaciones_mision (mision_id, usuario_id, estado)\nVALUES ($misionId, $liderUsuarioId, 'PENDIENTE')
+        repo -> db: COMMIT
+        repo --> svc: MisionDTO
+        svc -> socket: emitir "mision:asignada" { misionId, incidenteId, patrullaId }
+        socket --> socket: salas: patrulla:{patrullaId}, encargados, mapa
+        svc --> route: MisionDTO
+        route --> service: 201 Created
+        service --> ui: { exito: true, datos }
+        ui --> user: Toast "Patrulla despachada" y actualiza estado en Kanban
+      end
+    end
+  end
+end
+
+@enduml

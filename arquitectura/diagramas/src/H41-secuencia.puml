@@ -1,0 +1,74 @@
+@startuml
+title H41 - Rechazo Justificado de Asignación en Terreno (Cuadrilla / Patrulla)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Cuadrilla / Patrulla" as user
+participant "ModalRechazarMisionPWA" as ui
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/rechazar" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura de motivo y justificación ==
+
+user -> ui: Clic en "Rechazar Misión"
+ui --> user: Solicita motivo tipificado y justificación (>= 5 chars)
+user -> ui: Ingresa motivo + justificación y confirma
+ui -> ui: Validar esquema Zod en cliente
+ui -> service: rechazarMision(misionId, { motivo, justificacionRechazo })
+service -> route: POST /api/misiones/{id}/rechazar\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación RBAC y persistencia atómica ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso ('misiones:terreno:ejecutar' | 'misiones:terreno:verificar')
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Justificación ausente o < 5 chars (Zod)
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: rechazarMision(misionId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE\nSELECT cuadrilla / patrulla_verificadora FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Operador ajeno a la unidad asignada
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión ya COMPLETADA / CANCELADA / RECHAZADA
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: UPDATE mision SET estado='RECHAZADA', motivo_rechazo=...\nUPDATE cuadrilla / patrulla_verificadora SET estado='DISPONIBLE'\nINSERT INTO mision_hito (hito='MISION_RECHAZADA', ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:rechazada" (alerta prioritaria)\ny "incidente:actualizado" a salas: encargado, sala:encargados,\nsupervisor, cuadrilla:{id} / patrulla:{id}
+    biz --> route: MisionRechazadaDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Actualización en PWA ==
+
+alt 200 OK
+  service --> ui: Misión rechazada y unidad liberada
+  ui --> user: Toast informativo y retorna a bandeja
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra mensaje de error
+end
+
+@enduml
