@@ -1,0 +1,90 @@
+@startuml
+title H43 - Adjuntar Archivos, Escaneo Antivirus y Descarga Segura de Evidencia
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla / Cuadrilla" as user
+participant "EvidenciaUploaderPWA" as ui
+participant "evidenciaService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "RateLimiter" as rl
+participant "POST /api/evidencia/adjuntos\nGET /uploads/evidencia/{filename}" as route
+participant "EvidenciaService\n(MagicBytes + sharp/ffmpeg)" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+participant "ClamAV\n(TCP zINSTREAM)" as clam
+participant "Redis" as redis
+database "PostgreSQL" as db
+participant "Storage Local\n(${UPLOAD_DIR}/evidencia)" as fs
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Carga y validación de seguridad de evidencia ==
+
+user -> ui: Selecciona foto/video/PDF (<= 10 MB)
+ui -> service: subirAdjunto(FormData: file, incidente_id | reporte_terreno_id)
+service -> route: POST /api/evidencia/adjuntos\n(multipart/form-data + Cookie HttpOnly / Bearer)
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'reportes:crear'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Rate-limit excedido (Redis / rate_limit_buckets)
+  route -> rl: verificarCuota(usuarioId, ip)
+  rl -> redis: INCR / TTL
+  rl --> route: Excedido
+  route --> service: 429 Too Many Requests
+else Archivo > 10 MB
+  route --> service: 413 Payload Too Large
+else Campos faltantes o MIME no permitido
+  route --> service: 400 Bad Request / 415 Unsupported Media Type
+else Autorizado y dentro de cuota
+  route -> biz: procesarAdjunto(buffer, metadata, userId)
+  biz -> biz: Validar magic bytes estrictos\n(JPEG/PNG/WEBP/MP4/MOV/WEBM/PDF)
+  alt Magic bytes inválidos o corruptos
+    biz --> route: 415 Unsupported Media Type
+  else Magic bytes válidos
+    biz -> clam: Escaneo binario vía TCP zINSTREAM
+    alt Malware detectado o archivo infectado
+      clam --> biz: FOUND (virus)
+      biz --> route: 422 / 400 Archivo rechazado por antivirus
+    else Archivo limpio (OK)
+      clam --> biz: OK
+      biz -> biz: Optimizar: sharp (WebP <= 1920px, sin EXIF)\no ffmpeg (MP4 H.264 720p) + calcular SHA-256
+      biz -> fs: Guardar ${UPLOAD_DIR}/evidencia/<sha256>.<ext>\n(deduplicación si ya existe)
+
+      biz -> db: BEGIN
+      biz -> db: Verificar pertenencia a unidad y estado != RESUELTO/NO_ABORDABLE
+      alt Incidente/reporte no existe
+        biz -> db: ROLLBACK
+        biz --> route: 404 Not Found
+      else Unidad ajena
+        biz -> db: ROLLBACK
+        biz --> route: 403 Forbidden
+      else Incidente cerrado o discrepancia incidente_id
+        biz -> db: ROLLBACK
+        biz --> route: 409 Conflict
+      else Válido
+        biz -> db: INSERT INTO adjunto (nombre_archivo, ruta_archivo,\ntipo_mime, tamano_bytes, sha256, incidente_id, reporte_terreno_id)
+        biz -> db: COMMIT
+        biz -> socket: Emitir "adjunto:creado" (incidenteId, misionId)\na salas: encargado, sala:encargados, supervisor
+        biz --> route: AdjuntoDTO
+        route --> service: 201 Created
+      end
+    end
+  end
+end
+
+== 2. Descarga / streaming seguro con rango de bytes ==
+
+user -> ui: Visualiza o reproduce evidencia adjunta
+ui -> route: GET /uploads/evidencia/{filename}\n(Range: bytes=0-...)
+route -> guard: Validar JWT y autorización horizontal
+route -> fs: Lee stream parcial o completo
+route --> ui: 200 OK / 206 Partial Content\nAccept-Ranges: bytes\nX-Content-Type-Options: nosniff
+
+@enduml

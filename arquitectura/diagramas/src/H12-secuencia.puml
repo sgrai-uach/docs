@@ -1,0 +1,81 @@
+@startuml
+title H12 - Editar Datos de Empleados
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "PersonalEditarModal" as ui
+participant "useAdminEmpleados" as hook
+participant "empleadosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/personal/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "PersonalService" as svc
+participant "PersonalRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Modificación de datos ==
+
+user -> ui: Edita nombre, cargo, rol, delegación o teléfono y guarda
+ui -> hook: actualizarPersonal(id, payload)
+hook -> hook: Validación preliminar con esquema Zod
+
+== 2. Actualización en backend ==
+
+hook -> service: actualizarPersonal(id, payload)
+service -> route: PATCH /api/personal/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "personal:editar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para editar personal"
+  else Permiso válido
+    route -> route: Validar UUID y body Zod
+    alt Datos inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Errores de validación
+      hook --> ui: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: actualizar(id, dto, adminId)
+      svc -> repo: actualizarPersonalRepo(id, dto)
+      repo -> db: BEGIN
+      repo -> db: SELECT id, usuario_id, activo FROM personal WHERE id = $1 FOR UPDATE
+      alt Funcionario no existe
+        db --> repo: sin filas
+        repo -> db: ROLLBACK
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        service --> hook: Error 404
+        hook --> ui: Toast "Funcionario no encontrado"
+      else Funcionario encontrado
+        repo -> db: UPDATE personal SET nombre = $1, cargo = $2, delegacion_id = $3,\ntelefono = $4, actualizado_en = CURRENT_TIMESTAMP WHERE id = $5
+        repo -> db: UPDATE usuario SET rol_id = $1, delegacion_id = $2 WHERE id = $usuarioId
+        repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('USUARIO_ACTUALIZADO', $adminId, ...)
+        repo -> db: COMMIT
+        repo --> svc: FuncionarioDTO
+        svc --> route: FuncionarioDTO
+        route --> service: 200 OK
+        service --> hook: { exito: true, datos }
+        hook --> ui: Cierra modal, refresca directorio y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

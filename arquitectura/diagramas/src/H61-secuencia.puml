@@ -1,0 +1,59 @@
+@startuml
+title H61 - Crear Evento ATP (Alerta Temprana Preventiva)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Encargado" as user
+participant "CrearEventoAtpModal" as modal
+participant "eventosAtpService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/eventos-atp" as route
+participant "auth.guard / RBAC / CSRF" as auth
+participant "EventoAtpService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Formulario de creación ==
+
+user -> modal: Completa nombre, tipo amenaza, grado alerta,\nfecha inicio, descripción y delegaciones afectadas
+user -> modal: Presiona "Crear Evento ATP"
+modal -> modal: Validación local con Zod
+modal -> service: crearEventoAtp(payload)
+service -> route: POST /api/eventos-atp\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+
+== 2. Seguridad, RBAC y validación ==
+
+route -> auth: Validar guarda CSRF, extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "eventos_atp:crear")
+route -> route: CrearEventoAtpInputSchema.safeParse(body)
+
+alt Sin sesión, sin permiso, CSRF inválido o payload inválido
+  route --> service: 401 / 403 / 400
+  service --> modal: Error
+  modal --> user: Muestra errores en formulario
+else Autorizado y datos válidos
+  route -> svc: crearEventoAtpService(data, usuarioId)
+  svc -> db: BEGIN\nINSERT INTO evento_atp (codigo, nombre, estado='ACTIVO', ...)\nINSERT INTO evento_atp_delegacion (evento_atp_id, delegacion_id)\nCOMMIT
+
+  alt Código duplicado o delegación inexistente
+    db --> svc: Error de integridad
+    svc -> db: ROLLBACK
+    svc --> route: ConflictError / BadRequestError
+    route --> service: 409 Conflict / 400 Bad Request
+  else Transacción confirmada
+    db --> svc: EventoAtpCreado
+    svc -> socket: emitirEventoAtpCreado(respuesta)
+    socket --> socket: Publica "evento_atp:creado" en sgrai:socket-events
+    svc --> route: EventoAtpDTO
+    route --> service: 201 Created { message, data }
+    service --> modal: éxito
+    modal --> user: Toast "Evento ATP creado" y redirige/actualiza listado
+  end
+end
+
+@enduml

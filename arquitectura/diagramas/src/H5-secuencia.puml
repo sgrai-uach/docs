@@ -1,0 +1,81 @@
+@startuml
+title H5 - Asignar / Revocar Permisos de Perfil (Rol)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "RolEditModalUI" as ui
+participant "useRolEdit" as hook
+participant "rolesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PUT /api/seguridad/roles/{id}/permisos" as route
+participant "auth.guard & CSRF" as guard
+participant "SeguridadService" as svc
+participant "SeguridadRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Modificación de permisos en interfaz ==
+
+user -> ui: Activa/desactiva permisos de un rol y clic en "Guardar"
+ui -> hook: guardarPermisos(rolId, permisosIds)
+hook -> hook: Validar payload con esquema Zod
+
+== 2. Actualización atómica en backend ==
+
+hook -> service: actualizarPermisosRol(rolId, { permisosIds })
+service -> route: PUT /api/seguridad/roles/{id}/permisos\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "roles:editar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para modificar roles"
+  else Permiso válido
+    route -> route: Validar UUID y body Zod (permisosIds: UUID[])
+    alt Datos inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Errores de validación
+      hook --> ui: Muestra error de validación
+    else Datos válidos
+      route -> svc: actualizarPermisos(rolId, permisosIds, adminId)
+      svc -> repo: reemplazarPermisosRol(rolId, permisosIds, adminId)
+      repo -> db: BEGIN
+      repo -> db: SELECT id FROM rol WHERE id = $1 FOR UPDATE
+      alt Rol no existe
+        db --> repo: sin filas
+        repo -> db: ROLLBACK
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        service --> hook: Error 404
+        hook --> ui: Toast "Rol no encontrado"
+      else Rol encontrado
+        repo -> db: DELETE FROM rol_permiso WHERE rol_id = $1
+        repo -> db: INSERT INTO rol_permiso (rol_id, permiso_id, asignado_por) VALUES (...)
+        repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('ROL_PERMISOS_ACTUALIZADOS', $adminId, ...)
+        repo -> db: COMMIT
+        repo --> svc: RolActualizadoDTO
+        svc --> route: RolActualizadoDTO
+        route --> service: 200 OK
+        service --> hook: { exito: true, datos }
+        hook --> ui: Cierra modal, refresca matriz y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

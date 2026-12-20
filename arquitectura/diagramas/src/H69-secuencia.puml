@@ -1,0 +1,73 @@
+@startuml
+title H69 - Rechazo Motivado de Misión por Patrulla Verificadora
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla Verificadora /\nDelegado" as user
+participant "Bandeja Terreno\nModalRechazarMision" as ui
+participant "misionesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/misiones/{id}/\nrechazar" as route
+participant "rechazarMisionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Ingreso de justificación técnica ==
+
+user -> ui: Selecciona "Rechazar misión"
+ui --> user: Solicita justificación obligatoria (>= 5 caracteres)
+user -> ui: Ingresa justificación y confirma
+
+== 2. Validación y transacción atómica ==
+
+ui -> service: rechazarMision(id, { justificacion_rechazo })
+service -> route: POST /api/misiones/{id}/rechazar\n{ justificacion_rechazo }
+route -> route: extraerUsuarioId(request)\n+ verificarAlgunPermiso(["misiones:terreno:ejecutar",\n"misiones:terreno:verificar"])
+route -> route: MisionIdParamSchema + RechazarMisionInputSchema
+
+alt Sin sesión, sin permiso o datos inválidos
+  route --> service: 401 / 403 / 400
+  service --> ui: Error de validación o autorización
+  ui --> user: Muestra detalle de error
+else Permiso y payload válidos
+  route -> svc: rechazarMisionService(id, usuarioId, esAdmin, data)
+  svc -> db: BEGIN
+  svc -> db: SELECT mision FOR UPDATE
+
+  alt Misión no existe o no pertenece a la unidad
+    db --> svc: sin filas / no asignada
+    svc --> route: NotFoundError / ForbiddenError
+    route --> service: 404 / 403
+  else Estado distinto de PENDIENTE / ASIGNADA
+    svc --> route: ConflictError
+    route --> service: 409 Conflict
+  else Transición válida a RECHAZADA
+    svc -> db: UPDATE mision SET estado='RECHAZADA',\njustificacion_rechazo=data.justificacion_rechazo,\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: UPDATE patrulla / cuadrilla + personal\nSET estado='DISPONIBLE'
+    svc -> db: UPDATE incidente SET estado='REPORTADO' (o 'VERIFICANDO')
+    svc -> db: INSERT INTO mision_hito (tipo='RECHAZADA', detalle=justificacion)
+    svc -> db: COMMIT
+    svc -> socket: emitir "mision:rechazada"\n{ misionId, incidenteId, justificacion }\na sala: encargado
+    svc --> route: Resultado rechazo
+    route --> service: 200 OK
+  end
+end
+
+== 3. Actualización en terreno ==
+
+alt 200 OK
+  service --> ui: Misión rechazada
+  ui -> ui: Remueve misión de bandeja activa
+  ui --> user: Toast de confirmación
+else Error (400 / 403 / 404 / 409)
+  service --> ui: Error
+  ui --> user: Alerta con motivo
+end
+
+@enduml

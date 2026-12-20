@@ -1,0 +1,85 @@
+@startuml
+title H9 - Eliminar Recurso (Baja Lógica)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística" as user
+participant "RecursosListPage /\nModalConfirmarBaja" as ui
+participant "useRecursos" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/recursos/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "RecursosService" as svc
+participant "RecursosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Confirmación de baja lógica ==
+
+user -> ui: Clic en "Eliminar" recurso y confirma en modal
+ui -> hook: eliminarRecurso(id)
+
+== 2. Solicitud al backend ==
+
+hook -> service: eliminarRecurso(id)
+service -> route: DELETE /api/recursos/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "recursos:eliminar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para eliminar"
+  else Permiso válido
+    route -> svc: bajaLogica(id)
+    svc -> repo: eliminarRecursoRepo(id)
+    repo -> db: BEGIN
+    repo -> db: SELECT id, activo FROM recurso WHERE id = $1 FOR UPDATE
+    alt Recurso no encontrado o inactivo
+      db --> repo: sin filas / inactivo
+      repo -> db: ROLLBACK
+      repo --> svc: NotFoundError
+      svc --> route: 404 Not Found
+      route --> service: 404
+      service --> hook: Error 404
+      hook --> ui: Toast "Recurso no encontrado"
+    else Recurso activo
+      repo -> db: SELECT COUNT(*) FROM cuadrilla_recurso\nWHERE recurso_id = $1 AND activo = true
+      alt Recurso asignado a cuadrilla/operación activa
+        db --> repo: asignaciones > 0
+        repo -> db: ROLLBACK
+        repo --> svc: ConflictError
+        svc --> route: 409 Conflict
+        route --> service: 409
+        service --> hook: Error de conflicto
+        hook --> ui: Toast "No se puede dar de baja: recurso en uso"
+      else Sin asignaciones activas
+        repo -> db: UPDATE recurso SET activo = false,\neliminado_en = CURRENT_TIMESTAMP WHERE id = $1
+        db --> repo: actualizado
+        repo -> db: COMMIT
+        repo --> svc: BajaExitosa
+        svc -> socket: emitir "recurso:eliminado" { id }
+        svc --> route: { exito: true, id }
+        route --> service: 200 OK
+        service --> hook: Confirmación
+        hook --> ui: Remueve recurso de tabla y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,83 @@
+@startuml
+title H68 - Cierre de Misión Técnica e Informe Final de Cuadrilla
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Delegado de Cuadrilla" as user
+participant "Vista Misión En Curso\n/misiones/[id]" as ui
+participant "misionesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/misiones/{id}/\ncerrar" as routeCerrar
+participant "POST /api/misiones/{id}/\nreportar-cierre-recuperacion" as routeRecup
+participant "cerrarMisionCuadrillaService /\nreportarCierreRecuperacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Cierre técnico de misión de emergencia ==
+
+user -> ui: Completa informe final, insumos consumidos y evidencia
+ui -> service: cerrarMision(id, payload)
+service -> routeCerrar: POST /api/misiones/{id}/cerrar\n(Cookie sgrai_auth_token / Bearer)
+routeCerrar -> routeCerrar: extraerUsuarioId + verificarPermiso("misiones:terreno:ejecutar")
+routeCerrar -> routeCerrar: MisionIdParamSchema + CerrarMisionCuadrillaInputSchema
+
+alt Sin permiso, UUID o payload inválido
+  routeCerrar --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de validación o acceso
+else Permiso y datos válidos
+  routeCerrar -> svc: cerrarMisionCuadrillaService(id, usuarioId, esAdmin, data)
+  svc -> db: BEGIN
+  svc -> db: SELECT mision FOR UPDATE + pertenencia a cuadrilla
+
+  alt Misión no existe o usuario no pertenece
+    db --> svc: sin filas / no pertenece
+    svc --> routeCerrar: NotFoundError / ForbiddenError
+    routeCerrar --> service: 404 / 403
+  else Misión no está EN_CURSO o stock insuficiente
+    svc --> routeCerrar: ConflictError
+    routeCerrar --> service: 409 Conflict
+  else Misión EN_CURSO válida
+    svc -> db: UPDATE recurso y cuadrilla_recurso (descuento insumos)
+    svc -> db: INSERT INTO reporte_terreno (tipo_reporte='REPORTE_CUADRILLA')\n+ vinculación evidencia_adjunto
+    svc -> db: UPDATE mision SET estado='COMPLETADA', fecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: UPDATE cuadrilla SET estado='DISPONIBLE' + libera personal
+    svc -> db: INSERT INTO mision_hito (tipo='MISION_COMPLETADA')
+    svc -> db: COMMIT
+    svc -> socket: emitir "mision:actualizada", "incidente:actualizado",\n"cuadrilla:actualizada", "recurso:actualizado"\n(salas encargado, mapa)
+    svc --> routeCerrar: Resultado cierre
+    routeCerrar --> service: 201 Created
+    service --> ui: Misión completada
+    ui --> user: Confirmación de cierre (incidente queda para H86)
+  end
+end
+
+== 2. Reporte de cierre en operativo de recuperación ==
+
+user -> ui: Registra término en terreno de operativo de recuperación
+ui -> service: reportarCierreRecuperacion(id, payload)
+service -> routeRecup: POST /api/misiones/{id}/reportar-cierre-recuperacion
+routeRecup -> routeRecup: extraerUsuarioId + verificarPermiso("reportes:crear")
+routeRecup -> routeRecup: MisionIdParamSchema + ReportarCierreRecuperacionInputSchema
+
+alt Error de validación, permisos o estado
+  routeRecup --> service: 400 / 401 / 403 / 404 / 409
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Válido
+  routeRecup -> svc: reportarCierreRecuperacionService(id, usuarioId, esAdmin, data)
+  svc -> db: BEGIN / registra consumo insumos y reporte_terreno / COMMIT
+  svc -> socket: emitir actualización operativa a sala encargado
+  svc --> routeRecup: Resultado
+  routeRecup --> service: 200 OK
+  service --> ui: Reporte enviado
+  ui --> user: Listo para confirmación formal en Centro de Mando
+end
+
+@enduml

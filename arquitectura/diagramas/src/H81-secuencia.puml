@@ -1,0 +1,62 @@
+@startuml
+title H81 - Editar Dotación y Recursos de Cuadrilla Operativa
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Logística" as user
+participant "Modal Editar Cuadrilla" as ui
+participant "cuadrillasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PUT /api/cuadrillas/{id}" as route
+participant "editarCuadrilla\n(cuadrilla.service)" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Edición de cuadrilla, dotación y recursos ==
+
+user -> ui: Modifica nombre, delegado, trabajadores y/o recursos asignados
+ui -> service: editarCuadrilla(id, payload)
+service -> route: PUT /api/cuadrillas/{id}\n(Cookie sgrai_auth_token o Bearer)
+route -> route: extraerUsuarioId(req)\n+ CuadrillaIdParamSchema + EditarCuadrillaInputSchema
+
+alt Sin sesión, UUID o payload inválido
+  route --> service: 401 / 400
+  service --> ui: Error de validación
+  ui --> user: Muestra errores
+else Payload válido
+  route -> svc: editarCuadrilla(id, data, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:editar" o Admin)
+  alt Sin permiso RBAC
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: SELECT cuadrilla FOR UPDATE
+
+    alt Cuadrilla no existe o inactiva
+      svc --> route: NotFoundError
+      route --> service: 404 Not Found
+    else Cuadrilla EN_MISION, con misiones activas o stock insuficiente
+      svc --> route: ConflictError
+      route --> service: 409 Conflict
+    else Cuadrilla DISPONIBLE editable
+      svc -> db: UPDATE cuadrilla (nombre, delegación, delegado)
+      svc -> db: Sincroniza dotación de personal (libera/asigna)
+      svc -> db: Sincroniza cuadrilla_recurso y ajusta stock en recurso
+      svc -> db: COMMIT
+      svc -> socket: emitir "cuadrilla:actualizada", "recurso:actualizado"\n(salas: encargado, logistica)
+      svc --> route: cuadrillaActualizada
+      route --> service: 200 OK { data }
+      service --> ui: Cambios aplicados
+      ui --> user: Toast de confirmación
+    end
+  end
+end
+
+@enduml

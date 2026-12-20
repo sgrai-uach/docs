@@ -1,0 +1,72 @@
+@startuml
+title H37 - Categorización (Reclasificación de Tipología) en Terreno
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla Verificadora" as user
+participant "FormularioVerificacionPWA" as ui
+participant "incidentesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "PATCH /api/incidentes/{id}/tipologia" as route
+participant "IncidentesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Selección de nueva tipología y justificación ==
+
+user -> ui: Selecciona tipología oficial del catálogo\ne ingresa justificación (>= 5 caracteres)
+ui -> ui: Valida campos con esquema Zod en cliente
+ui -> service: reclasificarTipologia(incidenteId, { tipoIncidenteId, justificacion })
+service -> route: PATCH /api/incidentes/{id}/tipologia\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación RBAC, pertenencia y persistencia ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:verificar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Justificación < 5 chars o tipoIncidenteId inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: reclasificarTipologia(incidenteId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT incidente FOR UPDATE\nSELECT tipo_incidente WHERE id=:tipoIncidenteId AND activo=true\nSELECT mision WHERE incidente_id=:id AND tipo_mision='VERIFICACION' FOR UPDATE
+
+  alt Incidente o tipo de incidente no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Patrulla ajena al incidente
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión de verificación no está EN_CURSO o incidente cerrado
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: UPDATE incidente SET tipo_incidente_id=:tipoIncidenteId, actualizado_en=NOW()\nINSERT INTO mision_hito (hito='RECLASIFICACION_TIPOLOGIA', descripcion=justificacion, ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "incidente:actualizado"\n{ id, tipoIncidenteId, tipoAfectacion, justificacion }\na salas: encargado, sala:encargados, supervisor
+    biz --> route: IncidenteActualizadoDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Respuesta en PWA ==
+
+alt 200 OK
+  service --> ui: Tipología actualizada
+  ui --> user: Toast "Tipología actualizada" y refleja nuevo tipo
+else Error (400 / 403 / 404 / 409)
+  service --> ui: Error de validación o conflicto
+  ui --> user: Muestra mensaje de error
+end
+
+@enduml

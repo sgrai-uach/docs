@@ -1,0 +1,61 @@
+@startuml
+title H83 - Crear Patrulla Verificadora
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística" as user
+participant "Modal Nueva Patrulla\n/logistica/patrullas" as ui
+participant "patrullasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/patrullas" as route
+participant "crearPatrullaService\n(patrulla.service)" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Alta de patrulla verificadora ==
+
+user -> ui: Ingresa código único, delegación base,\npersonal verificador y vehículo institucional
+ui -> service: crearPatrulla(payload)
+service -> route: POST /api/patrullas\n(Cookie sgrai_auth_token o Bearer)
+route -> route: extraerUsuarioId(req)\n+ CrearPatrullaInputSchema.safeParse
+
+alt Sin sesión o payload inválido
+  route --> service: 401 / 400
+  service --> ui: Error de validación
+  ui --> user: Muestra campos inválidos
+else Payload válido
+  route -> svc: crearPatrullaService(data, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:crear")
+  alt Sin permiso RBAC
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: Verifica delegación, código único,\ndisponibilidad de personal y vehículo (recurso)
+
+    alt Delegación/personal/vehículo no existe
+      svc --> route: NotFoundError
+      route --> service: 404 Not Found
+    else Código duplicado o personal/vehículo ya asignado
+      svc --> route: ConflictError
+      route --> service: 409 Conflict
+    else Válido
+      svc -> db: INSERT INTO patrulla (estado='DISPONIBLE')
+      svc -> db: Asigna personal y vehículo institucional
+      svc -> db: COMMIT
+      svc -> socket: emitir "patrulla:actualizada"\n(salas: encargado, logistica)
+      svc --> route: patrullaCreada
+      route --> service: 201 Created { data }
+      service --> ui: Patrulla creada
+      ui --> user: Toast de éxito y refresca directorio
+    end
+  end
+end
+
+@enduml

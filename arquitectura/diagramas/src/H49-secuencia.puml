@@ -1,0 +1,64 @@
+@startuml
+title H49 - Mapa General de Solo Lectura (Supervisor)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "MapaSupervisorPage\n(Leaflet)" as ui
+participant "mapaService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/geolocalizacion/posiciones" as posRoute
+participant "GET /api/incidentes/mapa" as incRoute
+participant "GET /api/puntos-criticos/mapa" as pcRoute
+participant "GET /api/delegaciones/limites" as delRoute
+participant "auth.guard / RBAC" as auth
+participant "TelemetriaService / MapaServices" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "Redis 7" as redis
+database "PostgreSQL (PostGIS)" as db
+end box
+
+== 1. Carga inicial de capas cartográficas ==
+
+user -> ui: Ingresa a /gestion/supervisor/mapa
+ui -> service: cargarCapasMapa(filtros)
+
+par Peticiones paralelas de capas (Cookie HttpOnly sgrai_auth_token)
+  service -> posRoute: GET /api/geolocalizacion/posiciones?incluirUltimaPersistida=true
+  posRoute -> auth: extraerUsuarioId + verificarPermiso("geolocalizacion:mapa:leer")
+  posRoute -> svc: listarPosicionesMapaService(usuarioId, query)
+  svc -> redis: GET posiciones GPS activas (patrullas/cuadrillas)
+  svc -> db: SELECT última posición persistida en patrulla_verificadora / cuadrilla
+  posRoute --> service: 200 OK { data, meta }
+else
+  service -> incRoute: GET /api/incidentes/mapa
+  incRoute -> auth: extraerUsuarioId + verificarPermiso("mapa:ver" / "incidentes:leer")
+  incRoute -> db: SELECT incidente + ST_AsGeoJSON(geom)
+  incRoute --> service: 200 OK (incidentes georreferenciados)
+else
+  service -> pcRoute: GET /api/puntos-criticos/mapa
+  pcRoute -> auth: extraerUsuarioId + verificarPermiso("mapa:ver" / "puntos_criticos:leer")
+  pcRoute -> db: SELECT prevencion (puntos críticos activos) + geom
+  pcRoute --> service: 200 OK (puntos críticos)
+else
+  service -> delRoute: GET /api/delegaciones/limites
+  delRoute -> auth: extraerUsuarioId
+  delRoute -> db: SELECT GeoJSON de tabla delegacion
+  delRoute --> service: 200 OK (polígonos de Valdivia)
+end
+
+alt Sin sesión o sin permisos RBAC en alguna capa
+  posRoute --> service: 401 / 403
+  service --> ui: Muestra alerta de acceso denegado
+else Capas cargadas correctamente
+  == 2. Renderizado Leaflet en modo solo lectura ==
+  service --> ui: Capas GeoJSON + marcadores
+  ui -> ui: Renderiza mapa Leaflet con capas toggleables\n(oculta controles de despacho o edición)
+  ui --> user: Visualiza situación comunal en tiempo real (solo lectura)
+end
+
+@enduml

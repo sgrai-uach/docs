@@ -1,0 +1,77 @@
+@startuml
+title H66 - Consulta de Perfil y Persistencia de Sesión de Usuario Activo
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web / sgrai-pwa)" #White
+actor "Funcionario" as user
+participant "AuthProvider /\nSessionBootstrap" as ui
+participant "authService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/seguridad/\nusuario-activo" as route
+participant "auth.guard\n(extraerUsuarioId)" as guard
+participant "SeguridadService" as svc
+participant "SeguridadRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+database "Redis" as redis
+end box
+
+== 1. Hidratación de sesión al iniciar o recargar ==
+
+user -> ui: Accede a ruta protegida
+ui -> service: obtenerUsuarioActivo()
+service -> route: GET /api/seguridad/usuario-activo\n(Cookie HttpOnly sgrai_auth_token\no Authorization: Bearer + X-Auth-Mode: bearer)
+
+route -> guard: extraerUsuarioId(request)
+guard -> guard: Extrae JWT de cookie o Bearer\ny verifica firma + expiración
+
+alt Token ausente, malformado o expirado
+  guard --> route: UnauthorizedError
+  route --> service: 401 Unauthorized
+  service --> ui: Sesión no válida
+  ui --> user: Redirección a /login
+else Firma JWT válida
+  guard -> redis: Verifica jti no revocado ("revoked:" + jti)
+  alt jti revocado en Redis
+    redis --> guard: revocado
+    guard --> route: UnauthorizedError
+    route --> service: 401 Unauthorized
+    service --> ui: Sesión cerrada
+    ui --> user: Redirección a /login
+  else jti vigente
+    guard -> db: SELECT id, activo, token_version\nFROM usuario WHERE id = sub
+    db --> guard: registro usuario
+    alt Usuario inactivo o token_version desactualizado
+      guard --> route: UnauthorizedError
+      route --> service: 401 Unauthorized
+      service --> ui: Sesión invalidada
+      ui --> user: Redirección a /login
+    else Sesión válida
+      guard --> route: usuarioId
+      route -> svc: obtenerUsuarioActivo(usuarioId)
+      svc -> repo: obtenerUsuarioCompletoConPermisos(usuarioId)
+      repo -> db: SELECT usuario, roles, personal,\ndelegaciones, rol_permiso, permiso
+      alt Usuario no encontrado o rol deshabilitado
+        repo --> svc: null
+        svc --> route: UnauthorizedError / ForbiddenError
+        route --> service: 401 / 403
+        service --> ui: Error de acceso
+        ui --> user: Redirección a /login
+      else Perfil y permisos resueltos
+        db --> repo: datos completos + permisos[]
+        repo --> svc: UsuarioActivoDTO
+        svc --> route: UsuarioActivoDTO
+        route --> service: 200 OK { data: usuarioActivo }
+        service --> ui: Perfil, unidad operativa y permisos[]
+        ui -> ui: Almacena estado de sesión y habilita UI según RBAC
+        ui --> user: Muestra vista autorizada
+      end
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+title H51 - Filtros Homogéneos en Vistas del Supervisor
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "BarraFiltrosSupervisor" as filtrosUi
+participant "useSupervisorFilters\n(URLSearchParams)" as hook
+participant "supervisorService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/dashboard/estadisticas\nGET /api/incidentes\nGET /api/misiones\nGET /api/recursos" as routes
+participant "auth.guard / RBAC" as auth
+participant "normalizarQueryParams\n+ Zod SupervisorFilters" as validator
+participant "Services / Repositories" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Selección de filtros homogéneos ==
+
+user -> filtrosUi: Selecciona delegacionId, fechaDesde,\nfechaHasta, eventoAtpId o soloHoy
+filtrosUi -> hook: actualizarFiltros(nuevosValores)
+hook -> hook: Sincroniza URLSearchParams\ny aplica debounce (400ms)
+hook -> service: consultarVistaConFiltros(queryParams)
+service -> routes: GET /api/dashboard/estadisticas?delegacionId=...&fechaDesde=...&fechaHasta=...&eventoAtpId=...\n(y equivalentes /api/incidentes, /api/misiones, /api/recursos con Cookie HttpOnly sgrai_auth_token)
+
+== 2. Autenticación, normalización y validación ==
+
+routes -> auth: extraerUsuarioId(req) + verificarPermiso(...)
+auth --> routes: usuarioId autorizado / 401 / 403
+routes -> validator: normalizarQueryParams(searchParams)\n(descarta vacíos, normaliza fechas America/Santiago)
+validator -> validator: Schema.safeParse(queryRaw)
+
+alt Rango de fechas inválido o UUID malformado
+  validator --> routes: ZodError
+  routes --> service: 400 Bad Request { message, errors }
+  service --> hook: Error de validación
+  hook --> filtrosUi: Muestra feedback de rango inválido
+else Filtros válidos
+  == 3. Consulta conjuntiva (AND) en base de datos ==
+  routes -> svc: ejecutarConsultaFiltrada(filtros)
+  svc -> db: SELECT ... FROM incidente / mision / recurso\nWHERE delegacion_id = :delegacionId\nAND creado_en BETWEEN :fechaDesde AND :fechaHasta\nAND evento_atp_id = :eventoAtpId
+  db --> svc: resultados filtrados + total
+  svc --> routes: Response DTO
+  routes --> service: 200 OK { data, meta }
+  service --> hook: datos filtrados
+  hook --> filtrosUi: Actualiza KPIs, tablas y gráficos\nmanteniendo filtros en URL al cambiar de vista
+end
+
+@enduml

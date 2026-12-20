@@ -1,0 +1,57 @@
+@startuml
+title H19 - Mapa Interactivo GIS para el Encargado
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "MapaOperativoGIS\n(Leaflet / OpenStreetMap)" as ui
+participant "geolocalizacionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "Endpoints GIS:\nGET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/delegaciones/limites\nGET /api/puntos-criticos/mapa" as route
+participant "auth.guard" as guard
+participant "GeolocalizacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Carga de capas GIS ==
+
+user -> ui: Abre Visor GIS del Centro de Mando
+ui -> service: cargarCapasMapa()
+service -> route: GET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/delegaciones/limites\nGET /api/puntos-criticos/mapa\n(cookie HttpOnly sgrai_auth_token)
+route -> guard: Validar JWT HS256, token_version y activo
+
+alt Sesión inválida o revocada
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "geolocalizacion:mapa:leer")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Mensaje "Sin permisos para visor GIS"
+  else Permiso válido
+    route -> svc: obtenerCapasGeoJSON()
+    svc -> db: SELECT id, codigo, estado, prioridad, ST_AsGeoJSON(ubicacion) FROM incidente;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM patrulla_verificadora WHERE activo = true;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM cuadrilla WHERE activo = true;\nSELECT id, nombre, ST_AsGeoJSON(limite) FROM delegacion;\nSELECT id, nombre, nivel_riesgo, ST_AsGeoJSON(ubicacion) FROM prevencion WHERE activo = true;
+    db --> svc: Capas GeoJSON (PostGIS)
+    svc --> route: GeoJSON FeatureCollections
+    route --> service: 200 OK
+    service --> ui: Capas de incidentes, unidades, delegaciones y puntos críticos
+    ui --> user: Renderiza mapa Leaflet/OSM con marcadores y polígonos
+  end
+end
+
+== 2. Actualización en tiempo real ==
+
+socket -> ui: evento "geolocalizacion:posicion" / "incidente:actualizado" (sala: mapa)
+ui -> ui: Actualiza posición de patrullas/cuadrillas y marcadores sin recargar
+
+@enduml

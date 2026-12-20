@@ -1,0 +1,79 @@
+@startuml
+title H38 - Evaluación en Terreno y Asignación de Prioridad del Incidente
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla Verificadora" as user
+participant "EvaluacionPrioridadPWA" as ui
+participant "incidentesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/incidentes/{id}/prioridad/calcular\nPATCH /api/incidentes/{id}/prioridad" as route
+participant "PrioridadIncidenteService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Cálculo autoritativo de prioridad sugerida ==
+
+user -> ui: Completa factores de riesgo (familias, riesgosActivos)
+ui -> service: calcularPrioridad(incidenteId, factores)
+service -> route: POST /api/incidentes/{id}/prioridad/calcular\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT + CSRF + 'misiones:terreno:verificar'
+route -> biz: evaluarFactores(incidenteId, factores, userId)
+biz -> db: Verificar incidente abierto y misión VERIFICACION EN_CURSO
+biz --> route: { prioridadSugerida, puntaje, factoresGatillantes }
+route --> service: 200 OK
+service --> ui: Muestra prioridad sugerida al operador
+
+== 2. Confirmación o ajuste manual de prioridad ==
+
+user -> ui: Confirma prioridad sugerida o elige otra\n(si difiere, ingresa justificacion_prioridad >= 5 chars)
+ui -> service: asignarPrioridad(incidenteId, { prioridad, justificacionPrioridad, factores })
+service -> route: PATCH /api/incidentes/{id}/prioridad\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso 'misiones:terreno:verificar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+else Difiere de prioridad_sugerida sin justificación >= 5 chars (Zod)
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: asignarPrioridad(incidenteId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT incidente FOR UPDATE\nSELECT mision (VERIFICACION) FOR UPDATE
+
+  alt Incidente no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Patrulla ajena a la misión
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Incidente cerrado o misión no EN_CURSO
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: UPDATE incidente SET prioridad=:prioridad, actualizado_en=NOW()\nINSERT INTO reporte_terreno (version_reporte=N+1, ...)\nINSERT INTO mision_hito (hito='EVALUACION_PRIORIDAD', ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "incidente:actualizado"\n{ id, prioridad, actualizadoEn }\na salas: encargado, sala:encargados, supervisor
+    biz --> route: PrioridadActualizadaDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Feedback en PWA ==
+
+alt 200 OK
+  service --> ui: Prioridad y reporte versionado guardados
+  ui --> user: Toast de confirmación y actualiza badge de prioridad
+else Error (400 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra alerta en formulario
+end
+
+@enduml

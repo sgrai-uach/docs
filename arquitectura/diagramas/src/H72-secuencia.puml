@@ -1,0 +1,60 @@
+@startuml
+title H72 - Cierre y Resolución de Caso de Asistencia Social
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web / sgrai-pwa)" #White
+actor "Asistente Social /\nEncargado" as user
+participant "Detalle Caso Social\nModalFinalizarCaso" as ui
+participant "asistenciaSocialService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/eventos-atp/\nasistencia-social/{id}" as route
+participant "finalizarCasoSocialService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Solicitud de cierre del caso social ==
+
+user -> ui: Ingresa observaciones de cierre y confirma
+ui -> service: finalizarCasoSocial(id, { estado: "FINALIZADO", observacionesCierre })
+service -> route: PATCH /api/eventos-atp/asistencia-social/{id}\n{ estado: "FINALIZADO", observacionesCierre }
+route -> route: extraerUsuarioId(req)\n+ EventoAsistenciaSocialIdParamSchema\n+ FinalizarCasoSocialInputSchema
+
+alt Sin sesión, UUID o payload inválido
+  route --> service: 401 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Solicitud válida
+  route -> svc: finalizarCasoSocialService(id, data, usuarioId)
+  svc -> svc: Verifica permiso RBAC del usuario
+  svc -> db: BEGIN
+  svc -> db: SELECT evento_asistencia_social FOR UPDATE
+
+  alt Caso social no existe
+    db --> svc: sin filas
+    svc --> route: EventoAsistenciaSocialNotFoundError
+    route --> service: 404 Not Found
+  else Sin permiso sobre el caso
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Estado distinto de EN_EVALUACION_FIBE
+    svc --> route: EstadoEventoAsistenciaSocialInvalidoError
+    route --> service: 409 Conflict
+  else Estado EN_EVALUACION_FIBE válido
+    svc -> db: UPDATE evento_asistencia_social\nSET estado='FINALIZADO',\nobservaciones_cierre,\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: UPDATE personal SET estado='DISPONIBLE'\n(si no tiene otros casos activos)
+    svc -> db: COMMIT
+    svc -> socket: emitir "asistencia_social:actualizada"\n(salas: encargado, asistencia_social)
+    svc --> route: casoFinalizado
+    route --> service: 200 OK { data: casoFinalizado }
+    service --> ui: Caso archivado como FINALIZADO
+    ui --> user: Toast de cierre exitoso
+  end
+end
+
+@enduml

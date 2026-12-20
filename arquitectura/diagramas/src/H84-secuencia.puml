@@ -1,0 +1,73 @@
+@startuml
+title H84 - Editar Dotación y Equipamiento de Patrulla Verificadora
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística / Encargado" as user
+participant "Modal Editar Patrulla\n/logistica/patrullas" as ui
+participant "patrullasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PUT /api/patrullas/{id}" as routePut
+participant "PATCH /api/patrullas/{id}" as routePatch
+participant "modificarPatrullaService /\nactualizarEstadoPatrullaService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Edición de dotación, vehículo y delegación base ==
+
+user -> ui: Modifica delegación base, vehículo o personal asignado
+ui -> service: modificarPatrulla(id, payload)
+service -> routePut: PUT /api/patrullas/{id}\n(Cookie sgrai_auth_token o Bearer)
+routePut -> routePut: extraerUsuarioId(req)\n+ PatrullaIdParamSchema + ModificarPatrullaInputSchema
+
+alt Sin sesión, UUID o payload inválido
+  routePut --> service: 401 / 400
+  service --> ui: Error
+  ui --> user: Muestra error
+else Payload válido
+  routePut -> svc: modificarPatrullaService(id, data, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:editar")
+  alt Sin permiso RBAC
+    svc --> routePut: ForbiddenError
+    routePut --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: SELECT patrulla FOR UPDATE
+
+    alt Patrulla no existe
+      svc --> routePut: NotFoundError
+      routePut --> service: 404 Not Found
+    else Patrulla EN_VERIFICACION o en misión activa
+      svc --> routePut: ConflictError
+      routePut --> service: 409 Conflict
+    else Patrulla DISPONIBLE editable
+      svc -> db: UPDATE patrulla (delegacion_id, vehiculo, etc.)
+      svc -> db: Sincroniza dotación de personal y vehículo (recurso)
+      svc -> db: COMMIT
+      svc -> socket: emitir "patrulla:actualizada"\n(salas: encargado, logistica)
+      svc --> routePut: patrullaActualizada
+      routePut --> service: 200 OK
+      service --> ui: Cambios guardados
+      ui --> user: Toast de confirmación
+    end
+  end
+end
+
+== 2. Actualización de estado operativo / ubicación ==
+
+user -> ui: Cambia disponibilidad o posición de patrulla
+ui -> service: actualizarEstadoPatrulla(id, payload)
+service -> routePatch: PATCH /api/patrullas/{id}
+routePatch -> routePatch: extraerUsuarioId + PatrullaIdParamSchema\n+ ActualizarEstadoPatrullaInputSchema
+routePatch -> svc: actualizarEstadoPatrullaService(id, data, usuarioId)
+svc -> db: UPDATE patrulla SET estado, ubicacion
+svc -> socket: emitir "patrulla:actualizada" a sala "encargado"
+svc --> routePatch: resultado (200 OK / 404 / 403)
+
+@enduml

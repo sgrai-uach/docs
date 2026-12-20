@@ -1,0 +1,51 @@
+@startuml
+title H26 - Listado de Asistentes Sociales Disponibles
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "SelectorAsistenteSocialDisponible\n(Modal Derivación / Asignación)" as ui
+participant "asistentesSocialesService\n(openapi-fetch)" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nverificarPermiso" as guard
+participant "GET /api/personal" as route
+participant "PersonalService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Apertura del selector de profesionales ==
+
+user -> ui: Abre modal de derivación (H25) o asignación (H31)
+ui -> service: obtenerAsistentesSocialesDisponible()
+service -> route: GET /api/personal?rolCodigo=ASISTENTE_SOCIAL\n&estadoOperativo=disponible\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Autenticación, RBAC y consulta ==
+
+route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC 'personal:leer'
+
+alt Sesión inválida o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service --> ui: Muestra mensaje de error
+else Parámetros de filtro inválidos (Zod)
+  route --> service: 400 Bad Request
+else Autorizado
+  route -> biz: listarPersonal(filtros)
+  biz -> db: SELECT u.id, u.nombres, u.apellidos, u.email,\nu.telefono, u.estado_operativo, d.nombre AS delegacion\nFROM usuario u\nJOIN rol r ON r.id = u.rol_id\nLEFT JOIN delegacion d ON d.id = u.delegacion_id\nWHERE u.activo = true\nAND r.codigo = 'ASISTENTE_SOCIAL'\nAND u.estado_operativo = 'disponible'\nORDER BY u.apellidos ASC, u.nombres ASC
+  db --> biz: Lista de asistentes sociales disponibles
+  biz --> route: { data, meta }
+  route --> service: 200 OK
+  service --> ui: Puebla selector con nombre y delegación
+  alt Lista vacía
+    ui --> user: Muestra estado vacío "Sin asistentes disponibles"
+  else Con profesionales disponibles
+    ui --> user: Habilita selección de asistente social
+  end
+end
+
+@enduml

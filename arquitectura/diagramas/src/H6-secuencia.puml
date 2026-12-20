@@ -1,0 +1,81 @@
+@startuml
+title H6 - Crear Recurso en Inventario
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística" as user
+participant "RecursoFormModal" as ui
+participant "useRecursoForm" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/recursos" as route
+participant "auth.guard & CSRF" as guard
+participant "RecursosService" as svc
+participant "RecursosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Ingreso de datos en formulario ==
+
+user -> ui: Abre modal y completa código/patente, nombre, tipo,\ndelegación y stock total
+ui -> hook: handleSubmit(payload)
+hook -> hook: Validación preliminar con esquema Zod
+
+== 2. Creación en backend ==
+
+hook -> service: crearRecurso(payload)
+service -> route: POST /api/recursos\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "recursos:crear")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para crear recursos"
+  else Permiso válido
+    route -> route: Validar body con esquema Zod
+    alt Datos inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Errores de validación
+      hook --> ui: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: crear(dto, usuarioId)
+      svc -> repo: verificarCodigoDisponible(dto.codigo)
+      repo -> db: SELECT id FROM recurso WHERE codigo = $1 AND activo = true
+      alt Código o patente duplicada
+        db --> repo: registro existente
+        repo --> svc: ConflictError
+        svc --> route: 409 Conflict
+        route --> service: 409
+        service --> hook: Error de duplicado
+        hook --> ui: Muestra error en campo código
+      else Código disponible
+        repo -> db: BEGIN
+        repo -> db: INSERT INTO recurso\n(id, codigo, nombre, tipo, delegacion_id, creado_por_id,\nstock_total, stock_disponible, estado, activo)\nVALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $6, 'DISPONIBLE', true)\nRETURNING *
+        db --> repo: nuevo recurso
+        repo -> db: COMMIT
+        repo --> svc: RecursoDTO
+        svc -> socket: emitir "recurso:creado" { id, codigo, nombre, tipo }
+        svc --> route: RecursoDTO
+        route --> service: 201 Created
+        service --> hook: { exito: true, datos }
+        hook --> ui: Cierra modal, refresca tabla y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,85 @@
+@startuml
+title H56 - Eliminar Punto Crítico (Baja Lógica)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "TablaPuntosCriticos /\nModalConfirmarBaja" as ui
+participant "puntosCriticosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/puntos-criticos/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "PuntosCriticosService" as svc
+participant "PuntosCriticosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Confirmación de baja lógica ==
+
+user -> ui: Clic en "Eliminar" punto crítico
+ui --> user: Modal de confirmación de baja lógica
+user -> ui: Confirma eliminación
+
+== 2. Solicitud al backend ==
+
+ui -> service: eliminarPuntoCritico(id)
+service -> route: DELETE /api/puntos-criticos/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login / muestra alerta
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "puntos_criticos:eliminar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Mensaje "Sin permisos para eliminar"
+  else Permiso válido
+    route -> svc: eliminar(id, usuarioId)
+    svc -> repo: bajaLogicaPuntoCritico(id)
+    repo -> db: BEGIN
+    repo -> db: SELECT id, activo FROM prevencion\nWHERE id = $1 FOR UPDATE
+    alt Punto crítico no existe o ya inactivo
+      db --> repo: sin filas / activo = false
+      repo -> db: ROLLBACK
+      repo --> svc: NotFoundError
+      svc --> route: 404 Not Found
+      route --> service: 404
+      service --> ui: Error "Punto crítico no encontrado"
+      ui --> user: Refresca vista
+    else Registro activo encontrado
+      repo -> db: SELECT COUNT(*) FROM mision\nWHERE prevencion_id = $1\nAND estado NOT IN ('COMPLETADA','CANCELADA')\nUNION\nSELECT COUNT(*) FROM incidente\nWHERE punto_critico_id = $1 AND estado != 'RESUELTO'
+      alt Existen misiones o incidentes activos asociados
+        db --> repo: dependencias > 0
+        repo -> db: ROLLBACK
+        repo --> svc: ConflictError(DEPENDENCIAS_ACTIVAS)
+        svc --> route: 409 Conflict
+        route --> service: 409
+        service --> ui: Error de conflicto
+        ui --> user: Muestra alerta de dependencias activas
+      else Sin dependencias activas
+        repo -> db: UPDATE prevencion\nSET activo = false,\neliminado_en = CURRENT_TIMESTAMP\nWHERE id = $1
+        db --> repo: actualizado
+        repo -> db: COMMIT
+        repo --> svc: BajaExitosa
+        svc -> socket: emitir "punto_critico:eliminado" { id }
+        socket --> socket: salas: mapa, encargados
+        svc --> route: { exito: true, id }
+        route --> service: 200 OK
+        service --> ui: Confirmación
+        ui --> user: Toast "Punto crítico eliminado" y remueve marcador
+      end
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+title H50 - Vista de Inventario para Supervisor (Solo Lectura)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "RecursosSupervisorPage" as view
+participant "AuthContext" as authCtx
+participant "useRecursos" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/recursos" as route
+participant "auth.guard / RBAC" as auth
+participant "RecursoService" as svc
+participant "RecursoRepository" as repository
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Acceso y evaluación de permisos en UI ==
+
+user -> view: Ingresa a /gestion/admin/recursos
+view -> authCtx: tienePermiso("recursos:leer") / tienePermiso("recursos:crear")
+authCtx --> view: lectura = true, mutación = false
+view -> hook: cargarInventario(filtros)
+
+== 2. Consulta paginada a la API ==
+
+hook -> service: getRecursos(filtros)
+service -> route: GET /api/recursos?page=1&limit=20&...\n(Cookie HttpOnly sgrai_auth_token)
+route -> auth: extraerUsuarioId(req)\n(JWT, token_version, activo)
+auth --> route: usuarioId / UnauthorizedError
+route -> route: ListarRecursosQuerySchema.safeParse(queryParams)
+
+alt Sin sesión, sin permiso o query inválida
+  route -> svc: listarRecursos(filtros, usuarioId)
+  svc -> auth: verificarPermiso(usuarioId, "recursos:leer")
+  auth --> route: 401 Unauthorized / 403 Forbidden / 400 Bad Request
+  route --> service: Error HTTP
+  service --> hook: Error
+  hook --> view: Despliega AccesoDenegadoState o alerta
+else Sesión, permiso y parámetros válidos
+  svc -> auth: verificarPermiso(usuarioId, "recursos:leer")
+  auth --> svc: OK
+  svc -> repository: findAllRecursos(filtros)
+  repository -> db: SELECT r.*, d.nombre AS delegacion_nombre\nFROM recurso r LEFT JOIN delegacion d ON r.delegacion_id = d.id\nWHERE r.activo = true ORDER BY r.tipo, r.nombre ASC
+  db --> repository: filas + total
+  repository --> svc: RecursosPaginados
+  svc --> route: Response DTO
+  route --> service: 200 OK
+
+  == 3. Renderizado en modo solo lectura ==
+  service --> hook: recursos paginados
+  hook --> view: Renderiza tabla de inventario\n(oculta "+ Registrar Nuevo Recurso", editar y eliminar)
+  view --> user: Visualiza stock actual, stock mínimo y estado
+end
+
+@enduml

@@ -1,0 +1,86 @@
+@startuml
+title H13 - Desactivar Empleado del Sistema (Baja Lógica y Revocación de Sesión)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "PersonalBajaModal" as ui
+participant "useAdminEmpleados" as hook
+participant "empleadosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/personal/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "PersonalService" as svc
+participant "PersonalRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Confirmación de baja ==
+
+user -> ui: Selecciona funcionario y confirma "Desactivar"
+ui -> hook: darDeBaja(id)
+
+== 2. Procesamiento en backend ==
+
+hook -> service: darDeBajaPersonal(id)
+service -> route: DELETE /api/personal/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "personal:eliminar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para desactivar personal"
+  else Permiso válido
+    route -> svc: desactivar(id, adminId)
+    svc -> repo: desactivarPersonalRepo(id)
+    repo -> db: BEGIN
+    repo -> db: SELECT id, usuario_id, activo FROM personal WHERE id = $1 FOR UPDATE
+    alt Funcionario no existe o ya inactivo
+      db --> repo: sin filas / inactivo
+      repo -> db: ROLLBACK
+      repo --> svc: NotFoundError
+      svc --> route: 404 Not Found
+      route --> service: 404
+      service --> hook: Error 404
+      hook --> ui: Toast "Funcionario no encontrado"
+    else Funcionario activo
+      repo -> db: SELECT COUNT(*) FROM mision m\nLEFT JOIN cuadrilla_personal cp ON m.cuadrilla_id = cp.cuadrilla_id\nLEFT JOIN patrulla_personal pp ON m.patrulla_id = pp.patrulla_id\nWHERE (cp.personal_id = $1 OR pp.personal_id = $1)\nAND m.estado NOT IN ('COMPLETADA','CANCELADA')
+      alt Asignado a misión activa en terreno
+        db --> repo: misionesActivas > 0
+        repo -> db: ROLLBACK
+        repo --> svc: ConflictError
+        svc --> route: 409 Conflict
+        route --> service: 409
+        service --> hook: Error de conflicto
+        hook --> ui: Toast "El funcionario tiene misiones activas en curso"
+      else Sin misiones activas
+        repo -> db: UPDATE personal SET activo = false WHERE id = $1
+        repo -> db: UPDATE usuario SET activo = false,\ntoken_version = token_version + 1 WHERE id = $usuarioId
+        repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('USUARIO_DESACTIVADO', $adminId, ...)
+        repo -> db: COMMIT
+        repo --> svc: BajaExitosa
+        svc -> socket: emitir "sesion:revocada" { usuarioId }
+        svc --> route: { exito: true, id }
+        route --> service: 200 OK
+        service --> hook: Confirmación
+        hook --> ui: Remueve de tabla de activos y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

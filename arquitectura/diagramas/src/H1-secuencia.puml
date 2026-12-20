@@ -1,0 +1,86 @@
+@startuml
+title H1 - Reportar Incidente Mediante Formulario Guiado (Portal Ciudadano)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Ciudadano / Informante" as user
+participant "ChatContainer /\nFormularioGuiado" as ui
+participant "useChatbot" as hook
+participant "avisosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/incidentes/avisos" as route
+participant "Rate-Limit 3D" as rl
+participant "AvisosService" as svc
+participant "AvisosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+participant "Redis 7" as redis
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura guiada en Portal Ciudadano ==
+
+user -> ui: Accede al portal ciudadano y selecciona tipo de incidente
+ui -> hook: seleccionarTipo(tipoIncidenteId)
+hook -> hook: Guarda borrador en localStorage
+user -> ui: Ingresa dirección, ubicación en mapa Leaflet/OSM,\ndescripción, nombre, RUT y teléfono
+ui -> hook: confirmarYEnviarReporte()
+hook -> hook: Validación preliminar con esquema Zod
+
+== 2. Envío al backend y control de tasa ==
+
+hook -> service: enviarAvisoIncidente(payload)
+service -> route: POST /api/incidentes/avisos (JSON)
+route -> rl: Verificar rate-limit por IP / RUT (Redis Lua / rate_limit_buckets)
+alt Límite de solicitudes excedido
+  rl -> redis: EVAL rate_limit.lua
+  redis --> rl: blocked
+  rl --> route: 429 Too Many Requests
+  route --> service: 429
+  service --> hook: Error de tasa
+  hook --> ui: Muestra alerta "Demasiados reportes, intente más tarde"
+else Dentro del límite
+  route -> route: Validar body con esquema Zod\ny normalizar RUT / teléfono
+  alt Datos inválidos
+    route --> service: 400 Bad Request
+    service --> hook: Errores de validación
+    hook --> ui: Resalta campos con error
+  else Datos válidos
+    route -> svc: registrarAvisoCiudadano(dto)
+    svc -> repo: buscarDuplicadoEspacialYTemporal(ubicacion, tipoIncidenteId)
+    repo -> db: BEGIN
+    repo -> db: SELECT id, codigo_seguimiento FROM aviso_incidente\nWHERE tipo_incidente_id = $1\nAND ST_DWithin(ubicacion::geography, ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography, 50)\nAND creado_en >= NOW() - INTERVAL '24 hours'\nAND estado NOT IN ('DESCARTADO') LIMIT 1
+
+    alt Aviso duplicado detectado
+      db --> repo: avisoExistente
+      repo -> db: INSERT INTO informante (...) ON CONFLICT DO UPDATE
+      repo -> db: INSERT INTO aviso_incidente (..., duplicado_de_id, estado)\nVALUES (..., avisoExistente.id, 'DUPLICADO')
+      repo -> db: COMMIT
+      repo --> svc: { esDuplicado: true, codigoSeguimiento }
+      svc --> route: Response DTO
+      route --> service: 200 OK
+      service --> hook: { exito: true, esDuplicado: true, codigoSeguimiento }
+      hook -> hook: localStorage.removeItem('sgrai_chat_draft')
+      hook --> ui: Muestra código existente del reporte vinculado
+    else Aviso nuevo
+      db --> repo: sin filas
+      repo -> db: INSERT INTO informante (id, rut, nombre, telefono, correo)
+      repo -> db: INSERT INTO aviso_incidente\n(id, codigo_seguimiento, tipo_incidente_id, fuente_incidente_id,\ninformante_id, estado, ubicacion, direccion, descripcion)\nVALUES (..., 'NUEVO', ST_SetSRID(ST_MakePoint(lng, lat), 4326), ...)
+      repo -> db: COMMIT
+      repo --> svc: { esDuplicado: false, codigoSeguimiento, aviso }
+      svc -> socket: emitir "aviso:creado" { id, codigoSeguimiento, tipo, ubicacion }
+      socket --> socket: salas: call_center, encargados
+      svc --> route: Response DTO
+      route --> service: 201 Created
+      service --> hook: { exito: true, esDuplicado: false, codigoSeguimiento }
+      hook -> hook: localStorage.removeItem('sgrai_chat_draft')
+      hook --> ui: Muestra tarjeta de éxito con código de seguimiento
+    end
+  end
+end
+
+@enduml

@@ -1,0 +1,63 @@
+@startuml
+title H52 - Recepción y Verificación de Avisos en Bandeja Call Center
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Operador Call Center" as user
+participant "BandejaAvisosPage" as view
+participant "useCallCenterSocket" as hook
+participant "avisosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/incidentes/avisos" as postRoute
+participant "GET /api/incidentes/avisos" as getRoute
+participant "auth.guard / RBAC" as auth
+participant "AvisoIncidenteService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "Redis 7" as redis
+database "PostgreSQL" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Ingreso de nuevo aviso ciudadano ==
+
+postRoute -> redis: verificarRateLimit("avisos:post:ip:...", 10, 600s)
+alt Rate limit excedido
+  postRoute --> postRoute: 429 Too Many Requests (Retry-After)
+else Dentro del límite
+  postRoute -> postRoute: CrearAvisoIncidenteInputSchema.safeParse(body)
+  postRoute -> svc: registrarAvisoDesdeChatbot(data)
+  svc -> db: BEGIN; INSERT INTO informante ...;\nINSERT INTO aviso_incidente (...) VALUES (...); COMMIT
+  db --> svc: aviso creado (estado = 'PENDIENTE')
+  svc -> socket: emitirNuevoAviso(avisoDTO)
+  socket -> redis: PUBLISH sgrai:socket-events\n{ sala: "callcenter", evento: "nuevo_aviso", data }
+  postRoute --> postRoute: 201 Created
+end
+
+== 2. Recepción en tiempo real en bandeja Call Center ==
+
+socket --> hook: Evento Socket.IO "nuevo_aviso"
+hook -> hook: Inserta nuevo aviso al inicio del store\ny actualiza contador de pendientes
+hook -> view: Dispara re-render + badge de nuevo reporte
+view --> user: Muestra nuevo aviso en tope de bandeja
+
+== 3. Recarga / verificación de bandeja ==
+
+user -> view: Abre detalle o refresca bandeja
+view -> service: listarAvisos(filtros)
+service -> getRoute: GET /api/incidentes/avisos\n(Cookie HttpOnly sgrai_auth_token)
+getRoute -> auth: extraerUsuarioId + verificarPermiso("incidentes:avisos:leer")
+alt Sin sesión o sin permiso
+  getRoute --> service: 401 Unauthorized / 403 Forbidden
+  service --> view: Muestra error de autorización
+else Autorizado
+  getRoute -> db: SELECT ai.*, inf.*, ti.nombre, fi.nombre\nFROM aviso_incidente ai ...
+  db --> getRoute: lista paginada
+  getRoute --> service: 200 OK
+  service --> view: Renderiza bandeja actualizada
+end
+
+@enduml

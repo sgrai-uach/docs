@@ -1,0 +1,66 @@
+@startuml
+title H53 - Ingreso Manual de Incidentes (Call Center)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Operador Call Center" as user
+participant "IncidenteManualFormPage" as view
+participant "useIncidenteManualForm" as hook
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/incidentes/manual" as route
+participant "auth.guard / RBAC / CSRF" as auth
+participant "AvisoIncidenteService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL (PostGIS)" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Ingreso y validación en formulario ==
+
+user -> view: Completa formulario (informante, tipología, descripción, ubicación)
+user -> view: Presiona "Registrar Incidente"
+view -> hook: handleSubmit(onSubmit)
+hook -> hook: Validación local con Zod (CrearIncidenteManualInput)
+hook -> service: crearIncidenteManual(payload)
+service -> route: POST /api/incidentes/manual\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+
+== 2. Seguridad y validación en backend ==
+
+route -> auth: Validar guarda CSRF, extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "incidentes:manual:crear")
+auth --> route: usuarioAutenticado / 401 / 403
+route -> route: CrearIncidenteManualInputSchema.safeParse(body)
+
+alt Sin sesión, sin permiso, CSRF inválido o payload inválido
+  route --> service: 401 / 403 / 400
+  service --> hook: Error
+  hook --> view: Muestra errores de validación o permiso
+else Autorizado y datos válidos
+  route -> svc: crearIncidenteManual(data, usuarioId)
+  svc -> db: Verifica duplicados espaciales/temporales (PostGIS)
+
+  alt Posible incidente duplicado y !confirmarDuplicado
+    svc --> route: ConflictoDuplicadoError(coincidencias)
+    route --> service: 409 Conflict { duplicados, requiereConfirmacion: true }
+    service --> hook: Solicita confirmación de duplicado al operador
+    hook --> view: Muestra modal de posibles duplicados
+  else Sin duplicados o confirmado por operador
+    svc -> db: BEGIN\nINSERT INTO informante (...)\nINSERT INTO aviso_incidente (...)\nINSERT INTO incidente (estado='PENDIENTE_VERIFICACION', ...)\nCOMMIT
+    db --> svc: incidente + aviso creados
+    svc -> socket: emitirNuevoAviso(payload)
+    socket --> socket: Publica en sgrai:socket-events (callcenter / encargados)
+    svc --> route: ResultadoIncidenteManual
+    route --> service: 201 Created { message, data }
+
+    == 3. Feedback al operador ==
+    service --> hook: éxito
+    hook --> view: form.reset()
+    view --> user: Toast "Incidente ingresado exitosamente"
+  end
+end
+
+@enduml

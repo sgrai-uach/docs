@@ -1,0 +1,70 @@
+@startuml
+title H58 - Crear Punto Crítico
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "MapaPuntosCriticos /\nModalCrearPuntoCritico" as ui
+participant "puntosCriticosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/puntos-criticos" as route
+participant "auth.guard & CSRF" as guard
+participant "PuntosCriticosService" as svc
+participant "PuntosCriticosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL + PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura de datos y coordenadas ==
+
+user -> ui: Selecciona ubicación en mapa Leaflet/OSM\ne ingresa nombre, nivel_riesgo y descripción
+ui -> ui: Validación preliminar con esquema Zod
+user -> ui: Clic en "Crear Punto Crítico"
+
+== 2. Creación en backend ==
+
+ui -> service: crearPuntoCritico(payload)
+service -> route: POST /api/puntos-criticos\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> ui: Error de autenticación
+  ui --> user: Redirige a login / muestra alerta
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "puntos_criticos:crear")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> ui: Error de permisos
+    ui --> user: Mensaje "Sin permisos para crear"
+  else Permiso válido
+    route -> route: Validar body con esquema Zod\n(nombre, nivel_riesgo, latitud, longitud, delegacion_id)
+    alt Datos inválidos o coordenadas fuera de rango
+      route --> service: 400 Bad Request
+      service --> ui: Errores de validación
+      ui --> user: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: crear(dto, usuarioId)
+      svc -> repo: insertarPuntoCritico(dto)
+      repo -> db: BEGIN
+      repo -> db: INSERT INTO prevencion\n(id, nombre, delegacion_id, nivel_riesgo,\nubicacion, activo, creado_en)\nVALUES (gen_random_uuid(), $1, $2, $3,\nST_SetSRID(ST_MakePoint(lng, lat), 4326), true, CURRENT_TIMESTAMP)\nRETURNING *
+      db --> repo: nuevo registro prevencion
+      repo -> db: COMMIT
+      repo --> svc: PuntoCriticoDTO
+      svc -> socket: emitir "punto_critico:creado"\n{ id, nombre, nivelRiesgo, ubicacion }
+      socket --> socket: salas: mapa, encargados
+      svc --> route: PuntoCriticoDTO
+      route --> service: 201 Created
+      service --> ui: { exito: true, datos }
+      ui --> user: Toast "Punto crítico creado" y dibuja marcador en mapa
+    end
+  end
+end
+
+@enduml

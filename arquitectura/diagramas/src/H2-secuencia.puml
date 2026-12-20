@@ -1,0 +1,71 @@
+@startuml
+title H2 - Visualizar Estado del Reporte (Informante)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Ciudadano / Informante" as user
+participant "SeguimientoFormUI" as ui
+participant "useSeguimiento" as hook
+participant "avisosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes/avisos/seguimiento/{codigo}" as route
+participant "Rate-Limit" as rl
+participant "AvisosService" as svc
+participant "AvisosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Redis 7" as redis
+end box
+
+== 1. Ingreso de código de seguimiento ==
+
+user -> ui: Ingresa código de seguimiento (8 caracteres) y consulta
+ui -> hook: consultarEstado(codigo)
+hook -> hook: Validar formato con esquema Zod
+
+== 2. Consulta pública al backend ==
+
+hook -> service: obtenerSeguimientoAviso(codigo)
+service -> route: GET /api/incidentes/avisos/seguimiento/{codigo}
+route -> rl: Verificar rate-limit por IP (Redis Lua)
+alt Límite excedido
+  rl -> redis: EVAL rate_limit.lua
+  redis --> rl: blocked
+  rl --> route: 429 Too Many Requests
+  route --> service: 429
+  service --> hook: Error de tasa
+  hook --> ui: "Demasiadas consultas, espere un momento"
+else Dentro del límite
+  route -> route: Validar parámetro codigo con Zod
+  alt Código con formato inválido
+    route --> service: 400 Bad Request
+    service --> hook: Error de validación
+    hook --> ui: "Formato de código inválido"
+  else Formato válido
+    route -> svc: obtenerPorCodigoSeguimiento(codigo)
+    svc -> repo: buscarPorCodigoSeguimiento(codigo)
+    repo -> db: SELECT a.codigo_seguimiento, a.estado, a.creado_en,\nti.nombre AS tipo_incidente, i.estado AS estado_incidente\nFROM aviso_incidente a\nJOIN tipo_incidente ti ON a.tipo_incidente_id = ti.id\nLEFT JOIN incidente i ON a.incidente_id = i.id\nWHERE a.codigo_seguimiento = $1 LIMIT 1
+
+    alt Código no encontrado
+      db --> repo: sin filas
+      repo --> svc: NotFoundError
+      svc --> route: 404 Not Found
+      route --> service: 404
+      service --> hook: Error 404
+      hook --> ui: "No se encontró ningún reporte con este código"
+    else Aviso encontrado
+      db --> repo: registro público (sin PII)
+      repo --> svc: SeguimientoAvisoDTO
+      svc --> route: SeguimientoAvisoDTO
+      route --> service: 200 OK
+      service --> hook: { exito: true, datos }
+      hook --> ui: Renderiza línea de tiempo con estado actual del reporte
+    end
+  end
+end
+
+@enduml

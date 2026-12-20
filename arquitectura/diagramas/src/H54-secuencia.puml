@@ -1,0 +1,57 @@
+@startuml
+title H54 - Filtrar Bandeja del Call Center
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Operador Call Center" as user
+participant "BandejaAvisosPage" as view
+participant "useAvisos" as hook
+participant "avisosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes/avisos" as route
+participant "auth.guard / RBAC" as auth
+participant "IncidentesService" as svc
+participant "IncidentesRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Interacción de filtrado en bandeja ==
+
+user -> view: Cambia filtros (estado, prioridad, busqueda, fecha)
+view -> view: Actualiza URLSearchParams
+view -> hook: actualiza filtros con debounce (500ms)
+hook -> service: listarAvisos(filtros)
+service -> route: GET /api/incidentes/avisos?estado=...&page=1&limit=20\n(Cookie HttpOnly sgrai_auth_token)
+
+== 2. Autenticación, RBAC y validación Zod ==
+
+route -> auth: extraerUsuarioId(req) + verificarPermiso(usuarioId, "incidentes:avisos:leer")
+auth --> route: OK / UnauthorizedError / ForbiddenError
+route -> route: ListarAvisosQuerySchema.parse(searchParams)
+
+alt Sin sesión, sin permiso o query inválida
+  route --> service: 401 Unauthorized / 403 Forbidden / 400 Bad Request
+  service --> hook: Error
+  hook --> view: Muestra alerta de error o acceso denegado
+else Autorizado y filtros válidos
+  == 3. Consulta paginada en PostgreSQL ==
+  route -> svc: listarAvisos(parsedQuery)
+  svc -> repo: findAvisosConFiltros(parsedQuery)
+  repo -> db: SELECT ai.*, inf.nombre, ti.nombre, fi.nombre\nFROM aviso_incidente ai\nLEFT JOIN informante inf / tipo_incidente ti / fuente_incidente fi\nWHERE (filtros AND) ORDER BY ai.creado_en DESC LIMIT 20 OFFSET 0
+  db --> repo: filas + total
+  repo --> svc: AvisosPaginados
+  svc --> route: PaginatedAvisosDTO
+  route --> service: 200 OK
+
+  == 4. Actualización de tabla ==
+  service --> hook: { data, meta }
+  hook --> view: Renderiza DataGrid filtrado y paginador actualizado
+  view --> user: Visualiza avisos coincidentes
+end
+
+@enduml

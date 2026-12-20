@@ -1,0 +1,59 @@
+@startuml
+title H34 - Filtros Dinámicos en Tablas del Encargado
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado de Mando" as user
+participant "FiltrosBarUI /\nKanbanBoard" as view
+participant "useFiltrosEncargado" as hook
+participant "incidentesService /\nmisionesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nverificarPermiso" as guard
+participant "GET /api/incidentes\nGET /api/misiones" as route
+participant "IncidentesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+end box
+
+== 1. Interacción con barra de filtros ==
+
+user -> view: Ingresa texto de búsqueda o selecciona filtros\n(delegacionId, estado, prioridad, fechaDesde, fechaHasta)
+view -> hook: onFilterChange(filtros)
+hook -> hook: debounce(300ms) para búsqueda textual\ny construye matriz de filtros conjuntiva (AND)
+
+== 2. Procesamiento backend y validación ==
+
+hook -> service: listarConFiltros(filtros)
+service -> route: GET /api/incidentes?delegacionId=...&estado=EN_ATENCION&busqueda=...\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC ('incidentes:kanban' | 'incidentes:leer')
+
+alt Sesión inválida o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service --> hook: Muestra alerta de error
+else Parámetros Zod inválidos (fechas, rango > 366d, enum)
+  route --> service: 400 Bad Request
+  service --> hook: Muestra error de filtro
+else Autorizado y válido
+  route -> biz: listarIncidentes(filtrosDTO)
+  biz -> db: SELECT i.*, d.nombre AS delegacion_nombre\nFROM incidente i\nLEFT JOIN delegacion d ON d.id = i.delegacion_id\nWHERE (filtros AND sanitizados)\nORDER BY i.creado_en DESC\nLIMIT :limit OFFSET :offset
+  db --> biz: Filas coincidentes + total
+  biz --> route: { data, meta: { total, page, limit } }
+  route --> service: 200 OK
+end
+
+== 3. Consolidación reactiva de UI ==
+
+service --> hook: Resultado paginado
+hook -> view: renderActualizado(data, meta)
+alt Sin coincidencias
+  view --> user: Empty State con botón "Limpiar Filtros"
+else Resultados encontrados
+  view --> user: Actualiza tabla/Kanban y paginación 1..N
+end
+
+@enduml

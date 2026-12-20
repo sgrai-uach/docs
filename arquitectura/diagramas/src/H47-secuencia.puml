@@ -1,0 +1,62 @@
+@startuml
+title H47 - Vista de Lista de Incidentes (Supervisor con Enmascaramiento PII)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Supervisor Estratégico" as user
+participant "IncidentesSupervisorPage" as ui
+participant "useIncidentes" as hook
+participant "incidentesService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "GET /api/incidentes" as route
+participant "auth.guard / RBAC" as auth
+participant "IncidenteKanbanService" as svc
+participant "IncidenteRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+end box
+
+== 1. Solicitud de listado ==
+
+user -> ui: Ingresa a /gestion/supervisor/incidentes\ny aplica filtros (estado, prioridad, delegacionId, fechas)
+ui -> hook: cargarIncidentes(filtros)
+hook -> service: listarIncidentes(filtros)
+service -> route: GET /api/incidentes?page=1&limit=20&...\n(Cookie HttpOnly sgrai_auth_token)
+
+== 2. Autenticación, RBAC y política PII ==
+
+route -> auth: extraerUsuarioId(req)\n(JWT, token_version, activo)
+auth --> route: usuarioId / UnauthorizedError
+route -> auth: verificarAlgunPermiso(usuarioId,\n["incidentes:kanban", "incidentes:leer"])
+auth --> route: actor { esAdmin, permisos } / ForbiddenError
+route -> route: normalizarQueryParams(searchParams)\n+ ListarIncidentesQuerySchema.safeParse()
+
+alt Sin sesión, sin permiso o query inválida
+  route --> service: 401 / 403 / 400
+  service --> hook: Error
+  hook --> ui: Muestra estado de error o acceso denegado
+else Autorizado y query válida
+  route -> route: enmascararPii = !actor.esAdmin &&\n!actor.permisos.includes("incidentes:kanban")
+  route -> svc: listarIncidentesKanbanService(filtros, { enmascararPii })
+
+  == 3. Consulta paginada ==
+  svc -> repo: findIncidentesConFiltros(filtros)
+  repo -> db: SELECT i.*, ti.nombre, d.nombre, fi.nombre, inf.*\nFROM incidente i\nJOIN tipo_incidente ti / delegacion d / fuente_incidente fi\nLEFT JOIN informante inf ON ...\nWHERE filtros AND LIMIT/OFFSET
+  db --> repo: registros + total
+
+  alt enmascararPii == true (Perfil Supervisor solo lectura)
+    svc -> svc: Enmascara nombre, RUT, teléfono y correo\ndel informante en los DTOs de respuesta
+  end
+
+  svc --> route: { data, meta: { page, limit, total } }
+  route --> service: 200 OK
+  service --> hook: IncidentesPaginados
+  hook --> ui: Renderiza tabla de solo lectura sin acciones de mutación
+  ui --> user: Visualiza incidentes con PII protegida
+end
+
+@enduml
