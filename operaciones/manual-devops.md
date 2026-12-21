@@ -361,8 +361,15 @@ npm run db:migrate
 
 ### 7.1 Migraciones y Semillas
 - **Motor:** `postgis/postgis:16-3.4-alpine`, con tipos geométricos espaciales SRID 4326 (WGS84).
-- **Ejecución de migraciones:** `npm run db:migrate` (gestión Kysely).
-- **Semillas de inicio:** `npm run db:seed` (orquestador único; ejecuta todos los módulos de seed de forma idempotente). Opciones: `npm run db:seed -- --only=h38`, `npm run db:seed -- --only=h41`, `npm run db:seed -- --skip=estados`, `npm run db:seed -- --clean`.
+- **Ejecución de migraciones:** `npm run db:migrate` (gestión Kysely; carga catálogos maestros, roles, permisos y 7 cuentas base).
+- **Semillas de desarrollo/QA (solo desarrollo local, bloqueadas automáticamente si `NODE_ENV=production`):**
+  - `npm run db:seed`: orquestador completo (módulos operativos base + fixtures QA `h25`, `h21`, `h38`, `h41`, `h46`, `h71`, `h72`, `h73`, `h74`, `h75`, `h19`) de forma idempotente.
+  - `npm run db:seed:base` (equivalente a `npm run db:seed -- --profile=base`): siembra únicamente los módulos operativos base limpios (patrullas, 4 `LIDER_CUADRANTE`, recursos clasificados, incidentes en los 6 estados incluyendo `DERIVADO_CUADRANTE`, relaciones, avisos Call Center, puntos críticos, ATP, recuperación, prevención COGRID y límites dev) sin fixtures QA históricos.
+  - Opciones CLI: `--only=<id1,id2>`, `--skip=<id>`, `--clean` (limpia y recrea fixtures QA), `--force-production` (anula guardia de entorno).
+- **Cuentas de desarrollo sembradas (`Valdivia2026!`):**
+  - `admin@valdivia.cl` (`ADMIN`), `encargado@valdivia.cl` (`ENCARGADO`), `supervisor@valdivia.cl` (`SUPERVISOR` / *Encargado Comunal*), `callcenter@valdivia.cl` (`CALL_CENTER`).
+  - `lider.norte@valdivia.cl`, `lider.sur@valdivia.cl`, `lider.costa@valdivia.cl`, `lider.callecalle@valdivia.cl` (`LIDER_CUADRANTE` por polígono).
+  - `delegado@valdivia.cl` (`DELEGADO_CUADRILLA`), `pedro.patrulla@valdivia.cl` (`PATRULLA_VERIFICADORA`), `asistente.social@valdivia.cl` (`ASISTENTE_SOCIAL`).
 
 ### 7.2 Respaldos Lógicos y Restauración
 
