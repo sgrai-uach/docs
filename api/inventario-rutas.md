@@ -33,7 +33,7 @@
 | 24 | `/api/recursos/terreno/mapa` | `GET` | Recursos asignados visibles en terreno |
 | 25 | `/api/cuadrantes/limites` | `GET` | Límites GeoJSON, color, textura y conteo operativo opcional de cuadrantes territoriales |
 | 26 | `/api/geolocalizacion/posiciones` | `GET` | Posiciones GPS en vivo de patrullas y cuadrillas (H19, H70) |
-| 27 | `/api/incidentes` | `GET` | Tablero Kanban y listado de supervisión (enmascara PII a solo lectura) (H18, H47) |
+| 27 | `/api/incidentes` | `GET` | Tablero Incidentes y listado de supervisión (enmascara PII a solo lectura) (H18, H47) |
 | 28 | `/api/incidentes/mapa` | `GET` | Incidentes georreferenciados para visor GIS (H19) |
 | 29 | `/api/incidentes/kpis` | `GET` | Indicadores rápidos del centro de incidentes |
 | 30 | `/api/incidentes/tipos` | `GET` | Catálogo de tipos de afectación |

@@ -30,7 +30,7 @@ El Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) opera co
    Cliente de presentación en Next.js (React 19) que agrupa todos los roles que interactúan desde navegadores de escritorio:
    - **Portal Informante:** Reporte ciudadano guiado y seguimiento público sin autenticación.
    - **Centro Call Center:** Recepción, filtrado y formalización manual de alertas telefónicas (14XX).
-   - **Centro de Mando (Encargado):** Tablero Kanban táctico, mapa cartográfico interactivo (Leaflet), despacho de patrullas/cuadrillas y eventos preventivos (ATP).
+   - **Centro de Mando (Encargado):** Tablero Incidentes táctico, mapa cartográfico interactivo (Leaflet), despacho de patrullas/cuadrillas y eventos preventivos (ATP).
    - **Dashboard Estratégico (Supervisor):** Indicadores de gestión, consulta de inventario y reportería SENAPRED.
    - **Panel Administrador:** Catastro de puntos críticos, gestión de personal y seguridad RBAC.
    - **Panel Asistente Social:** Fichas Básicas de Emergencia (FIBE) y asistencia social prioritaria.
@@ -271,7 +271,7 @@ Este script invoca `openapi-typescript` apuntando a `${API_SPEC_URL:-http://loca
 | `POST` | `/api/incidentes/manual` | JWT (`incidentes:crear`) | Ingreso manual directo de incidente por operador de turno. | `201`, `400`, `401`, `403` |
 | `POST` | `/api/incidentes/verificar-duplicado` | JWT Bearer | Detección espacial de proximidad para alertar duplicados. | `200`, `400`, `401` |
 | `GET` | `/api/incidentes/tipos` | Pública / JWT | Catálogo oficial de tipologías de incidentes y factores de riesgo. | `200` |
-| `GET` | `/api/incidentes` | JWT Bearer | Listado táctico para tablero Kanban y mapa interactivo. | `200`, `401`, `403` |
+| `GET` | `/api/incidentes` | JWT Bearer | Listado táctico para Tablero Incidentes y mapa interactivo. | `200`, `401`, `403` |
 | `GET` | `/api/incidentes/{id}` | JWT Bearer | Expediente completo de incidente con misiones y recursos. | `200`, `401`, `404` |
 | `GET` | `/api/incidentes/kpis` | JWT (`incidentes:kpis`) | Métricas consolidadas de gestión para el Encargado de Mando. | `200`, `401`, `403` |
 

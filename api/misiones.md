@@ -48,7 +48,7 @@ El módulo de **Misiones** articula las acciones tácticas en terreno ejecutadas
 | `POST` | `/api/misiones/{id}/aceptar` | `misiones:terreno:ejecutar` / `misiones:terreno:verificar` | Confirmar y aceptar misión asignada desde terreno (PWA), transicionando de `DESPACHADA` a `EN_CURSO`, registrando `fecha_inicio` y el hito `'Asignación Aceptada por Cuadrilla'` (HU-40, pasando cuadrilla a `EN_MISION` e incidente a `EN_ATENCION`) o `'Misión Aceptada por Patrulla'` (HU-36) en `mision_hito`. |
 | `POST` | `/api/misiones/{id}/llegada` | `misiones:terreno:ejecutar` | Reportar arribo a terreno de la brigada operativa, registrar hito `LLEGADA_TERRENO`, actualizar ubicación del personal activo y habilitar cálculo de tiempos de respuesta (HU-42). |
 | `POST` | `/api/misiones/{id}/apoyo` | `reportes:crear` | Indicar en el reporte de terreno de una misión con cuadrilla operativa asignada (`EN_CURSO`) si se requiere apoyo adicional de recursos materiales o humanos (mín. 5 caracteres en `detalleApoyoRequerido` si aplica) y si requiere despachar una cuadrilla adicional con una misión distinta (`requiereCuadrillaAdicional`, default `false`), registrando el hito `APOYO_SOLICITADO` y emitiendo alerta prioritaria `mision:apoyo_solicitado` hacia la sala `encargado` (HU-44). No aplica a misiones de `VERIFICACION`. |
-| `POST` | `/api/misiones/{id}/rechazar` | `misiones:terreno:ejecutar` / `misiones:terreno:verificar` | Rechazar asignación de misión por Delegado de Cuadrilla (HU-41) o Patrulla Verificadora (HU-69) con justificación técnica obligatoria (≥ 5 caracteres, Regla §3.3), devolviendo la unidad a `DISPONIBLE` y el incidente a `VERIFICANDO` o `REPORTADO`. |
+| `POST` | `/api/misiones/{id}/rechazar` | `misiones:terreno:ejecutar` / `misiones:terreno:verificar` | Rechazar asignación de misión por Delegado de Cuadrilla (HU-41) o Patrulla Verificadora (HU-69) con justificación técnica obligatoria (≥ 5 caracteres, Regla §3.3), devolviendo la unidad a `DISPONIBLE` y el incidente a `VERIFICANDO` o `DERIVADO_CUADRANTE` (`REPORTADO` si no tiene cuadrante). |
 | `POST` | `/api/misiones/{id}/cerrar` | `misiones:terreno:ejecutar` | Enviar informe técnico final de resolución de emergencia por Delegado de Cuadrilla, descontar materiales consumidos, cerrar la misión (`COMPLETADA`) y devolver la cuadrilla a `DISPONIBLE` (HU-68). |
 | `POST` | `/api/incidentes/{id}/prioridad/calcular` | `misiones:terreno:verificar` | Calcular la `prioridad_sugerida` y factores gatillantes en base al formulario de evaluación técnica en terreno de la patrulla verificadora (HU-38). |
 | `PATCH` | `/api/incidentes/{id}/prioridad` | `misiones:terreno:verificar` | Confirmar o modificar la prioridad del incidente y enviar el reporte de evaluación en terreno versionado (`versionReporte: 1, 2...`) al Centro de Mando, registrando el hito `PRIORIDAD_ASIGNADA` o `PRIORIDAD_RECTIFICADA` en `mision_hito` (HU-38). |
@@ -330,13 +330,13 @@ Los archivos se exponen mediante `url` relativa o absoluta y se visualizan en la
 
 ### 3.3. `POST /api/misiones` (HU-20: Asignación de Patrulla Verificadora a Incidente)
 
-Permite al Encargado de Operaciones despachar de inmediato una patrulla verificadora disponible hacia un incidente en estado `REPORTADO` para realizar el diagnóstico y evaluación preliminar en terreno.
+Permite al Encargado de Operaciones despachar de inmediato una patrulla verificadora disponible hacia un incidente en estado `DERIVADO_CUADRANTE` para realizar el diagnóstico y evaluación preliminar en terreno.
 
 - **Autenticación requerida:** `Authorization: Bearer <token_jwt>`
 - **Permiso RBAC requerido:** `misiones:asignar` (perfiles `ENCARGADO` y `ADMIN`).
 
 #### Transacción Atómica Ejecutada
-1. Verifica que el incidente exista y su estado sea exactamente `REPORTADO`.
+1. Verifica que el incidente exista y su estado sea exactamente `DERIVADO_CUADRANTE`.
 2. Actualiza atómicamente la patrulla verificadora seleccionada a `estado = 'EN_VERIFICACION'` verificando que se encuentre en estado `DISPONIBLE` y activa (`eliminado_en IS NULL`). Si fue tomada concurrentemente por otro operador, aborta la transacción con `HTTP 409 Conflict`.
 3. Crea el registro en `mision` con `tipo_mision = 'VERIFICACION'`, `estado = 'DESPACHADA'` y código autogenerado correlativo único (`MIS-YYYY-NNNN`).
 4. Actualiza el incidente a `estado = 'VERIFICANDO'`.
@@ -358,7 +358,7 @@ Permite al Encargado de Operaciones despachar de inmediato una patrulla verifica
 
 | Campo | Tipo | Requerido | Descripción |
 |---|---|---|---|
-| `incidenteId` | `UUID` | **Sí** | Identificador único del incidente a verificar. Debe encontrarse en estado `REPORTADO`. |
+| `incidenteId` | `UUID` | **Sí** | Identificador único del incidente a verificar. Debe encontrarse en estado `DERIVADO_CUADRANTE`. |
 | `patrullaId` | `UUID` | **Sí** | Identificador único de la patrulla verificadora a despachar. Debe encontrarse en estado `DISPONIBLE`. |
 | `tipoMision` | `string` | No (default: `VERIFICACION`) | Tipo de misión táctica. |
 | `titulo` | `string` | No | Título descriptivo (3 a 150 caracteres). Si se omite, se autogenera: `"Verificación de Incidente [CODIGO]"`. |
@@ -452,14 +452,14 @@ Permite a la patrulla verificadora en terreno rechazar una misión táctica desp
 1. `mision.estado` transiciona a `'RECHAZADA'`.
 2. Se persiste `mision.justificacion_rechazo` y se fija `fecha_cierre = CURRENT_TIMESTAMP`.
 3. `patrulla_verificadora.estado` transiciona a `'DISPONIBLE'` (liberada para nuevas asignaciones) siempre que se encuentre activa.
-4. `incidente.estado` revierte a `'REPORTADO'` para que el Encargado pueda reasignar de inmediato.
+4. `incidente.estado` revierte a `'DERIVADO_CUADRANTE'` si el incidente tiene `cuadrante_id` asignado (o `'REPORTADO'` en caso contrario) para que el Encargado pueda reasignar de inmediato.
 5. Se inserta un nuevo registro en `mision_hito` (`hito = 'RECHAZADA'`).
 
 #### Ejemplo de Respuesta Exitosa (`HTTP 200 OK`)
 
 ```json
 {
-  "message": "Misión rechazada exitosamente. El incidente ha vuelto a estado REPORTADO para su reasignación.",
+  "message": "Misión rechazada exitosamente. El incidente ha vuelto a estado DERIVADO_CUADRANTE para su reasignación.",
   "data": {
     "mision": {
       "id": "60000000-0000-4000-8000-000000000050",
@@ -476,7 +476,7 @@ Permite a la patrulla verificadora en terreno rechazar una misión táctica desp
     "incidente": {
       "id": "50000000-0000-4000-8000-000000000001",
       "codigo": "INC-2026-1042",
-      "estado": "REPORTADO",
+      "estado": "DERIVADO_CUADRANTE",
       "prioridad": "ALTA"
     },
     "hito": {
@@ -511,7 +511,7 @@ Permite al **Encargado de Operaciones** (o Administrador) desplegar una cuadrill
    - Serializa la generación de correlativo mediante `pg_advisory_xact_lock(hashtext('mision_codigo_seq'))`.
    - Crea la nueva misión operativa con `tipo_mision = 'ATENCION_CUADRILLA'`, `estado = 'DESPACHADA'`, código correlativo oficial `MIS-YYYY-XXXX` y `fecha_inicio = null` (permanece en null hasta que la cuadrilla acepte e inicie trayecto en terreno).
    - Actualiza `cuadrilla.estado = 'EN_MISION'` condicionando `WHERE estado = 'DISPONIBLE'`.
-   - Transiciona el incidente a `incidente.estado = 'EN_ATENCION'` (reflejándose en la columna correspondiente del tablero Kanban).
+   - Transiciona el incidente a `incidente.estado = 'EN_ATENCION'` (reflejándose en la columna correspondiente del Tablero Incidentes).
 3. **Regla de Negocio Crítica §3.2 (Liberación Automática de Patrulla Verificadora):**
    - Si el incidente contaba con una misión de verificación activa (`tipo_mision = 'VERIFICACION'` en estado `DESPACHADA` o `EN_CURSO`) con una patrulla verificadora asignada:
      - La misión de verificación se cierra atómicamente transicionando a `estado = 'COMPLETADA'` y fijando `fecha_cierre = CURRENT_TIMESTAMP`.
@@ -1147,7 +1147,7 @@ Al confirmarse la asignación o rechazo de misiones operativas mediante `POST /a
    - **Propósito:** Notificar el relevo y la disponibilidad operativa (`DISPONIBLE`) de la patrulla verificadora previa.
 6. **`incidente:actualizado`**:
    - **Salas destino:** `sala:encargados`, `encargado` y `mapa`.
-   - **Propósito:** Mover automáticamente la tarjeta del incidente en el tablero Kanban (`VERIFICANDO`, `EN_ATENCION` o `REPORTADO`) o reflejar el informe técnico final de cuadrilla sin recarga.
+   - **Propósito:** Mover automáticamente la tarjeta del incidente en el Tablero Incidentes (`VERIFICANDO`, `EN_ATENCION` o `REPORTADO`) o reflejar el informe técnico final de cuadrilla sin recarga.
 7. **`mision:actualizada`**:
    - **Salas destino:** `encargado`, `sala:encargados`, `supervisor`, `mapa` y sala de la unidad (`cuadrilla:{cuadrillaId}` o `patrulla:{patrullaId}`).
    - **Payload:** `{ misionId, codigo, estado, tipoMision, patrullaId, patrullaNombre, cuadrillaId, cuadrillaNombre, incidenteId, incidenteCodigo, prioridad, fechaInicio, fechaCierre, hito, reporteTerreno, actualizadoEn }`.

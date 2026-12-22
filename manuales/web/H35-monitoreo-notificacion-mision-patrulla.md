@@ -13,7 +13,7 @@
 - **Rol al que está dirigido:** Encargado de Operaciones (Centro de Mando) y Administrador Municipal con acceso al tablero operativo.
 - **Objetivo de la funcionalidad:** Permitir al Encargado monitorear en tiempo real si la unidad despachada (Patrulla Verificadora o Cuadrilla Operativa) recibió (`RECIBIDA`) y leyó (`LEIDA`) la orden táctica en terreno, o identificar de inmediato si el dispositivo móvil se encuentra sin señal o fuera de cobertura (`PENDIENTE_ENVIO`), sin necesidad de recargar el navegador.
 - **Puntos de visualización en la plataforma web:**
-  1. Tarjetas del Tablero Kanban (`IncidenteCard`) en `/gestion/centro-incidentes`.
+  1. Tarjetas del Tablero Incidentes (`IncidenteCard`) en `/gestion/centro-incidentes`.
   2. Panel lateral deslizante de detalle del incidente (`IncidenteDetalleDrawer`), tanto en el banner resumen superior como en la sección *"Misiones y Equipos en Terreno"*.
   3. Tabla del modal de listado de misiones operativas (`MisionesTabla`).
 
@@ -40,8 +40,8 @@ El sistema representa el avance de entrega y lectura de la orden táctica median
 2. Abra un incidente en estado **`REPORTADO`** y presione **"Asignar Patrulla"** (para el flujo completo de selección y despacho, consulte el manual [`H20-asignar-patrulla-verificadora.md`](./H20-asignar-patrulla-verificadora.md)).
 3. Al confirmar el despacho, el sistema toma el estado inicial de notificación retornado por la API (o asume `PENDIENTE_ENVIO` si la unidad está sin conexión) y lo registra inmediatamente en el tablero y en el drawer sin recargar la página.
 
-### Paso 2: Lectura Rápida desde el Tablero Kanban
-1. En la columna **"En Verificación"** del tablero Kanban, ubique la tarjeta del incidente despachado.
+### Paso 2: Lectura Rápida desde el Tablero Incidentes
+1. En la columna **"En Verificación"** del Tablero Incidentes, ubique la tarjeta del incidente despachado.
 2. En la parte inferior de la tarjeta observará el bloque destacado de trazabilidad:
    - Si el bloque indica **`NO LEÍDA`** o **`RECIBIDA (SIN LEER)`**, sabrá de inmediato que el operador todavía no ha leído la instrucción táctica.
    - Cuando la orden sea abierta en terreno, el bloque cambiará automáticamente a **`LEÍDA` — *Leída por operador en terreno*** en tono verde azulado institucional.

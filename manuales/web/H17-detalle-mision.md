@@ -32,7 +32,7 @@ Si un usuario no autorizado intenta consultar la misión, el sistema despliega u
 
 ## 3. Flujo Paso a Paso para Visualizar una Misión
 
-### Paso 1: Localizar el Incidente en el Tablero Kanban o Centro de Mando
+### Paso 1: Localizar el Incidente en el Tablero Incidentes o Centro de Mando
 1. Ingresa a la sección **Centro de Mando / Incidentes** (ruta canónica `/gestion/centro-incidentes`).
 2. Localiza la tarjeta del incidente deseado (las tarjetas con misiones activas muestran una etiqueta informativa, ej. `1 misión` o `2 misiones`).
 3. Haz clic sobre la tarjeta para abrir el panel lateral de detalle del incidente (**Drawer**).
@@ -130,7 +130,7 @@ Para cerrar la vista detallada de la misión:
 
 Al cerrarse el modal:
 - El usuario **permanece exactamente en el panel lateral del incidente original**.
-- No se reinicia el scroll, ni la columna del tablero Kanban, ni los filtros de búsqueda aplicados.
+- No se reinicia el scroll, ni la columna del Tablero Incidentes, ni los filtros de búsqueda aplicados.
 
 ---
 

@@ -29,7 +29,7 @@ Este manual documenta el funcionamiento de la vista de **Listado y Detalle de Op
    Navegue a `/gestion/centro-incidentes` desde el menú lateral o desde el panel de inicio.
 2. **Cambiar a la subvista Recuperación:**
    En el selector de visualización superior, haga clic en la pestaña **Recuperación**. El estado de la pestaña, los filtros activos, la página y el ordenamiento se sincronizan automáticamente con los parámetros de la URL para conservar el contexto al recargar la página.
-   > *Nota:* Al activar esta pestaña, se ocultan los KPIs y filtros propios del tablero Kanban de incidentes para mostrar únicamente la barra de herramientas y filtros de recuperación.
+   > *Nota:* Al activar esta pestaña, se ocultan los KPIs y filtros propios del Tablero Incidentes de incidentes para mostrar únicamente la barra de herramientas y filtros de recuperación.
 3. **Filtrar y ordenar el listado:**
    Utilice la barra de filtros para acotar los resultados por:
    - **Búsqueda textual:** Código (`REC-YYYY-XXXX`), nombre del operativo o sector.

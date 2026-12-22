@@ -21,7 +21,7 @@ Este manual explica cómo interpretar y utilizar la **Línea de Tiempo Operativa
 ### Paso 1: Abrir el Detalle de una Misión
 1. Ingrese a **Operaciones → Centro de Mando** (`/gestion/centro-incidentes`).
 2. Puede abrir el detalle de la misión desde cualquiera de los siguientes puntos:
-   - Haciendo clic en una tarjeta de incidente en el Tablero Kanban (o marcador en el Mapa Operativo) y presionando **"Ver Detalles"** en la sección *Misiones y Equipos en Terreno*.
+   - Haciendo clic en una tarjeta de incidente en el Tablero Incidentes (o marcador en el Mapa Operativo) y presionando **"Ver Detalles"** en la sección *Misiones y Equipos en Terreno*.
    - Abriendo el panel **Patrullas** desde la cabecera y seleccionando una misión activa.
    - Abriendo el listado **Misiones** desde la cabecera y presionando **"Ver Detalles"** en la fila correspondiente.
 

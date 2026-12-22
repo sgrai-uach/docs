@@ -95,5 +95,5 @@ Si el aviso es una broma, un reporte duplicado o carece de veracidad:
 ## 4. Relación con Otros Módulos y Repositorios
 
 - **`sgrai-api`:** Es el único origen de datos y lógica. Realiza la transacción atómica PostgreSQL que convierte el aviso en incidente e inserta la auditoría del operador responsable.
-- **Centro de Mando (`sgrai-web` - Rol Encargado):** Al verificar el aviso con éxito, el incidente aparece de inmediato en el tablero Kanban y mapa general del Encargado para la asignación de patrullas verificadoras o cuadrillas de emergencia.
+- **Centro de Mando (`sgrai-web` - Rol Encargado):** Al verificar el aviso con éxito, el incidente aparece de inmediato en el Tablero Incidentes y mapa general del Encargado para la asignación de patrullas verificadoras o cuadrillas de emergencia.
 - **Panel Asistente Social (`sgrai-web`):** Si se marcó la casilla de Asistencia Social (FIBE), el incidente quedará registrado con el indicador correspondiente para el levantamiento de ayuda humanitaria y subsidios de emergencia.

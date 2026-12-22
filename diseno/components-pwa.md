@@ -64,7 +64,7 @@ Barra de navegación inferior fija (`min-height: 56px`, ubicada en la *Thumb Zon
 - **Pestañas incluidas:**
   1. `Inicio` (`/`) — Hub Operativo de Terreno.
   2. `Misiones` / `Faenas` / `Historial` (`/patrulla/misiones` o `/cuadrilla/misiones` según el rol activo).
-  3. `Salir` — Cierre seguro de sesión y retorno a `/login`.
+  3. `Perfil` (`/perfil`) — Identidad del operador, unidad asignada y cierre seguro de sesión.
 
 ### 5.2 `<TerrenoWelcomeBanner />`
 Banner institucional de bienvenida en `/terreno` homologado con `GestionWelcomeBanner` de `sgrai-web`, mostrando exclusivamente el mensaje de bienvenida y el badge con el rol asignado.
@@ -100,3 +100,14 @@ Primitivas visuales homologadas bajo Flat UI (`border-radius: 0px`, `MisionDetai
 
 - **`PrevencionMisionCard` (`src/components/misiones/PrevencionMisionCard.tsx`):** Reutiliza `BloqueFormularioReporte`, `CampoResumenReporte`, `NotaInformativaReporte`, `Chip` y `Button` bajo diseño plano (`border-radius: 0px`) e iconos `lucide-react` (`ShieldCheck`, `Package`, `Wrench`, `Map`). Presenta el evento preventivo, punto crítico monitoreado, acceso directo al mapa y listado de activos individuales e insumos a granel vinculados a `mision_id`.
 - **Indicadores en Cabeceras y Alertas:** `MisionAsignadaBanner`, `MisionCard`, `MisionDetalleHeaderCard` (`MisionDetalleShared.tsx`), `TerrenoSiguienteMision` y `/perfil` muestran las insignias semánticas `Prevención territorial`, `Prevención` y `En prevención` cuando corresponde.
+
+---
+
+## 9. Primitivas y Componentes Comunes Adicionales (`ui/`, `common/`, `terreno/`)
+
+| Categoría | Componentes | Ubicación | Propósito |
+|---|---|---|---|
+| **Identidad y Estructura** | `MunicipalBrand`, `SectionHeader`, `EmptyState` | `src/components/common/` | Logotipo oficial 2021 (`/terreno/branding/...`), cabeceras de sección unificadas y estados vacíos mobile-first (botones `fullWidth` ≥ 48px). |
+| **Primitivas UI** | `Chip` (+ `chipVariants.ts`), `SeccionDesplegable`, `ToastItem` | `src/components/ui/` | Chips sincronizados 1:1 con `sgrai-web` (`0px`) y acordeones táctiles planos. |
+| **Modales y Estado de Unidad** | `ConfirmModal`, `ConfirmacionResumen`, `SinUnidadBanner`, `UnidadEstadoBanner` | `src/components/common/` | Confirmación de acciones críticas y banners persistentes de unidad inactiva/sin asignar. |
+| **Terreno y Telemetría** | `TelemetryStatusBadge`, `TerrenoMisionesPendientes`, `TerrenoMisionesSeccion`, `TerrenoSyncCompactCard` | `src/components/terreno/` | Indicador GPS, bloques de bandejas en el hub y tarjeta compacta de sincronización offline. |

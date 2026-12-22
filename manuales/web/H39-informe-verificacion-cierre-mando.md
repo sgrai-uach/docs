@@ -9,7 +9,7 @@ Este manual documenta cómo el **Centro de Mando (`/gestion/centro-incidentes`)*
 ## 1. Información General
 
 - **Roles a los que está dirigido:**
-  - **Encargado de Operaciones / Jefe de Centro de Mando (`sgrai-web`):** Supervisa el cierre de la misión de verificación inicial en el Tablero Kanban, revisa el diagnóstico técnico consolidado, despacha cuadrillas operativas (HU-21), audita el cierre fundado de casos declarados no abordables (H39) y declara formalmente la resolución del incidente cuando corresponde (H86).
+  - **Encargado de Operaciones / Jefe de Centro de Mando (`sgrai-web`):** Supervisa el cierre de la misión de verificación inicial en el Tablero Incidentes, revisa el diagnóstico técnico consolidado, despacha cuadrillas operativas (HU-21), audita el cierre fundado de casos declarados no abordables (H39) y declara formalmente la resolución del incidente cuando corresponde (H86).
   - **Patrulla Verificadora (`sgrai-pwa`):** Consolida el diagnóstico técnico en terreno, define el dictamen de atención (`REQUIERE_CUADRILLA` o `NO_ABORDABLE`), confirma o ajusta la cantidad de personas afectadas rescatada de la evaluación de prioridad (H38), indica si requiere levantamiento de Ficha FIBE y cierra la misión inicial.
 - **Objetivo de la funcionalidad:** Proveer al Centro de Mando un diagnóstico técnico consolidado y trazable para fundamentar el despacho oportuno de cuadrillas o certificar el cierre inmediato en terreno de siniestros no abordables, liberando la patrulla verificadora para nuevas asignaciones.
 - **Ruta de acceso en la plataforma web:** `/gestion/centro-incidentes` (Centro de Mando).
@@ -18,7 +18,7 @@ Este manual documenta cómo el **Centro de Mando (`/gestion/centro-incidentes`)*
 
 ## 2. Flujo Operativo paso a paso en el Centro de Mando
 
-### Paso 1: Recepción en Vivo en el Tablero Kanban según Dictamen de Cierre
+### Paso 1: Recepción en Vivo en el Tablero Incidentes según Dictamen de Cierre
 Cuando la Patrulla Verificadora presiona **"Enviar Reporte y Cerrar Tarea"** en `sgrai-pwa`, `sgrai-api` ejecuta la transacción atómica y emite los eventos WebSocket `incidente:actualizado` y `mision:actualizada` hacia el Centro de Mando:
 
 1. **Si el dictamen es `REQUIERE_CUADRILLA`:**
@@ -31,7 +31,7 @@ Cuando la Patrulla Verificadora presiona **"Enviar Reporte y Cerrar Tarea"** en 
    - Aparece una notificación Toast de advertencia **`Incidente Declarado No Abordable`** con el motivo técnico del descarte.
 
 ### Paso 2: Revisión en el Panel Lateral de Detalle del Incidente (Drawer)
-Al hacer clic sobre la tarjeta en el Tablero Kanban, el Encargado visualiza:
+Al hacer clic sobre la tarjeta en el Tablero Incidentes, el Encargado visualiza:
 
 1. **Barra de Acción Táctica o Banner de Cierre:**
    - Si el dictamen fue **`REQUIERE_CUADRILLA`** (`estado === 'VERIFICANDO'`): la barra *Intervención Táctica Operativa* muestra el badge **`Verificación Completada`** y el botón **`Despachar Cuadrilla`** listo para ejecutar la asignación de cuadrilla (HU-21).

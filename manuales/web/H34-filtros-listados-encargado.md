@@ -4,7 +4,7 @@
 - **Rol Destinatario:** Encargado de Gestión del Riesgo de Desastres y Operaciones (Centro de Mando)
 - **Repositorio:** `sgrai-web`
 - **Módulos Abordados:**
-  - Centro de Mando / Tablero Kanban de Incidentes (`/mando`)
+  - Centro de Mando / Tablero Incidentes de Incidentes (`/mando`)
   - Modal Interactivo de Misiones Operativas (dentro de `/mando`)
   - Gestión de Recursos Logísticos e Inventario (`/admin/recursos`)
   - Personal y Cuadrillas Operativas / Patrullas / Asistentes Sociales (`/gestion/admin/empleados`)
@@ -41,7 +41,7 @@ Permitir al Encargado de Emergencias filtrar dinámicamente y con lógica conjun
 
 ## 3. Guía Paso a Paso de Operación por Módulo
 
-### 3.1. Tablero Kanban de Incidentes (`/mando`)
+### 3.1. Tablero Incidentes de Incidentes (`/mando`)
 
 El Centro de Mando cuenta con una barra de filtrado estandarizada con diseño híbrido (controles planos, encabezados en Verde Petróleo Oscuro `#14505A`, selectores rectangulares y botonera de estados tipo píldora):
 

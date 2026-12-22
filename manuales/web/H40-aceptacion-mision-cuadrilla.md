@@ -29,7 +29,7 @@ La plataforma web `sgrai-web` reacciona de forma instantánea:
    - Proporciona el botón directo **"Ver incidente"** para abrir inmediatamente el panel lateral del caso.
    - El sistema deduplica automáticamente los eventos de la misma aceptación para evitar notificaciones genéricas repetidas.
 
-2. **Transición Automática en el Tablero Kanban:**
+2. **Transición Automática en el Tablero Incidentes:**
    - La tarjeta del incidente se mueve en tiempo real hacia la columna **"En Atención"** (`EN_ATENCION`), reflejando que existe una misión operativa en ejecución.
    - Se actualizan los contadores de columnas y los indicadores del bloque **"Panorama del Día"** (KPIs).
 
@@ -73,7 +73,7 @@ Si el Encargado abre el incidente mediante el botón **"Ver incidente"** del Toa
 | Situación | Causa | Acción Recomendada |
 |---|---|---|
 | **La cuadrilla aún no acepta tras ser despachada** | El Delegado se encuentra en zona sin cobertura o aún no confirma en su móvil. | Verifique por radiofrecuencia; si la unidad no puede acudir, debe registrar el rechazo justificado (`HU-41`). |
-| **El Toast desaparece antes de hacer clic** | Tiempo de auto-cierre estándar de notificaciones. | Ubique el incidente directamente en la columna **"En Atención"** del tablero Kanban. |
+| **El Toast desaparece antes de hacer clic** | Tiempo de auto-cierre estándar de notificaciones. | Ubique el incidente directamente en la columna **"En Atención"** del Tablero Incidentes. |
 | **El incidente pasa a "En Atención" pero la bitácora no muestra un hito más reciente** | Llegada o reporte de avance aún no enviado desde terreno. | Una vez aceptada la asignación, el Delegado registrará su llegada al sitio (`HU-42`) desde la pantalla de misión activa. |
 
 ---

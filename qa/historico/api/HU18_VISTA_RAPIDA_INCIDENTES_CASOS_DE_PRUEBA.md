@@ -150,7 +150,7 @@ Para garantizar la reproducibilidad y permitir la verificación por parte del eq
 * **Salida Obtenida:**
   ```text
    ✓ src/modules/incidentes/__tests__/incidente-kanban.schema.test.ts (12 tests) 11ms
-     ✓ Schemas Zod Tablero Kanban > debe aceptar parametro booleano soloHoy 10ms
+     ✓ Schemas Zod Tablero Incidentes > debe aceptar parametro booleano soloHoy 10ms
 
    Test Files  1 passed (1)
         Tests  12 passed (12)

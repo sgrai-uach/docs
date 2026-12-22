@@ -22,7 +22,7 @@ Este manual describe el monitoreo en tiempo real de las **Patrullas Verificadora
 1. Inicie sesión con una cuenta que cuente con permiso `misiones:leer` (Encargado o Supervisor) o perfil `ADMIN`.
 2. En el menú lateral izquierdo seleccione **Operaciones → Centro de Mando**.
 3. En el selector de vistas bajo la cabecera, haga clic en **Mapa Operativo**.
-   - Si el perfil corresponde a un **Supervisor** sin permisos de edición sobre el Tablero Kanban, la vista abrirá directamente en **Mapa Operativo** en modo monitoreo.
+   - Si el perfil corresponde a un **Supervisor** sin permisos de edición sobre el Tablero Incidentes, la vista abrirá directamente en **Mapa Operativo** en modo monitoreo.
 4. Al montar el mapa, la plataforma ejecuta automáticamente dos acciones sin bloquear la navegación:
    - **Hidratación inicial REST:** Consulta las posiciones activas vigentes almacenadas en Redis (`GET /api/geolocalizacion/posiciones`) para mostrar de inmediato las unidades desplegadas sin esperar el siguiente pulso GPS.
    - **Suscripción en vivo:** Establece conexión autenticada con JWT hacia la sala operativa `mapa` para recibir actualizaciones incrementales (`telemetria:posicion`) y retiros automáticos (`telemetria:inactiva`).

@@ -2,8 +2,8 @@
 
 > **Documento Oficial de Aseguramiento de Calidad (QA) — Backend API**  
 > **Proyecto:** Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) — Dirección de Gestión de Riesgos de Desastres, Municipalidad de Valdivia.  
-> **Módulo:** Incidentes / Tablero Kanban (`sgrai-api` — `PATCH /api/incidentes/[id]`).  
-> **Historia de Usuario:** HU-86 — *"Como Encargado Quiero declarar formalmente un incidente como resuelto en el tablero Kanban una vez atendida la emergencia. Para cerrar el ciclo operativo del incidente, confirmar el retorno seguro de los equipos de terreno y archivar el caso en las estadísticas comunales."*  
+> **Módulo:** Incidentes / Tablero Incidentes (`sgrai-api` — `PATCH /api/incidentes/[id]`).  
+> **Historia de Usuario:** HU-86 — *"Como Encargado Quiero declarar formalmente un incidente como resuelto en el Tablero Incidentes una vez atendida la emergencia. Para cerrar el ciclo operativo del incidente, confirmar el retorno seguro de los equipos de terreno y archivar el caso en las estadísticas comunales."*  
 > **Desarrollador Asignado:** Jonagu1  
 > **Responsable de Auditoría:** Liderazgo de Aseguramiento de Calidad (QA Lead) — Proyecto SGRAI  
 > **Servicio Backend Auditado:** `sgrai-api` (Next.js 16.3.4 Route Handlers + TypeScript + Kysely + PostgreSQL 16 + PostGIS + Zod + Socket.io + Redis + Vitest 3.2.7).  
@@ -56,7 +56,7 @@ Los **3 defectos bloqueantes** detectados en la auditoría inicial fueron subsan
 ## 2. Registro Técnico de Defectos (Ciclo Auditoría -> Re-Test)
 
 ### `BUG-H86-API-01`: Bloqueo Permanente de Resolución (`409 MISIONES_ABIERTAS`) ante Misiones Históricas en Estado `RECHAZADA`
-* **Severidad:** **ALTA** (Regla de Negocio ICS / Bloqueo Operativo Irreversible en Tablero Kanban).
+* **Severidad:** **ALTA** (Regla de Negocio ICS / Bloqueo Operativo Irreversible en Tablero Incidentes).
 * **Estado:** 🟢 **`CORREGIDO`** *(Verificado en Re-Test el 15/12/2026)*.
 * **Archivos Modificados en Fix:**
   * `src/modules/incidentes/resolucion-incidente.repository.ts`
@@ -412,7 +412,7 @@ content-type: application/json
 
 | Criterio de Aceptación (HU-86) | Casos de Prueba Asociados | Estado en Backend (`sgrai-api`) | Observaciones Técnicas |
 |---|---|:---:|---|
-| **CA-1:** En la columna 'En Atención' del tablero Kanban (`/gestion/centro-incidentes`), debe estar habilitada la acción o arrastre a la columna 'Resuelto'. | *(Alcance Frontend `sgrai-web`)* | ⚪ **N/A EN API** | La interacción visual de tarjetas en `/gestion/centro-incidentes` corresponde al repositorio `sgrai-web`. |
+| **CA-1:** En la columna 'En Atención' del Tablero Incidentes (`/gestion/centro-incidentes`), debe estar habilitada la acción o arrastre a la columna 'Resuelto'. | *(Alcance Frontend `sgrai-web`)* | ⚪ **N/A EN API** | La interacción visual de tarjetas en `/gestion/centro-incidentes` corresponde al repositorio `sgrai-web`. |
 | **CA-2:** Validación estricta en backend: el incidente solo puede transicionar a `RESUELTO` si todas las misiones tácticas asignadas (patrullas y cuadrillas) se encuentran en estado `COMPLETADA` o `CANCELADA`. Si existen misiones en curso (`EN_CURSO` o `DESPACHADA`), la API debe rechazar la acción con `409 Conflict`. | `BUG-H86-API-01`, `CP-H86-API-08` a `CP-H86-API-12`, `CP-H86-API-15`, `CP-H86-API-17` | 🟢 **CUMPLIDO** | Rechaza `409` ante ausencia de misiones (`INCIDENTE_SIN_MISIONES`), misiones abiertas (`PLANIFICADA`, `DESPACHADA`, `EN_CURSO` — `MISIONES_ABIERTAS`) y ausencia de misiones efectivas (`INCIDENTE_SIN_MISIONES_EFECTIVAS`); permite resolver con historial `RECHAZADA` y al menos una misión `COMPLETADA`/`CANCELADA`. |
 | **CA-3:** Al confirmar la resolución, el incidente transiciona a `incidente.estado = 'RESUELTO'` y registra `fecha_cierre = CURRENT_TIMESTAMP`. | `CP-H86-API-12`, `CP-H86-API-13`, `CP-H86-API-15` | 🟢 **CUMPLIDO** | Persistencia transaccional atómica con `FOR UPDATE` verificada en PostgreSQL (`estado = 'RESUELTO'`, `fecha_cierre` y `actualizado_en` poblados), reflejada en Kanban, detalle, KPIs y seguimiento ciudadano. |
 | **CA-4:** El sistema debe emitir la notificación WebSocket `incidente:actualizado` (`{ id, codigo, nuevoEstado: 'RESUELTO' }`) hacia todas las salas operativas. | `CP-H86-API-14` | 🟢 **CUMPLIDO** | Emisión en vivo verificada hacia `sala:encargados`, `encargado`, `mapa` y salas de unidades asociadas (`patrulla:{id}`, `cuadrilla:{id}`), sin duplicados y con tolerancia a fallos de Socket/Redis. |

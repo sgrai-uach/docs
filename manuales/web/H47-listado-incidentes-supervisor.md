@@ -20,7 +20,7 @@ Permitir al **Supervisor Estratégico** consultar el listado completo y actualiz
    - El acceso a la ruta `/gestion/supervisor/incidentes` y al ítem **Incidentes Comunales** del menú lateral (**Estratégico**) requiere el permiso `incidentes:leer` (o `incidentes:kanban` / perfil `ADMIN`).
    - Si una cuenta sin privilegios intenta ingresar directamente por URL o recibe `403 Forbidden` desde `sgrai-api`, la interfaz despliega la pantalla institucional de **Acceso Restringido** (`AccesoDenegadoState`) sin interrumpir la navegación.
 2. **Modo Solo Lectura Estricto:**
-   - La vista no utiliza tablero Kanban ni acciones de arrastrar y soltar (*drag-and-drop*).
+   - La vista no utiliza Tablero Incidentes ni acciones de arrastrar y soltar (*drag-and-drop*).
    - No existen controles de creación manual, reclasificación de tipología, modificación de prioridad, despacho de patrullas/cuadrillas, reasignación de recursos ni derivación operativa, ni en la tabla ni en el panel lateral de detalle.
 3. **Resguardo de Datos Personales del Informante:**
    - Cuando el usuario cuenta únicamente con el permiso `incidentes:leer` (perfil `SUPERVISOR`), el backend entrega el RUT y el teléfono del informante en formato enmascarado (por ejemplo `12.***.***-K` y `+56 9 **** 3344`) y omite metadatos telefónicos internos de la central Asterisk.

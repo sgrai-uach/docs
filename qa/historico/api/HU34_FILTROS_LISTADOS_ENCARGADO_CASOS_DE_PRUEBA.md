@@ -54,7 +54,7 @@ Siguiendo las directrices docentes de Aseguramiento de Calidad (*detección de d
 | ID Defecto | Descripción del Defecto Encontrado | Severidad | Módulo / Archivo Afectado | Fecha Hallazgo | Commit del Fix (Sin Hash) | Fecha Re-Test | Dictamen Re-Test |
 |---|---|:---:|---|:---:|---|:---:|:---:|
 | `BUG-H34-API-01` | **Colisión de secuencia en migración de índices de filtros y omisión de carga de entorno en Kysely:** Al sincronizar la rama con `develop` tras el merge de HU-50, la migración de índices `018_indices_filtros_listados.ts` colisionó en numeración con `018_supervisor_semilla_y_permisos.ts`, y la conexión CLI directa a PostgreSQL fallaba por no cargar `.env`. | Crítica | `src/lib/db/migrations/019_indices_filtros_listados.ts`, `src/lib/db/index.ts` | 04/10/2026 18:30 | fix(db): renumerar migraciones a 018_supervisor y 019_indices_filtros_listados y cargar variables de entorno en db | 05/10/2026 19:15 | 🟢 CORREGIDO (Renumerado seguro a 019 y carga automática de variables de entorno con dotenv). |
-| `BUG-H34-API-02` | **Rechazo 400 Bad Request al filtrar incidentes por canal telefónico (`fuenteOrigen = LLAMADA_TELEFONICA`):** El esquema Zod del tablero Kanban validaba estrictamente `TELEFONO`, rechazando con error 400 las consultas enviadas por el frontend y Call Center que remitían `LLAMADA_TELEFONICA`. | Alta | `src/modules/incidentes/incidente-kanban.schema.ts` | 03/10/2026 16:40 | refactor(incidentes): unify TELEFONO and LLAMADA_TELEFONICA sources | 04/10/2026 12:10 | 🟢 CORREGIDO (Unificación de enum aceptando `LLAMADA_TELEFONICA` como valor canónico). |
+| `BUG-H34-API-02` | **Rechazo 400 Bad Request al filtrar incidentes por canal telefónico (`fuenteOrigen = LLAMADA_TELEFONICA`):** El esquema Zod del Tablero Incidentes validaba estrictamente `TELEFONO`, rechazando con error 400 las consultas enviadas por el frontend y Call Center que remitían `LLAMADA_TELEFONICA`. | Alta | `src/modules/incidentes/incidente-kanban.schema.ts` | 03/10/2026 16:40 | refactor(incidentes): unify TELEFONO and LLAMADA_TELEFONICA sources | 04/10/2026 12:10 | 🟢 CORREGIDO (Unificación de enum aceptando `LLAMADA_TELEFONICA` como valor canónico). |
 | `BUG-H34-API-03` | **Descarte silencioso de parámetros de paginación `page` y `limit` en listado de recursos:** El endpoint `GET /api/recursos` solo procesaba `pagina` y `limite` (en español), ignorando las peticiones estandarizadas con `page` y `limit` bajo el estándar ADR-004 y forzando paginación por defecto. | Media | `src/modules/recursos-y-personal/recurso.schema.ts`, `src/app/api/recursos/route.ts` | 04/10/2026 10:15 | refactor(recursos): add page/limit aliases with backward compat for pagina/limite | 04/10/2026 14:30 | 🟢 CORREGIDO (Aliases bidireccionales mapeando `page` a `pagina` y `limit` a `limite`). |
 | `BUG-H34-API-04` | **Fallo 400 Bad Request al filtrar avisos mediante identificador UUID `delegacionId`:** El Route Handler de avisos únicamente soportaba nombres textuales (`delegacion`), fallando cuando el Centro de Mando enviaba el UUID territorial resuelto vía catálogos. | Alta | `src/modules/incidentes/schema.ts`, `src/modules/incidentes/repository.ts` | 04/10/2026 11:45 | feat(avisos): add delegacionId UUID filter alongside legacy delegacion name | 04/10/2026 15:10 | 🟢 CORREGIDO (Parámetro `delegacionId` UUID incorporado con prioridad resolutiva). |
 | `BUG-H34-API-05` | **Contrato de paginación heterogéneo sin objeto `meta` estándar en listado Kanban de incidentes:** `GET /api/incidentes` retornaba únicamente un objeto `paginacion` con nombres en español, incumpliendo la especificación transversal `PaginationMeta` (`page`, `limit`, `totalPages`, `hasNext`, `hasPrev`). | Media | `src/modules/incidentes/incidente-kanban.service.ts` | 03/10/2026 15:20 | refactor(incidentes): standardize kanban pagination response to meta format | 04/10/2026 13:45 | 🟢 CORREGIDO (Respuesta dual con objeto `meta` estandarizado y `paginacion` retrocompatible). |
@@ -162,7 +162,7 @@ Para garantizar la reproducibilidad y permitir la verificación por parte del eq
 * **Salida Obtenida:**
   ```text
    ✓ src/modules/incidentes/__tests__/incidente-kanban.service.test.ts (5 tests | 4 skipped) 4ms
-     ✓ Servicio de Tablero Kanban e Incidentes > listarIncidentesKanbanService > debe propagar filtros combinados AND (delegacionId, fuenteOrigen, estado, prioridad) al repositorio 3ms
+     ✓ Servicio de Tablero Incidentes e Incidentes > listarIncidentesKanbanService > debe propagar filtros combinados AND (delegacionId, fuenteOrigen, estado, prioridad) al repositorio 3ms
 
    Test Files  1 passed (1)
         Tests  1 passed | 4 skipped (5)
@@ -285,7 +285,7 @@ Para garantizar la reproducibilidad y permitir la verificación por parte del eq
 * **Salida Obtenida:**
   ```text
    ✓ src/modules/incidentes/__tests__/incidente-kanban.service.test.ts (5 tests | 4 skipped) 4ms
-     ✓ Servicio de Tablero Kanban e Incidentes > listarIncidentesKanbanService > debe calcular correctamente los metadatos de paginación y mapear las filas 2ms
+     ✓ Servicio de Tablero Incidentes e Incidentes > listarIncidentesKanbanService > debe calcular correctamente los metadatos de paginación y mapear las filas 2ms
 
    Test Files  1 passed (1)
         Tests  1 passed | 4 skipped (5)
@@ -386,7 +386,7 @@ Para garantizar la reproducibilidad y permitir la verificación por parte del eq
 * **Salida Obtenida:**
   ```text
    ✓ src/app/api/incidentes/__tests__/route.test.ts (4 tests | 3 skipped) 14ms
-     ✓ Route Handler GET /api/incidentes (Tablero Kanban) > debe retornar 403 Forbidden si el usuario no tiene el permiso incidentes:kanban 12ms
+     ✓ Route Handler GET /api/incidentes (Tablero Incidentes) > debe retornar 403 Forbidden si el usuario no tiene el permiso incidentes:kanban 12ms
 
    Test Files  1 passed (1)
         Tests  1 passed | 3 skipped (4)

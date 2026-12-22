@@ -18,7 +18,7 @@
 De acuerdo con la separación de responsabilidades de SGRAI, este repositorio cubre exclusivamente la interfaz móvil de terreno para **Patrulla Verificadora** y **Delegado de Cuadrilla**:
 
 - **Alcance en `sgrai-pwa`:** Cálculo preliminar y despliegue de `prioridadSugerida` con factores gatillantes (homologado al sistema de puntaje acumulativo de `sgrai-api`), captura estructurada multi-familia de afectación y peligros activos, selector táctil de cuatro niveles canónicos (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`), exigencia condicional de `justificacionPrioridad` (`>= 5` caracteres) ante discrepancia, modal de confirmación previa, versionado de reportes (`Reporte #N`) y cola offline en IndexedDB (`AJUSTAR_PRIORIDAD` con reconciliación automática ante éxito o conflicto HTTP `409` en `useConnectivity`).
-- **Alcance externo (`sgrai-api` / `sgrai-web`):** La transacción Kysely/PostgreSQL sobre `incidente`, `reporte_terreno` y `mision_hito` reside en `sgrai-api` (`PATCH /api/incidentes/[id]/prioridad` y `POST /api/incidentes/[id]/prioridad/calcular`), y la emisión/renderizado del evento `incidente:actualizado` en el tablero Kanban del Centro de Mando reside en `sgrai-api` y `sgrai-web`.
+- **Alcance externo (`sgrai-api` / `sgrai-web`):** La transacción Kysely/PostgreSQL sobre `incidente`, `reporte_terreno` y `mision_hito` reside en `sgrai-api` (`PATCH /api/incidentes/[id]/prioridad` y `POST /api/incidentes/[id]/prioridad/calcular`), y la emisión/renderizado del evento `incidente:actualizado` en el Tablero Incidentes del Centro de Mando reside en `sgrai-api` y `sgrai-web`.
 
 ---
 

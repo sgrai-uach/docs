@@ -1,4 +1,4 @@
-# Manual de Usuario: H15 - Tablero Kanban de Incidentes para Encargado (Centro de Incidentes)
+# Manual de Usuario: H15 - Tablero Incidentes de Incidentes para Encargado (Centro de Incidentes)
 
 Este manual documenta el funcionamiento y uso de la pantalla **Centro de Incidentes** (`/gestion/centro-incidentes`) en la plataforma web del Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Municipalidad de Valdivia.
 
@@ -24,7 +24,7 @@ Para ingresar a esta pantalla se valida la autorización del usuario:
 
 ---
 
-## 3. Estructura del Tablero Kanban
+## 3. Estructura del Tablero Incidentes
 
 El tablero organiza los casos en **5 columnas** que reflejan fielmente el ciclo de vida de atención de emergencias:
 

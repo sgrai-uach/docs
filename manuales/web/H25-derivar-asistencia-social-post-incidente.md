@@ -2,7 +2,7 @@
 
 - **Historia de Usuario:** `HU-25` (Issue #59)
 - **Rol destinatario:** Encargado de Centro de Mando (con permiso RBAC `asistencia_social:crear`)
-- **Módulo:** Centro de Mando Operativo (`Tablero Kanban` y `Detalle de Incidente`)
+- **Módulo:** Centro de Mando Operativo (`Tablero Incidentes` y `Detalle de Incidente`)
 
 ---
 
@@ -53,7 +53,7 @@ stateDiagram-v2
 ## 3. Pasos para derivar un incidente resuelto
 
 1. **Ubicar el incidente elegible en el Centro de Mando:**
-   - En la columna **Resuelto** del tablero Kanban, los incidentes que registran personas damnificadas (`N damnificados`) o la etiqueta **FIBE** muestran el botón **Derivar a Asistencia Social** en el pie de la tarjeta.
+   - En la columna **Resuelto** del Tablero Incidentes, los incidentes que registran personas damnificadas (`N damnificados`) o la etiqueta **FIBE** muestran el botón **Derivar a Asistencia Social** en el pie de la tarjeta.
    - También puedes abrir el detalle del incidente (`IncidenteDetalleDrawer`), donde aparecerá el banner superior **"Afectación social constatada — Pendiente derivación FIBE"** con el botón **Derivar a Asistencia Social**.
 2. **Abrir el modal de derivación:**
    - Haz clic en **Derivar a Asistencia Social**.
@@ -116,7 +116,7 @@ Reejecutar `npm run seed:h25` después de una prueba devuelve el escenario a su 
 - **Terreno (`sgrai-pwa`):** El cierre de cuadrilla (`HU-68`) o patrulla verificadora (`HU-39`) que informa `personasAfectadas > 0` o `requiereAsistenciaSocial = true` habilita automáticamente este flujo al resolverse el incidente.
 - **Manuales relacionados:**
   - [H24 — Historial de Misiones Finalizadas e Informes Técnicos](./H24-historial-misiones-finalizadas.md)
-  - [H15 — Tablero Kanban del Encargado](./H15-tablero-kanban-encargado.md)
+  - [H15 — Tablero Incidentes del Encargado](./H15-tablero-kanban-encargado.md)
   - [H28 — Crear Evento de Asistencia Social](./H28-crear-evento-asistencia-social.md)
   - [H31 — Asignar Asistente Social](./H31-asignar-asistente-social.md)
   - [H68 — Cierre de Misión de Cuadrilla en Mando](./H68-cierre-mision-cuadrilla-mando.md)

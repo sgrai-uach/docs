@@ -872,7 +872,7 @@ Para mantener la integridad referencial y permitir pruebas end-to-end homogénea
 ## 6. Reglas de Negocio con Impacto en Base de Datos
 
 1. **Ciclo de Vida ICS en Mayúsculas Estrictas:**
-   - La columna `incidente.estado` **siempre** debe persistirse en mayúsculas canónicas (`'REPORTADO'`, `'VERIFICANDO'`, `'EN_ATENCION'`, `'RESUELTO'`, `'NO_ABORDABLE'`). No usar minúsculas (`'Reportado'`), ya que los filtros SQL del Tablero Kanban comparan por igualdad exacta.
+   - La columna `incidente.estado` **siempre** debe persistirse en mayúsculas canónicas (`'REPORTADO'`, `'VERIFICANDO'`, `'EN_ATENCION'`, `'RESUELTO'`, `'NO_ABORDABLE'`). No usar minúsculas (`'Reportado'`), ya que los filtros SQL del Tablero Incidentes comparan por igualdad exacta.
 2. **Promoción Atómica Aviso → Incidente:**
    - La acción "Verificar y Enviar" del Call Center se ejecuta dentro de una transacción Kysely (`trx`).
    - Inserta el registro en `incidente`, actualiza `aviso_incidente.estado = 'VERIFICADO'`, asocia `aviso_incidente.incidente_id` y reasigna los registros existentes en `adjunto` actualizando `adjunto.incidente_id = nuevoIncidente.id`.
@@ -916,7 +916,7 @@ npm run db:seed
 ```
 Ejecuta el orquestador `scripts/seed/index.ts`, que siembra de forma idempotente:
 - usuarios PATRULLA, personal, vehículos y patrullas verificadoras;
-- incidentes, misiones, cuadrillas y recursos del tablero Kanban;
+- incidentes, misiones, cuadrillas y recursos del Tablero Incidentes;
 - incidentes y misiones adicionales en todos los estados operativos;
 - puntos críticos de prevención y misión preventiva;
 - eventos de recuperación, misiones e insumos asociados;

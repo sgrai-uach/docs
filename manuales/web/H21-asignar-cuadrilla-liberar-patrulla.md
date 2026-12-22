@@ -34,7 +34,7 @@ Conforme a la **Regla de Negocio Crítica ICS §3.2 (Incident Command System)**,
 
 ## 3. Flujo Operativo Paso a Paso
 
-### Paso 1: Localización del Incidente en el Tablero Kanban
+### Paso 1: Localización del Incidente en el Tablero Incidentes
 1. Ingrese al **Centro de Mando** desde el menú principal (`/gestion/centro-incidentes`).
 2. En las columnas **"Pendiente / Reportado"** o **"En Verificación"**, identifique la tarjeta del incidente prioritario.
 3. Haga clic sobre la tarjeta del incidente para abrir el **Panel Lateral de Detalle (Drawer)**.
@@ -72,7 +72,7 @@ Conforme a la **Regla de Negocio Crítica ICS §3.2 (Incident Command System)**,
    - Se desplegará una notificación verde destacada (Toast):  
      *«Cuadrilla despachada exitosamente. La patrulla [Nombre] ha sido liberada y ya se encuentra DISPONIBLE para nuevas asignaciones.»*
    - El panel de detalle se actualizará automáticamente mostrando la nueva misión y el estado `EN_ATENCION`.
-   - En el tablero Kanban, la tarjeta del incidente transicionará de forma inmediata a la columna **"En Atención"** tanto para el operador actual como para todos los puestos conectados vía WebSocket.
+   - En el Tablero Incidentes, la tarjeta del incidente transicionará de forma inmediata a la columna **"En Atención"** tanto para el operador actual como para todos los puestos conectados vía WebSocket.
 
 ---
 

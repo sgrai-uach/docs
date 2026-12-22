@@ -38,7 +38,7 @@ El acceso a la consulta y monitoreo de patrullas verificadoras está restringido
 
 ### Paso 2: Apertura del Panel de Patrullas Verificadoras
 1. Haga clic en el botón secundario **`[ 🛡 Patrullas Verificadoras ]`** situado junto al botón de *Misiones Operativas*.
-2. El sistema abrirá un modal táctico interactivo de alta prioridad sin provocar pérdida de contexto ni recargar el tablero Kanban de incidentes.
+2. El sistema abrirá un modal táctico interactivo de alta prioridad sin provocar pérdida de contexto ni recargar el Tablero Incidentes de incidentes.
 
 ### Paso 3: Lectura de la Barra de Resumen de Dotación
 En la parte superior del panel se visualiza el resumen consolidado de las unidades:
