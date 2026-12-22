@@ -3,7 +3,7 @@
 **Código Historia de Usuario:** HU-71  
 **Módulo:** Asistencia Social — DGRD (`/gestion/asistente-social`)  
 **Roles Permitidos:** Asistente Social, Administrador (usuarios con el permiso `asistencia_social:fibe:gestionar`)  
-**Versión:** 1.1.0 (SGRAI v0.10.0)
+**Versión:** 2.0.0 (SGRAI v0.10.0)
 
 ---
 
@@ -34,26 +34,39 @@ Permitir al **Asistente Social** de la Dirección de Gestión de Riesgos de Desa
 
 ![Bandeja de Asistencia Social con acciones FIBE](./assets/H71-registro-ficha-fibe/01-bandeja-asistencia-social-boton-fibe.png)
 
-### Paso 3: Completar los Datos Oficiales de Terreno
-En el modal desplegado:
-1. **Folio oficial de Ficha FIBE (Obligatorio):** Ingresar el código oficial de la ficha física/digital (ej. `FIBE-2026-0001`). Acepta letras, números y guiones (sin espacios, máximo 50 caracteres) y se normaliza automáticamente a mayúsculas.
-2. **Integrantes familiares evaluados:** Campo numérico precargado con el catastro preliminar del evento (`personasAfectadas`). Puede ajustarse al número oficial verificado en terreno.
-3. **Nivel de daño en vivienda:** Seleccionar la condición habitacional verificada:
-   * **Leve** (`LEVE`)
-   * **Moderado** (`MODERADO`)
-   * **Mayor no habitable** (`MAYOR_NO_HABITABLE`)
-   * **Destrucción total** (`DESTRUCCION_TOTAL`)
-   *(Si existe una evaluación preliminar de Patrulla Verificadora o evento previo, este selector se precarga automáticamente mapeando al catálogo oficial FIBE).*
-4. **Observaciones sociales de la emergencia (Opcional):** Detallar antecedentes sociales relevantes levantados en terreno (máximo 2000 caracteres).
+### Paso 3: Completar los Datos Oficiales de Terreno (Formulario FIBE completo)
+El modal organiza los campos oficiales de la Ficha Básica de Emergencia (FIBE) en **5 pestañas secuenciales** con precarga automática desde el expediente (Región de Los Ríos, Valdivia, dirección, coordenadas UTM WGS84, contacto preliminar y datos del encuestador en sesión):
+
+1. **1. Cabecera y Dirección:**
+   * **Folio oficial de Ficha FIBE (Obligatorio):** Código oficial (ej. `01.05.000001` o `FIBE-2026-0001`). Acepta letras, números, puntos y guiones (sin espacios, máx. 50 caracteres).
+   * **Encabezado:** Nombre de Emergencia, Fecha Evento, Fecha Encuestaje y Fecha Digitación.
+   * **1. Dirección del Hogar:** Región\*, Comuna\*, Ciudad/Localidad\*, Población/Sector/Villa, Unidad Vecinal, Avenida/Calle/Camino/Pasaje\*, Número\*, Departamento, Block, Teléfono #1, Teléfono #2, Localización UTM WGS84 (`Huso`, `Este`, `Norte` con cálculo automático desde el mapa) y Zona\* (`Urbana` / `Rural`).
+2. **2. Composición del Hogar:**
+   * Nómina numerada de integrantes (N° 1 fijo como `Jefatura hogar`): C.I./Documento de Identidad\* (valida RUT Módulo 11 si es nacionalidad `CH`), Nombre(s)\*, Primer Apellido\*, Segundo Apellido\*, Nacionalidad\* (`CH`/`EXT`), Género\* (`F`/`M`/`Otro`), Edad\*, indicadores individuales explícitos (`Sí`/`No` para `Estudia*`, `Trabaja*`, `Pérdida de Trabajo*`, `Discapacidad*`, `Dependencia*`), Rubro\* y Parentesco\*.
+   * Totales de **N° Embarazadas\***, **N° Enfermos crónicos\*** y **Observaciones sociales** (máx. 2000 caracteres).
+3. **3. Necesidades Especiales:**
+   * **Cuidado especial** (`Atención de salud general`, `Apoyo en salud mental`, `Ayuda técnica por discapacidad`, `Otro`, o `No se requiere cuidado`) con casilla de activación y cantidad `N°` (desmarca automáticamente `No se requiere cuidado` al ingresar cantidad > 0).
+   * **Dependencias** (`Electro`, `Oxígeno`, `Insulina`, `Otro`, o `No se presenta dependencia`) con casilla de activación y cantidad `N°`.
+   * **Priorización de hasta 3 necesidades básicas** (`1°`, `2°`, `3°`): casilla de selección por necesidad + selector de orden con intercambio automático de prioridades sin perder selecciones previas; en `Pañales` permite marcar `Adulto`, `Niño` o ambos.
+4. **4. Vivienda y Daño:**
+   * **4. Información de la Vivienda:** Tipo de vivienda\*, Seguro de hogar\*, Más de una vivienda en el sitio\*, Ocupación del sitio\*, Pérdida de servicios\* (`Agua Potable`, `Electricidad`, `Alcantarillado`, `Gas`) y dónde duerme el grupo familiar actualmente\*.
+   * **5. Apreciación de Daño (Uso exclusivo del Encuestador):** Afectación de enseres\* (1–4), Afectación de la vivienda\* (1–5: `No afectada`, `Poco afectada`, `Medianamente afectada`, `Muy afectada`, `Destruida`), Daño significativo\* (`Sí`/`No`) y Habitabilidad\* (`Sí`/`No`).
+5. **5. Redes y Firmas:**
+   * **6. Redes y Participación:** Posibilidad de recibir ayuda en el corto plazo, tipos de ayuda y participación en organizaciones durante los últimos 3 meses.
+   * **Declaración Jurada y Firmas:** RUT\*, Nombre Completo\*, Correo Electrónico y confirmación de declaración jurada del Encuestado/a; RUT\*, Nombre Completo\* y confirmación de firma del Encuestador/a.
 
 ![Modal Registrar Ficha FIBE](./assets/H71-registro-ficha-fibe/02-modal-registrar-ficha-fibe.png)
 
-### Paso 4: Guardar y Verificar la Transición
+### Paso 4: Guardar, Verificar la Transición y Descargar PDF Oficial
 1. Presionar **`Guardar Ficha FIBE`** (o **`Actualizar Ficha FIBE`** en modo edición).
 2. Al confirmarse el guardado (`200 OK`):
    * El caso transiciona automáticamente al estado **`EN_EVALUACION_FIBE`**.
    * El folio oficial queda visible en la columna **Estado** y en el modal **`Ver Detalle`** del expediente.
    * La actualización se sincroniza en tiempo real con el resto de usuarios conectados mediante Socket.io (`asistencia_social:actualizada`).
+3. **Descarga en formato PDF:** Una vez guardada la ficha (con `folioFibe` registrado), el PDF oficial de la Ficha FIBE (diagramado según el formulario oficial en A4 Horizontal) puede descargarse desde:
+   * El botón **`Descargar FIBE (PDF)`** en el banner de confirmación posterior al guardado.
+   * El botón **`PDF FIBE`** en la columna de acciones de la tabla.
+   * El botón **`Descargar Ficha FIBE (PDF)`** en el modal **`Ver Detalle`** o **`Descargar PDF`** dentro del modal de edición.
 
 ![Caso actualizado a En Evaluación FIBE](./assets/H71-registro-ficha-fibe/03-caso-en-evaluacion-fibe.png)
 
@@ -76,5 +89,5 @@ En el modal desplegado:
 
 ## 5. Relación con Otros Componentes del Sistema
 
-* **`sgrai-api`:** Consume el endpoint `PATCH /api/eventos-atp/asistencia-social/{id}/fibe`, el cual valida unicidad de `folio_fibe`, persiste los datos en `evento_asistencia_social`, registra auditoría y emite el evento WebSocket `asistencia_social:actualizada`.
+* **`sgrai-api`:** Consume `PATCH /api/eventos-atp/asistencia-social/{id}/fibe` (registro/actualización con unicidad de `folio_fibe`, auditoría y Socket.io `asistencia_social:actualizada`) y `GET /api/eventos-atp/asistencia-social/{id}/fibe/pdf` (exportación oficial en PDF).
 * **Flujos previos relacionados:** [H28 — Creación de Eventos de Asistencia Social](./H28-crear-evento-asistencia-social.md) y [H26 — Listado de Asistentes Sociales](./H26-listado-asistentes-sociales.md).

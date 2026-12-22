@@ -242,12 +242,12 @@ Cuentas de usuario de funcionarios y operadores municipales.
 | Columna | Tipo | Nulo | Por Defecto | Descripción / Relación |
 |---|---|---|---|---|
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador único del usuario. |
-| `rut` | `VARCHAR(20)` | NO | — | Identificador fiscal chileno (RUT con guion y DV). Unique. |
+| `rut` | `VARCHAR(20)` | NO | — | Identificador fiscal chileno normalizado (`XXXXXXXX-Y`, sin puntos, DV en mayúscula, Módulo 11 desde 1 dígito). Unique. |
 | `nombres` | `VARCHAR(100)` | NO | — | Nombres de pila. |
 | `apellidos` | `VARCHAR(100)` | NO | — | Apellidos paterno y materno. |
 | `nombre` | `VARCHAR(255)` | SÍ | `NULL` | Nombre completo consolidado. |
 | `email` | `VARCHAR(150)` | NO | — | Correo electrónico corporativo. Unique. |
-| `telefono` | `VARCHAR(50)` | SÍ | `NULL` | Teléfono de contacto institucional o móvil. |
+| `telefono` | `VARCHAR(50)` | SÍ | `NULL` | Teléfono de contacto institucional o móvil en formato E.164 (`+56XXXXXXXXX`). |
 | `password_hash`| `VARCHAR(255)` | NO | `$2b$10$...` | Hash bcrypt de la contraseña (contraseña unificada para pruebas locales: `Valdivia2026!`). |
 | `intentos_fallidos` | `INTEGER` | NO | `0` | Contador acumulativo de contraseñas erróneas consecutivas (protección contra ataques de fuerza bruta). |
 | `bloqueado_hasta`| `TIMESTAMPTZ` | SÍ | `NULL` | Marca temporal de inhabilitación temporal tras 5 intentos fallidos (bloqueo por 15 minutos). |
@@ -319,9 +319,9 @@ Registro de ciudadanos que notifican situaciones de emergencia.
 | Columna | Tipo | Nulo | Por Defecto | Descripción |
 |---|---|---|---|---|
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador único del informante. |
-| `rut` | `VARCHAR(20)` | SÍ | `NULL` | RUT del informante si fue proporcionado. |
+| `rut` | `VARCHAR(12)` | SÍ | `NULL` | RUT del informante normalizado (`XXXXXXXX-Y`) si fue proporcionado. |
 | `nombre` | `VARCHAR(150)`| SÍ | `NULL` | Nombre de pila o contacto. |
-| `telefono` | `VARCHAR(50)` | SÍ | `NULL` | Teléfono para retorno de llamadas o WhatsApp. |
+| `telefono` | `VARCHAR(20)` | SÍ | `NULL` | Teléfono en formato E.164 (`+56XXXXXXXXX`) para retorno de llamadas o WhatsApp. |
 | `creado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de primer registro. |
 
 #### Tabla: `tipo_incidente`
@@ -359,8 +359,8 @@ Bandeja de entrada de reportes ciudadanos antes de ser clasificados formalmente 
 | `longitud` | `NUMERIC(10, 7)`| NO | — | Coordenada X (WGS 84). |
 | `ubicacion` | `GEOMETRY` | SÍ | — | Geometría PostGIS `Point(lng, lat)`. |
 | `informante_nombre`| `VARCHAR(150)`| NO | — | Nombre del informante. |
-| `informante_rut` | `VARCHAR(20)` | NO | — | RUT del informante. |
-| `informante_telefono`| `VARCHAR(50)`| SÍ | `NULL` | Teléfono de contacto. |
+| `informante_rut` | `VARCHAR(12)` | NO | — | RUT del informante normalizado (`XXXXXXXX-Y`, Módulo 11). |
+| `informante_telefono`| `VARCHAR(20)`| SÍ | `NULL` | Teléfono de contacto en formato E.164 (`+56XXXXXXXXX`). |
 | `origen_reporte` | `VARCHAR(50)` | NO | `'CHATBOT'` | Canal de origen (`WEB`, `CHATBOT`, `TELEFONO`). |
 | `estado` | `VARCHAR(50)` | NO | `'PENDIENTE_VERIFICACION'` | Estado del aviso (`PENDIENTE_VERIFICACION`, `NO_VERIFICADO`, `VERIFICADO`, `DESCARTADO`). |
 | `es_duplicado` | `BOOLEAN` | NO | `false` | Indica si coincide espacial/temporalmente con otro reporte. |
@@ -624,7 +624,7 @@ El contrato expuesto por `GET /api/misiones/{id}` transforma cada fila de `repor
     "id": "00000000-0000-4000-8000-000000000004",
     "nombre": "Carlos Gómez",
     "email": "carlos.gomez@valdivia.cl",
-    "rut": "12.345.678-9"
+    "rut": "12345678-5"
   },
   "resumenTecnico": "Viviendas anegadas y familia con pérdida de enseres.",
   "accionesRealizadas": "Evacuación preventiva y contención de aguas.",
@@ -700,8 +700,8 @@ Gestiona el levantamiento de casos excepcionales de vulnerabilidad social y la d
 | `longitud` | `NUMERIC(10, 7)` | NO | — | Coordenada geográfica X (longitud EPSG:4326). |
 | `ubicacion` | `GEOMETRY` | NO | — | Geometría PostGIS Point (SRID 4326). Indexada mediante índice GiST (`idx_evento_asistencia_social_ubicacion`). |
 | `contacto_nombre` | `VARCHAR(150)` | SÍ | `NULL` | Nombre de contacto del jefe de hogar o persona afectada. |
-| `contacto_telefono` | `VARCHAR(50)` | SÍ | `NULL` | Teléfono de contacto institucional o personal. |
-| `contacto_rut` | `VARCHAR(20)` | SÍ | `NULL` | RUT de contacto del jefe de hogar o informante. |
+| `contacto_telefono` | `VARCHAR(50)` | SÍ | `NULL` | Teléfono de contacto institucional o personal en formato E.164 (`+56XXXXXXXXX`). |
+| `contacto_rut` | `VARCHAR(20)` | SÍ | `NULL` | RUT de contacto del jefe de hogar o informante normalizado (`XXXXXXXX-Y`). |
 | `prioridad` | `VARCHAR(20)` | NO | `'MEDIA'` | Prioridad o severidad asignada (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). |
 | `estado` | `VARCHAR(30)` | NO | `'PENDIENTE'` | Estado operativo del caso (`PENDIENTE`, `ASIGNADO`, `EN_EVALUACION_FIBE`, `FINALIZADO`, `DESCARTADO`). |
 | `fecha_cierre` | `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora del cierre formal del caso (H72). Se completa al pasar a `FINALIZADO`. |
@@ -710,6 +710,12 @@ Gestiona el levantamiento de casos excepcionales de vulnerabilidad social y la d
 | `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` territorial (ON DELETE SET NULL). |
 | `asistente_social_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` (ON DELETE SET NULL). Profesional asistente social asignado al caso. |
 | `detalles_evaluacion` | `JSONB` | SÍ | `NULL` | Desglose demográfico por familia (`familias[]`), totales de grupos vulnerables, compromiso de vivienda y daños estimados (homologado con H38/H39, Migración `083`). `NULL` indica modo de estimación aproximada sin desglose familiar. |
+| `datos_fibe` | `JSONB` | SÍ | `NULL` | Formulario completo de la Ficha Básica de Emergencia (FIBE) alineado al documento oficial: encabezado, dirección del hogar y UTM WGS84, composición del hogar, necesidades especiales, información de vivienda, apreciación de daño, redes y firmas (Migración `092`). |
+| `folio_fibe` | `VARCHAR(50)` | SÍ | `NULL` | Folio oficial único de la Ficha Básica de Emergencia (FIBE) (ej. `01.05.000001` o `FIBE-2026-0001`), indexado con índice único parcial insensible a mayúsculas (Migración `040`). |
+| `nivel_dano_vivienda` | `VARCHAR(30)` | SÍ | `NULL` | Nivel oficial de daño en vivienda (`NO_AFECTADA`, `LEVE`, `MODERADO`, `MAYOR_NO_HABITABLE`, `DESTRUCCION_TOTAL`) sincronizado con FIBE y SENAPRED ALFA 37G (Migración `040`). |
+| `observaciones_fibe` | `TEXT` | SÍ | `NULL` | Observaciones sociales levantadas en terreno durante la Ficha FIBE (Migración `040`). |
+| `fibe_registrada_en` | `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora del primer registro oficial de la Ficha FIBE (Migración `040`). |
+| `fibe_registrada_por_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` (ON DELETE SET NULL). Funcionario que registró la Ficha FIBE (Migración `040`). |
 | `creado_por_id` | `UUID` | NO | — | FK a `usuario.id` (ON DELETE RESTRICT). Funcionario que ingresó el registro (Encargado o Administrador). |
 | `asignado_por_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` (ON DELETE SET NULL). Funcionario que asignó el asistente social (Migración `087`). La asignación reserva al profesional con `usuario.estado_operativo = 'en_mision'` y la migración `088` reconcilia los registros históricos. |
 | `asignado_en` | `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora en que se asignó el asistente social (Migración `087`). |
