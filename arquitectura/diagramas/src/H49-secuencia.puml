@@ -12,7 +12,7 @@ box "Backend (sgrai-api)" #LightGoldenRodYellow
 participant "GET /api/geolocalizacion/posiciones" as posRoute
 participant "GET /api/incidentes/mapa" as incRoute
 participant "GET /api/puntos-criticos/mapa" as pcRoute
-participant "GET /api/delegaciones/limites" as delRoute
+participant "GET /api/cuadrantes/limites" as delRoute
 participant "auth.guard / RBAC" as auth
 participant "TelemetriaService / MapaServices" as svc
 end box
@@ -45,10 +45,10 @@ else
   pcRoute -> db: SELECT prevencion (puntos críticos activos) + geom
   pcRoute --> service: 200 OK (puntos críticos)
 else
-  service -> delRoute: GET /api/delegaciones/limites
+  service -> delRoute: GET /api/cuadrantes/limites
   delRoute -> auth: extraerUsuarioId
-  delRoute -> db: SELECT GeoJSON de tabla delegacion
-  delRoute --> service: 200 OK (polígonos de Valdivia)
+  delRoute -> db: SELECT GeoJSON de tabla cuadrante
+  delRoute --> service: 200 OK (cuadrantes de Valdivia)
 end
 
 alt Sin sesión o sin permisos RBAC en alguna capa

@@ -21,7 +21,7 @@ end box
 
 == 1. Listado de misiones finalizadas (H24) ==
 
-user -> ui: Abre "Historial de Misiones" y aplica filtros\n(fechaDesde, fechaHasta, tipoMision, delegacionId)
+user -> ui: Abre "Historial de Misiones" y aplica filtros\n(fechaDesde, fechaHasta, tipoMision, cuadranteId)
 ui -> service: listarHistorialMisiones(filtros)
 service -> route: GET /api/misiones?estado=COMPLETADA\n&ordenarPor=fechaCierre&fechaDesde=...&fechaHasta=...\n(Cookie HttpOnly sgrai_auth_token / Bearer)
 route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC estricto 'misiones:leer'\n(perfiles de terreno reciben 403)

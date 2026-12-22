@@ -27,7 +27,7 @@ La tabla principal presenta la nómina completa de unidades tácticas con los si
 | Columna | Descripción | Elementos Visuales |
 |---|---|---|
 | **Cuadrilla / Unidad** | Nombre único identificatorio de la cuadrilla municipal. | Texto en negrita acompañado del ícono identificatorio de brigada. |
-| **Delegación** | Delegación municipal territorial a la que está adscrita la unidad (Norte, Sur, Costa o Calle Calle). | Nombre formal de la delegación y su jurisdicción comunal. |
+| **Cuadrante** | Cuadrante municipal territorial a la que está adscrita la unidad (Norte, Sur, Costa o Calle Calle). | Nombre formal del cuadrante y su jurisdicción comunal. |
 | **Líder Delegado** | Funcionario municipal asignado formalmente como líder en terreno. | Nombre completo del delegado, correo institucional y RUT. |
 | **Estado Operativo** | Condición operativa canónica de la cuadrilla en el Sistema de Comando de Incidentes. | Badge cromático normalizado con punto indicador de estado. |
 | **Personal** | Conteo total de brigadistas y operarios asignados a la dotación humana. | Badge numérico con ícono de operarios (ej. `4 miembros`). |
@@ -43,18 +43,18 @@ La barra superior de herramientas (`CuadrillasFiltros`) permite filtrar en tiemp
 1. **Búsqueda por Texto Libre:**
    - Permite escribir en el cuadro de búsqueda (*"Buscar por cuadrilla o delegado..."*).
    - Busca coincidencias instantáneas e insensibles a mayúsculas sobre el **nombre de la cuadrilla**, **nombre del delegado** o su **RUT**.
-2. **Filtro por Delegación Territorial:**
-   - Despliegue el selector de delegaciones y elija una delegación específica (*Delegación Norte*, *Delegación Sur*, *Delegación Costa* o *Delegación Calle Calle*).
-   - Para restablecer, seleccione *"Todas las delegaciones"*.
+2. **Filtro por Cuadrante Territorial:**
+   - Despliegue el selector de cuadrantes y elija un cuadrante específica (*Cuadrante Norte*, *Cuadrante Sur*, *Cuadrante Costa* o *Cuadrante Calle Calle*).
+   - Para restablecer, seleccione *"Todos los cuadrantes"*.
 3. **Filtro por Estado Operativo:**
    - Permite filtrar por una condición específica: *Disponible*, *En Misión (Terreno)* o *No Disponible*.
    - Para restablecer, seleccione *"Todos los estados"*.
 4. **Botón "Limpiar filtros":**
-   - Cuando hay al menos un filtro activo (texto, delegación o estado), aparece automáticamente el botón **"Limpiar filtros"**.
+   - Cuando hay al menos un filtro activo (texto, cuadrante o estado), aparece automáticamente el botón **"Limpiar filtros"**.
    - Al presionarlo, todos los filtros se restablecen simultáneamente a sus valores predeterminados y la tabla vuelve a desplegar el listado completo.
    - Si una búsqueda no arroja resultados, el estado vacío también ofrece el botón **"Limpiar filtros"** para recuperar el listado completo.
 5. **Sincronización con la URL:**
-   - Los filtros aplicados se reflejan en la barra de direcciones (`?q=...&delegacionId=...&estado=...&page=...`).
+   - Los filtros aplicados se reflejan en la barra de direcciones (`?q=...&cuadranteId=...&estado=...&page=...`).
    - Esto permite compartir o recargar la vista conservando los criterios de búsqueda y la página actual.
 
 ---
@@ -80,7 +80,7 @@ Para inspeccionar la dotación integral de una unidad táctica sin abandonar la 
 1. Haga clic en el botón **"Detalle"** (ícono de ojo) en la fila de la cuadrilla deseada, o bien presione directamente sobre cualquier parte de la fila.
 2. Se desplegará desde el costado derecho el panel lateral **`CuadrillaDetalleDrawer`**.
 3. El drawer presenta las siguientes secciones:
-   - **Información General:** Nombre formal, delegación base, delegado responsable con RUT y fecha de registro.
+   - **Información General:** Nombre formal, cuadrante base, delegado responsable con RUT y fecha de registro.
    - **Dotación de Personal:** Nómina detallada de los trabajadores municipales adscritos, indicando RUT, cargo (ej. Motosierrista, Brigadista, Chofer), especialidad y fecha de asignación.
    - **Equipamiento y Recursos:** Listado de maquinarias, vehículos 4x4, motobombas y herramientas asignadas, especificando si se trata de un recurso de uso individual o de stock colectivo.
 4. Para cerrar el panel, haga clic en el botón de cerrar (`X`), presione la tecla `Escape` o haga clic fuera del área del drawer.
@@ -93,7 +93,7 @@ En la parte inferior de la tabla se encuentra la barra de paginación (`Paginati
 
 1. **Indicador de Registros:** Muestra la cantidad total de cuadrillas encontradas y el rango actualmente visible (ej. *"Mostrando 1 a 10 de 24 cuadrillas"*).
 2. **Cambio de Página:** Utilice los botones **Anterior** y **Siguiente** para desplazarse entre lotes.
-3. **Persistencia de Filtros:** La paginación mantiene siempre activos los filtros de búsqueda, delegación y estado seleccionados, calculando dinámicamente el número total de páginas resultantes.
+3. **Persistencia de Filtros:** La paginación mantiene siempre activos los filtros de búsqueda, cuadrante y estado seleccionados, calculando dinámicamente el número total de páginas resultantes.
 4. **Sincronización en Tiempo Real:** Si otra terminal municipal registra o actualiza una cuadrilla, la tabla y los conteos de paginación se actualizan automáticamente vía WebSockets (`cuadrilla:creada`, `cuadrilla:actualizada`) sin requerir recarga manual.
 
 ---

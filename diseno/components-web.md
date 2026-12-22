@@ -182,11 +182,11 @@ Ubicado en `src/components/mando/MapaOperativoMando.tsx` (junto con `MapaOperati
 | Prop | Tipo | Por defecto | Descripción |
 |---|---|---|---|
 | `readOnly` | `boolean` | `false` | Bloquea y oculta cualquier acción táctica, creación de eventos o despacho en barra y popups. |
-| `modoIntegral` | `boolean` | `false` | Habilita las 5 capas integrales (Incidentes, Puntos Críticos, Recursos, Unidades, Límites de Delegaciones), leyenda, filtro por delegación y botón **Centrar en Valdivia** (`-39.8142, -73.2459`). |
+| `modoIntegral` | `boolean` | `false` | Habilita las 5 capas integrales (Incidentes, Puntos Críticos, Recursos, Unidades, Límites de Cuadrantes), leyenda, filtro por cuadrante y botón **Centrar en Valdivia** (`-39.8142, -73.2459`). |
 | `incidentes` | `(IncidenteResumen \| IncidenteMapaItem)[]` | `[]` | Capa 1 de incidentes georreferenciados. |
 | `puntosCriticos` | `PuntoCriticoMapaItem[]` | `[]` | Capa 2 de puntos críticos activos con simbología por `prioridad`. |
 | `recursos` | `RecursoMapaItem[]` | `[]` | Capa 3 de recursos individuales disponibles/operativos en base. |
-| `limitesDelegaciones` | `DelegacionLimiteItem[]` | `[]` | Capa 5 de límites GeoJSON (maneja `geometry: null` sin fallar). |
+| `limitesCuadrantes` | `CuadranteLimiteItem[]` | `[]` | Capa 5 de límites GeoJSON (maneja `geometry: null` sin fallar). |
 | `unidadesTerrenoExternas` | `PosicionUnidadActivaDTO[]` | `undefined` | Capa 4 provista externamente (distingue `senalActiva: true` vs `false`). Si se omite, consume `useMapaTelemetria`. |
 | `truncadoPorCapa` | `TruncamientoPorCapa` | `undefined` | Despliega aviso no intrusivo cuando una capa supera el tope de `2000` elementos (`meta.truncado`). |
 | `cargandoCapas` | `boolean` | `false` | Muestra overlay de carga cartográfica sin destruir el estado del mapa. |
@@ -203,7 +203,7 @@ import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
   incidentes={incidentes}
   puntosCriticos={puntosCriticos}
   recursos={recursos}
-  limitesDelegaciones={limitesDelegaciones}
+  limitesCuadrantes={limitesCuadrantes}
   unidadesTerrenoExternas={unidadesTerreno}
   estadoConexionExterna={estadoConexion}
   cargandoCapas={cargandoInicial}

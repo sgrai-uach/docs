@@ -47,7 +47,7 @@ else Sesión, permiso y parámetros válidos
   svc -> auth: verificarPermiso(usuarioId, "recursos:leer")
   auth --> svc: OK
   svc -> repository: findAllRecursos(filtros)
-  repository -> db: SELECT r.*, d.nombre AS delegacion_nombre\nFROM recurso r LEFT JOIN delegacion d ON r.delegacion_id = d.id\nWHERE r.activo = true ORDER BY r.tipo, r.nombre ASC
+  repository -> db: SELECT r.*, d.nombre AS cuadrante_nombre\nFROM recurso r LEFT JOIN cuadrante d ON r.cuadrante_id = d.id\nWHERE r.activo = true ORDER BY r.tipo, r.nombre ASC
   db --> repository: filas + total
   repository --> svc: RecursosPaginados
   svc --> route: Response DTO

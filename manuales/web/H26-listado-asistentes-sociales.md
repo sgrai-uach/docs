@@ -44,7 +44,7 @@ La tabla presenta las siguientes columnas de información operativa:
 | Columna | Descripción | Elementos Visuales |
 |---|---|---|
 | **Nombre y Apellidos** | Nombre completo del profesional social, con su RUT y correo institucional en la línea secundaria. | Ícono `User` de Lucide y tipografía Noto Sans en `--color-primary-teal-dark`. |
-| **Delegación Municipal** | Jurisdicción territorial asignada en la comuna (Costa, Norte, Sur o Calle Calle). | Ícono `MapPin` institucional. |
+| **Cuadrante Municipal** | Jurisdicción territorial asignada en la comuna (Costa, Norte, Sur o Calle Calle). | Ícono `MapPin` institucional. |
 | **Teléfono Institucional** | Número de contacto directo para coordinación de cuadrillas y terreno. | Enlace directo con ícono `Phone` (`tel:+569...`) para llamadas en un clic. |
 | **Estado Operativo** | Condición actual de disponibilidad del profesional. | Badge estilizado con tokens institucionales de CSS Modules. |
 | **Casos FIBE Asignados** | Conteo en tiempo real de eventos activos en estado `ASIGNADO` o `EN_EVALUACION_FIBE`. | Badge destacado numérico (`0` en gris tenue, `> 0` en teal institucional). |
@@ -68,9 +68,9 @@ Los estados provienen de la definición institucional y se presentan sin emojis 
 La barra de filtros permite acotar la nómina en tiempo real:
 
 1. **Búsqueda Rápida:** Filtra por coincidencia parcial de nombres, apellidos, RUT, correo institucional o teléfono.
-2. **Delegación Territorial:** Permite seleccionar entre *Todas las delegaciones*, *Delegación Costa*, *Delegación Norte*, *Delegación Sur* o *Delegación Calle Calle*.
+2. **Cuadrante Territorial:** Permite seleccionar entre *Todos los cuadrantes*, *Cuadrante Costa*, *Cuadrante Norte*, *Cuadrante Sur* o *Cuadrante Calle Calle*.
 3. **Estado Operativo:** Permite aislar rápidamente a los profesionales *Disponibles* para asignar nuevas emergencias, o revisar aquellos *En Misión*.
-4. **Sincronización en URL (`URLSearchParams`):** Todos los filtros se reflejan en la barra de direcciones del navegador (`?delegacionId=...&estadoOperativo=...`), permitiendo compartir la vista o recargar la página sin perder los criterios aplicados.
+4. **Sincronización en URL (`URLSearchParams`):** Todos los filtros se reflejan en la barra de direcciones del navegador (`?cuadranteId=...&estadoOperativo=...`), permitiendo compartir la vista o recargar la página sin perder los criterios aplicados.
 5. **Botón "Limpiar filtros":** Restablece todos los selectores al valor por defecto.
 
 ---

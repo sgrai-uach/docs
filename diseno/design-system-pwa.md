@@ -112,3 +112,7 @@ Toda vista autenticada de terreno se envuelve en `<TerrenoLayout />` (sin cabece
    - **`TerrenoModulosGrid`:** Cuadrícula limpia de módulos y operaciones habilitadas filtradas por rol (`PATRULLA_VERIFICADORA` o `DELEGADO_CUADRILLA`) y permisos RBAC, sin anotaciones ni badges internos.
 2. **Barra de Navegación Inferior (`TerrenoBottomNav`):**
    - Fija en el borde inferior (`min-height: 56px` + `safe-area-inset-bottom`), con 3 pestañas de alto contraste en la zona del pulgar: *Inicio*, *Misiones / Faenas* y *Salir*.
+
+3. **Visor Cartográfico de Terreno y Accesibilidad (Cuadrantes + Daltonismo):**
+   - El visor `MapaModal` / `MapaLeafletView` renderiza los cuadrantes municipales usando caché local offline (`localStorage`) cuando no hay conectividad.
+   - Incluye botones táctiles planos (`min-height: 44px`, `border-radius: 0px`, iconografía `lucide-react`) para alternar la visibilidad de **Cuadrantes** y activar **Texturas** (patrones SVG + bordes `dashArray` + etiquetas en centroide para usuarios daltónicos), mostrando nombre y código del cuadrante al interactuar sin exponer conteos operativos de incidentes.

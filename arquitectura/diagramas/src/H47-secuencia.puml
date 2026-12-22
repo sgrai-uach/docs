@@ -22,7 +22,7 @@ end box
 
 == 1. Solicitud de listado ==
 
-user -> ui: Ingresa a /gestion/supervisor/incidentes\ny aplica filtros (estado, prioridad, delegacionId, fechas)
+user -> ui: Ingresa a /gestion/supervisor/incidentes\ny aplica filtros (estado, prioridad, cuadranteId, fechas)
 ui -> hook: cargarIncidentes(filtros)
 hook -> service: listarIncidentes(filtros)
 service -> route: GET /api/incidentes?page=1&limit=20&...\n(Cookie HttpOnly sgrai_auth_token)
@@ -45,7 +45,7 @@ else Autorizado y query válida
 
   == 3. Consulta paginada ==
   svc -> repo: findIncidentesConFiltros(filtros)
-  repo -> db: SELECT i.*, ti.nombre, d.nombre, fi.nombre, inf.*\nFROM incidente i\nJOIN tipo_incidente ti / delegacion d / fuente_incidente fi\nLEFT JOIN informante inf ON ...\nWHERE filtros AND LIMIT/OFFSET
+  repo -> db: SELECT i.*, ti.nombre, d.nombre, fi.nombre, inf.*\nFROM incidente i\nJOIN tipo_incidente ti / cuadrante d / fuente_incidente fi\nLEFT JOIN informante inf ON ...\nWHERE filtros AND LIMIT/OFFSET
   db --> repo: registros + total
 
   alt enmascararPii == true (Perfil Supervisor solo lectura)

@@ -19,9 +19,9 @@ database "PostgreSQL" as db
 participant "Socket.io / Redis" as socket
 end box
 
-== 1. Edición de dotación, vehículo y delegación base ==
+== 1. Edición de dotación, vehículo y cuadrante base ==
 
-user -> ui: Modifica delegación base, vehículo o personal asignado
+user -> ui: Modifica cuadrante base, vehículo o personal asignado
 ui -> service: modificarPatrulla(id, payload)
 service -> routePut: PUT /api/patrullas/{id}\n(Cookie sgrai_auth_token o Bearer)
 routePut -> routePut: extraerUsuarioId(req)\n+ PatrullaIdParamSchema + ModificarPatrullaInputSchema
@@ -47,7 +47,7 @@ else Payload válido
       svc --> routePut: ConflictError
       routePut --> service: 409 Conflict
     else Patrulla DISPONIBLE editable
-      svc -> db: UPDATE patrulla (delegacion_id, vehiculo, etc.)
+      svc -> db: UPDATE patrulla (cuadrante_id, vehiculo, etc.)
       svc -> db: Sincroniza dotación de personal y vehículo (recurso)
       svc -> db: COMMIT
       svc -> socket: emitir "patrulla:actualizada"\n(salas: encargado, logistica)

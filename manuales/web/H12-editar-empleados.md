@@ -26,7 +26,7 @@ La interfaz opera bajo el patrón arquitectónico maestro-detalle (*Master-Detai
 
 ### Paso 1: Selección del Funcionario en la Lista
 1. En la columna izquierda (*Listado de Funcionarios*), utilice la barra de búsqueda para ubicar al empleado por **RUT**, **Nombres**, **Apellidos** o **Correo electrónico**.
-2. Puede aplicar filtros adicionales por **Delegación Municipal** (*Norte*, *Sur*, *Costa*, *Calle Calle*), **Rol Institucional** (*Administrador*, *Call Center*, *Encargado*, *Patrulla Verificadora*, *Delegado de Cuadrilla*, *Asistente Social*) o por **Estado** (*Todos*, *Solo Activos*, *Solo Inactivos*).
+2. Puede aplicar filtros adicionales por **Cuadrante Municipal** (*Norte*, *Sur*, *Costa*, *Calle Calle*), **Rol Institucional** (*Administrador*, *Call Center*, *Encargado*, *Patrulla Verificadora*, *Delegado de Cuadrilla*, *Asistente Social*) o por **Estado** (*Todos*, *Solo Activos*, *Solo Inactivos*).
 3. En la fila del funcionario, haga clic en el botón de acción **"Editar"** (ícono de lápiz en color institucional Teal) o seleccione directamente la fila del empleado.
 
 ### Paso 2: Carga de la Ficha de Modificación
@@ -43,7 +43,7 @@ Al seleccionar al funcionario, el panel lateral derecho cargará automáticament
 
 3. **Sección Asignación Institucional y Rol:**
    - **Rol Institucional (\*):** Modifique el perfil de seguridad del funcionario en el desplegable. Al cambiar de rol, los permisos efectivos del usuario en el sistema se actualizarán inmediatamente al guardar.
-   - **Delegación Territorial (\*):** Reasigne la dependencia territorial del funcionario (*Delegación Norte*, *Sur*, *Costa* o *Calle Calle*) según las necesidades operativas de la Dirección de Gestión de Riesgos de Desastres.
+   - **Cuadrante Territorial (\*):** Reasigne la dependencia territorial del funcionario (*Cuadrante Norte*, *Sur*, *Costa* o *Calle Calle*) según las necesidades operativas de la Dirección de Gestión de Riesgos de Desastres.
    - **Fecha de Ingreso:** Fecha oficial de incorporación a las labores municipales.
    - **Estado Activo (Casilla de Verificación):** Permite verificar o conmutar si el funcionario se encuentra habilitado para operar.
 
@@ -93,4 +93,4 @@ En la parte inferior de la ficha de modificación, junto a las acciones principa
 - **`H10` (Registro de Nuevo Funcionario):** Provee el alta inicial de los datos que posteriormente son administrados en esta vista.
 - **`H13` (Baja Lógica de Empleados):** Módulo complementario accesible directamente desde el pie de este formulario para inhabilitar al personal disponible.
 - **`sgrai-api`:** Consume el endpoint `PUT /api/personal/{id}` transmitiendo la cabecera `Cookie HttpOnly / Bearer JWT` o token JWT de autorización.
-- **`sgrai-pwa`:** Si se edita la delegación o especialidad de un delegado de cuadrilla o patrullero, su aplicación móvil de terreno sincronizará su nueva jurisdicción en el siguiente inicio de turno.
+- **`sgrai-pwa`:** Si se edita el cuadrante o especialidad de un delegado de cuadrilla o patrullero, su aplicación móvil de terreno sincronizará su nueva jurisdicción en el siguiente inicio de turno.

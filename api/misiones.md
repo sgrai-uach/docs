@@ -25,8 +25,8 @@ El módulo de **Misiones** articula las acciones tácticas en terreno ejecutadas
    - Conforme a la Sección 6 de `GEMINI.md`, las misiones de **prevención** (`tipoMision: PREVENCION`) o **recuperación** (`tipoMision: RECUPERACION`) pueden generarse directamente para monitorear puntos críticos comunales sin requerir un incidente formal previo (`incidente_id` es opcional en el modelo).
    - Cuando una misión es de origen preventivo, el objeto `incidente` retorna `null` y se expone el objeto `prevencion` con la identificación geográfica y territorial del sector.
 
-5. **Relación Territorial por Delegaciones:**
-   - Las misiones se vinculan territorialmente a una delegación municipal mediante resolución `COALESCE(incidente.delegacion_id, evento_prevencion.delegacion_id, prevencion.delegacion_id, recuperacion.delegacion_id, cuadrilla.delegacion_id, patrulla_verificadora.delegacion_id)`.
+5. **Relación Territorial por Cuadrantes:**
+   - Las misiones se vinculan territorialmente a un cuadrante municipal mediante resolución `COALESCE(incidente.cuadrante_id, evento_prevencion.cuadrante_id, prevencion.cuadrante_id, recuperacion.cuadrante_id, cuadrilla.cuadrante_id, patrulla_verificadora.cuadrante_id)`.
 
 6. **Resolución de Archivos Multimedia en Arquitectura On-Premise con Caddy:**
    - Las URLs expuestas en el array de adjuntos (`url`) utilizan rutas relativas canónicas (ej. `/uploads/evidencia/...`).
@@ -78,7 +78,7 @@ Permite al **Encargado** (H34) y al **Supervisor Estratégico** en vista de solo
 | `estado` | `string` | No | Estado operativo (`PLANIFICADA`, `DESPACHADA`, `EN_CURSO`, `COMPLETADA`, `CANCELADA`, `RECHAZADA`). Para el historial H24 usar `COMPLETADA`. | `COMPLETADA` |
 | `tipoMision` | `string` | No | Tipo táctico (`VERIFICACION`, `ATENCION_CUADRILLA`, `PREVENCION`, `RECUPERACION`, `ASISTENCIA_SOCIAL`). | `ATENCION_CUADRILLA` |
 | `prioridad` | `string` | No | Severidad de la misión (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). | `ALTA` |
-| `delegacionId` | `UUID` | No | UUID de la delegación territorial asociada (vía incidente, evento de prevención, punto crítico, recuperación, cuadrilla o patrulla). | `30000000-0000-4000-8000-000000000001` |
+| `cuadranteId` | `UUID` | No | UUID del cuadrante territorial asociada (vía incidente, evento de prevención, punto crítico, recuperación, cuadrilla o patrulla). | `30000000-0000-4000-8000-000000000001` |
 | `incidenteId` | `UUID` | No | UUID del incidente específico atendido. | `a0000000-0000-4000-8000-000000000001` |
 | `cuadrillaId` | `UUID` | No | UUID de la cuadrilla asignada. | `c0000000-0000-4000-8000-000000000001` |
 | `patrullaId` | `UUID` | No | UUID de la patrulla verificadora asignada. | `p0000000-0000-4000-8000-000000000001` |
@@ -123,8 +123,8 @@ Permite al **Encargado** (H34) y al **Supervisor Estratégico** en vista de solo
       "cuadrillaNombre": "Cuadrilla Vías y Canales 1",
       "patrullaId": null,
       "patrullaNombre": null,
-      "delegacionId": "30000000-0000-4000-8000-000000000001",
-      "delegacionNombre": "Delegación Municipal Norte",
+      "cuadranteId": "30000000-0000-4000-8000-000000000001",
+      "cuadranteNombre": "Cuadrante Municipal Norte",
       "fechaInicio": "2026-10-04T12:00:00.000Z",
       "fechaCierre": null,
       "evaluadorId": "00000000-0000-4000-8000-000000000004",
@@ -234,14 +234,14 @@ Obtiene la información exhaustiva de una misión operativa específica, incluye
       "estado": "EN_ATENCION",
       "prioridad": "ALTA",
       "requiereAsistenciaSocial": false,
-      "delegacionNombre": "Sur"
+      "cuadranteNombre": "Sur"
     },
     "prevencion": null,
     "cuadrilla": {
       "id": "50000000-0000-4000-8000-000000000001",
       "nombre": "Cuadrilla Árboles y Vías 1",
       "estado": "EN_MISION",
-      "delegacionNombre": "Sur",
+      "cuadranteNombre": "Sur",
       "delegado": {
         "id": "d0000000-0000-4000-8000-000000000001",
         "nombre": "Carlos Gómez",
@@ -832,7 +832,7 @@ Permite al Centro de Mando (`sgrai-web`) consultar de forma instantánea el snap
       "id": "50000000-0000-4000-8000-000000000001",
       "nombre": "Cuadrilla Vías y Canales 1",
       "estado": "EN_MISION",
-      "delegacionId": "30000000-0000-4000-8000-000000000002"
+      "cuadranteId": "30000000-0000-4000-8000-000000000002"
     },
     "patrulla": null,
     "incidente": {
@@ -1064,7 +1064,7 @@ Permite al Encargado de Operaciones, Supervisor o Administrador consultar la bit
 ## 4. Códigos de Estado y Errores Esperables
 
 - **`400 Bad Request`:**
-  - En `GET /api/misiones`: Parámetros de consulta no conformes al esquema Zod (ej. `page < 1`, `limit > 100`, valores de enum desconocidos o `delegacionId` no UUID).
+  - En `GET /api/misiones`: Parámetros de consulta no conformes al esquema Zod (ej. `page < 1`, `limit > 100`, valores de enum desconocidos o `cuadranteId` no UUID).
   - En `GET /api/misiones/{id}` y `POST /api/misiones/{id}/aceptar`: El parámetro `id` no cumple el estándar UUID versión 4 o se envía una coordenada GPS incompleta (`latitud` sin `longitud` o viceversa).
   - En `POST /api/misiones/{id}/rechazar`: Body vacío o no-objeto, `justificacion_rechazo` ausente, vacía, con menos de 5 caracteres útiles o más de 1000 caracteres (Regla §3.3), UUID no válido, JSON malformado o coordenadas GPS fuera de rango WGS84 / sin paridad.
   - En `POST /api/misiones/{id}/cerrar`: `resumen_faenas` menor a 15 caracteres, `horas_hombre` menor o igual a 0 (o > 1000), `estado_terreno` inválido, `recurso_id` duplicado en `materiales_consumidos`, intento de consumir un recurso individual (`es_individual = true`), o coordenadas GPS sin paridad.

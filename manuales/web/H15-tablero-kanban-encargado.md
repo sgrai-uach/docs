@@ -47,7 +47,7 @@ Al hacer clic (o presionar `Enter`) sobre cualquier tarjeta del tablero:
 1. Se despliega automáticamente un panel lateral deslizante (**Drawer**) desde el borde derecho de la pantalla sin perder el contexto visual del tablero.
 2. El panel consulta a la API (`GET /api/incidentes/:id`) y despliega los siguientes bloques:
    - **Resumen del Incidente:** Código interno (ej. `INC-58291045`), código de seguimiento al ciudadano, tipo de afectación, origen del aviso y relato descriptivo.
-   - **Ubicación Territorial:** Dirección exacta, sector o delegación asignada y coordenadas geográficas GPS.
+   - **Ubicación Territorial:** Dirección exacta, sector o cuadrante asignado y coordenadas geográficas GPS.
    - **Informante y Operador:** Nombre y teléfono del informante (resguardando privacidad interna), operador que registró el caso y encargado asignado.
    - **Misiones y Equipos en Terreno:** Desglose de misiones operativas despachadas, cuadrillas y patrullas asignadas, y justificación detallada en caso de que una cuadrilla haya rechazado una misión.
    - **Recursos Logísticos Desplegados:** Tabla con vehículos, herramientas y maquinaria asignados a través de las cuadrillas (ej. camionetas 4x4, motobombas, motosierras).

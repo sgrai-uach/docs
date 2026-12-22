@@ -49,7 +49,7 @@ else Permiso válido
 
     == 3. Consulta de Disponibilidad ==
     appService -> repository ++: listarPersonalPaginadoRepo(filtros)
-    repository -> db ++: SELECT usuario.estado_operativo, personal.disponible_terreno\nFROM usuario\nLEFT JOIN rol / delegacion / personal
+    repository -> db ++: SELECT usuario.estado_operativo, personal.disponible_terreno\nFROM usuario\nLEFT JOIN rol / cuadrante / personal
     db --> repository: filas + total
     repository --> appService: { filas, total }
     appService -> appService: estado_operativo ?? 'disponible'\ndisponible_terreno = null si no hay ficha
@@ -63,7 +63,7 @@ end
 page -> table: empleados (página del servidor)
 table -> badge ++: estado_operativo (siempre presente)
 badge --> table: Badge institucional (Disponible / En Misión / ...)
-table --> user: Tabla con RUT, Nombre, Correo, Teléfono, Rol/Cargo,\nDelegación, Estado Operativo y Acciones
+table --> user: Tabla con RUT, Nombre, Correo, Teléfono, Rol/Cargo,\nCuadrante, Estado Operativo y Acciones
 
 == 5. Filtros (opcional) ==
 user -> filters ++: Selecciona "Estado Operativo" o activa "Incluir inactivos"

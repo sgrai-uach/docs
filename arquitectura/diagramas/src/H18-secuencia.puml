@@ -23,7 +23,7 @@ end box
 == 1. Solicitud de KPIs ==
 
 user -> ui: Ingresa al Centro de Mando o ajusta rango de fechas
-ui -> hook: cargarKpis({ fechaDesde, fechaHasta, delegacionId })
+ui -> hook: cargarKpis({ fechaDesde, fechaHasta, cuadranteId })
 hook -> service: obtenerKpisIncidentes(query)
 service -> route: GET /api/incidentes/kpis?fechaDesde=...&fechaHasta=...\n(cookie HttpOnly sgrai_auth_token)
 route -> guard: Validar JWT HS256, token_version y activo

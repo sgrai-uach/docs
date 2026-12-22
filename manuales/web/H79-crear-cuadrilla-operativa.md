@@ -11,7 +11,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al **Administrador General** y al **Encargado de Operaciones** dar de alta nuevas cuadrillas operativas en el sistema municipal, asignándoles un nombre único identificatorio, su delegación territorial base y designando al funcionario responsable que actuará como **Delegado de Cuadrilla** en terreno.
+Permitir al **Administrador General** y al **Encargado de Operaciones** dar de alta nuevas cuadrillas operativas en el sistema municipal, asignándoles un nombre único identificatorio, su cuadrante territorial base y designando al funcionario responsable que actuará como **Delegado de Cuadrilla** en terreno.
 
 Esta funcionalidad conforma las unidades pesadas indispensables para ejecutar faenas de mitigación, despeje de vías, remoción de escombros y atención logística ante emergencias y eventos climáticos en la comuna de Valdivia.
 
@@ -40,14 +40,14 @@ El formulario solicita los siguientes campos obligatorios:
 | Campo | Tipo | Requisitos y Formato | Comportamiento |
 |---|---|---|---|
 | **Nombre de la Cuadrilla** | Texto | Obligatorio. Mínimo 3 caracteres, máximo 100. | Debe ser único en todo el sistema (ej. *"Cuadrilla Vías y Calles"*, *"Cuadrilla Despeje Norte"*). La verificación es insensible a mayúsculas y espacios. |
-| **Delegación Municipal Base** | Selector | Obligatorio. Debe pertenecer a las delegaciones comunales activas. | Opciones estándar: *Norte*, *Sur*, *Costa* o *Calle Calle*. Define la base física y jurisdicción primaria de la unidad. |
+| **Cuadrante Municipal Base** | Selector | Obligatorio. Debe pertenecer a las cuadrantes comunales activas. | Opciones estándar: *Norte*, *Sur*, *Costa* o *Calle Calle*. Define la base física y jurisdicción primaria de la unidad. |
 | **Delegado Responsable de Cuadrilla** | Buscador / Selector | Obligatorio. Funcionario activo de terreno con rol de Brigadista. | Permite buscar interactivamente ingresando **Nombre, Apellido o RUT**. Filtra exclusivamente personal con rol de **Brigadista**. |
 
 ---
 
 ### Paso 3: Asignación y Selección del Brigadista Responsable
 1. En el campo de búsqueda de delegado, comience a escribir el nombre o RUT del funcionario.
-2. El sistema desplegará de forma inmediata a los brigadistas activos disponibles indicando su RUT, rol y delegación.
+2. El sistema desplegará de forma inmediata a los brigadistas activos disponibles indicando su RUT, rol y cuadrante.
 3. Haga clic sobre el brigadista deseado. El sistema fijará al funcionario en una tarjeta destacada con la opción *"Cambiar Delegado"* en caso de requerir rectificación.
 
 > [!NOTE]
@@ -60,7 +60,7 @@ El formulario solicita los siguientes campos obligatorios:
 2. El sistema valida los datos y conecta con el endpoint seguro `POST /api/cuadrillas`.
 3. Al recibir la respuesta exitosa (`201 Created`), se presenta la **Pantalla de Confirmación** con:
    * Nombre formal de la cuadrilla.
-   * Delegación municipal base asignada.
+   * Cuadrante municipal base asignada.
    * Nombre, RUT y correo del Delegado responsable.
    * Estado operativo inicial canónico: **`DISPONIBLE`**.
 4. En esta pantalla se presentan dos acciones directas:
@@ -76,7 +76,7 @@ El formulario solicita los siguientes campos obligatorios:
 | **409 Conflict** | El nombre ingresado ya se encuentra registrado por otra cuadrilla activa. | *"Ya existe una cuadrilla operativa con este nombre."* | Modifique el nombre en el campo correspondiente distinguiendo la zona o especialidad (ej. *"Cuadrilla Despeje Sur II"*). |
 | **400 Bad Request** | Campos obligatorios vacíos o nombre con menos de 3 caracteres. | Mensaje de advertencia específico bajo cada input. | Complete todos los campos marcados con asterisco rojo (`*`). |
 | **403 Forbidden** | Usuario con sesión expirada o sin el permiso `recursos:crear`. | Pantalla de *Acceso Restringido*. | Inicie sesión con una cuenta de Administrador o solicite al encargado la habilitación del permiso RBAC. |
-| **404 Not Found** | La delegación seleccionada o el funcionario fueron dados de baja mientras se completaba el formulario. | *"La delegación municipal o el funcionario seleccionado no existen o fueron dados de baja."* | Recargue la página y seleccione un funcionario activo vigente. |
+| **404 Not Found** | El cuadrante seleccionado o el funcionario fueron dados de baja mientras se completaba el formulario. | *"El cuadrante municipal o el funcionario seleccionado no existen o fueron dados de baja."* | Recargue la página y seleccione un funcionario activo vigente. |
 
 ---
 

@@ -48,7 +48,7 @@ El formulario está estructurado en 4 secciones lógicas:
 - **Prioridad Operativa:** Nivel de urgencia (`Baja`, `Media`, `Alta`, `Crítica`). Por defecto: `Media`.
 - **Dirección de Referencia:** Calle y número o punto de referencia en terreno.  
   *Ejemplo:* `"Pasaje Los Cipreses 450 con Balmaceda"`.
-- **Delegación Territorial:** Selector opcional de la delegación municipal a cargo.
+- **Cuadrante Territorial:** Selector opcional del cuadrante municipal a cargo.
 - **Familias Beneficiadas:** Número estimado de familias o viviendas atendidas (por defecto `0`).
 - **Referente Vecinal y Teléfono:** Nombre y contacto telefónico del presidente de junta vecinal o vecino referente en terreno.
 - **Instrucciones u Observaciones:** Campo de texto libre para indicaciones especiales a la patrulla.

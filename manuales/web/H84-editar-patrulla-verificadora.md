@@ -7,7 +7,7 @@ Este manual documenta el uso y operación de la funcionalidad de **Edición de P
 ## 1. Información General
 
 - **Rol al que está dirigido:** Administrador General y Encargado de Recursos/Logística DGRD (con permiso `recursos:editar`).
-- **Objetivo de la funcionalidad:** Permitir al Administrador modificar la delegación base, el vehículo institucional asignado o el personal adscrito a una Patrulla Verificadora registrada para adecuar la composición del equipo operativo ante rotaciones de turno o mantenimiento vehicular, protegiendo estrictamente la trazabilidad de las misiones de verificación en curso.
+- **Objetivo de la funcionalidad:** Permitir al Administrador modificar el cuadrante base, el vehículo institucional asignado o el personal adscrito a una Patrulla Verificadora registrada para adecuar la composición del equipo operativo ante rotaciones de turno o mantenimiento vehicular, protegiendo estrictamente la trazabilidad de las misiones de verificación en curso.
 - **Vista de acceso principal:** `/gestion/admin/patrullas` (pestaña dedicada **"Patrullas Verificadoras"**).
 - **Ruta de invocación:**
   1. Menú lateral de navegación **Administración** &rarr; **Patrullas Verificadoras** (`/gestion/admin/patrullas`).
@@ -37,7 +37,7 @@ La capacidad de modificar patrullas verificadoras está restringida por la matri
 ### Paso 1: Ingreso a la Pestaña "Patrullas Verificadoras"
 1. Inicie sesión en la plataforma municipal con credenciales autorizadas con rol Administrador o permiso `recursos:editar`.
 2. Diríjase a **Administración** &rarr; **Patrullas Verificadoras** (`/gestion/admin/patrullas`).
-3. Localice en el catálogo la patrulla que requiere modificación vehicular o de dotación (puede utilizar los filtros por delegación, estado o búsqueda por nombre/código).
+3. Localice en el catálogo la patrulla que requiere modificación vehicular o de dotación (puede utilizar los filtros por cuadrante, estado o búsqueda por nombre/código).
 
 ### Paso 2: Apertura del Modal de Edición
 Puede acceder al formulario de edición a través de dos vías:
@@ -51,7 +51,7 @@ Puede acceder al formulario de edición a través de dos vías:
 Una vez abierto el modal **"Editar Patrulla Verificadora"**:
 1. **Código Identificador (Inmutable):** El código táctico asignado al momento de su creación (ej. `PV-COSTA-01`) se muestra en un campo de solo lectura para preservar la consistencia con las auditorías del Centro de Mando.
 2. **Nombre de la Patrulla (Opcional):** Modifique la denominación legible de la unidad si ha cambiado su propósito operativo (ej. *Patrulla Costa 01 - Reforzada*).
-3. **Delegación Base:** Seleccione la nueva delegación municipal base (*Norte*, *Sur*, *Costa* o *Calle Calle*) en caso de redistribución jurisdiccional del equipo.
+3. **Cuadrante Base:** Seleccione la nuevo cuadrante municipal base (*Norte*, *Sur*, *Costa* o *Calle Calle*) en caso de redistribución jurisdiccional del equipo.
 
 ### Paso 4: Reasignación o Liberación de Vehículo
 1. En el selector **Vehículo de Evaluación**, el sistema mostrará:
@@ -71,7 +71,7 @@ Una vez abierto el modal **"Editar Patrulla Verificadora"**:
 1. Presione el botón **Guardar Cambios** al pie del modal.
 2. Se desplegará el modal de confirmación plana con el resumen de la reconfiguración:
    - Nombre de la patrulla.
-   - Delegación territorial asignada.
+   - Cuadrante territorial asignada.
    - Vehículo seleccionado o modalidad pedestre.
    - Total de dotación y nombre del líder operativo.
 3. Presione **Confirmar y Guardar**.

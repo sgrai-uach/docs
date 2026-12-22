@@ -22,7 +22,7 @@ end box
 
 == 1. Modificación de datos ==
 
-user -> ui: Edita nombre, cargo, rol, delegación o teléfono y guarda
+user -> ui: Edita nombre, cargo, rol, cuadrante o teléfono y guarda
 ui -> hook: actualizarPersonal(id, payload)
 hook -> hook: Validación preliminar con esquema Zod
 
@@ -64,8 +64,8 @@ else Sesión válida
         service --> hook: Error 404
         hook --> ui: Toast "Funcionario no encontrado"
       else Funcionario encontrado
-        repo -> db: UPDATE personal SET nombre = $1, cargo = $2, delegacion_id = $3,\ntelefono = $4, actualizado_en = CURRENT_TIMESTAMP WHERE id = $5
-        repo -> db: UPDATE usuario SET rol_id = $1, delegacion_id = $2 WHERE id = $usuarioId
+        repo -> db: UPDATE personal SET nombre = $1, cargo = $2, cuadrante_id = $3,\ntelefono = $4, actualizado_en = CURRENT_TIMESTAMP WHERE id = $5
+        repo -> db: UPDATE usuario SET rol_id = $1, cuadrante_id = $2 WHERE id = $usuarioId
         repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('USUARIO_ACTUALIZADO', $adminId, ...)
         repo -> db: COMMIT
         repo --> svc: FuncionarioDTO

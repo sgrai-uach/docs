@@ -63,14 +63,14 @@ Al hacer clic, se abre una ventana modal de alta prioridad (`z-index: 2010`) sob
 Si la cuadrilla en terreno rechazó la misión asignada, se exhibe un banner destacado en color rojo de alerta que explicita el motivo documentado por el delegado (ej. *"Vía cortada por derrumbe de ladera, sin acceso para el camión municipal"*).
 
 #### 3. Incidente o Punto Crítico Preventivo Asociado
-- **Si está asociada a un incidente:** Despliega código interno (`INC-XXXX`), código de seguimiento ciudadano de 8 dígitos, tipo de emergencia, dirección exacta con ícono cartográfico, delegación territorial municipal, estado y prioridad.
+- **Si está asociada a un incidente:** Despliega código interno (`INC-XXXX`), código de seguimiento ciudadano de 8 dígitos, tipo de emergencia, dirección exacta con ícono cartográfico, cuadrante territorial municipal, estado y prioridad.
   - **Indicador FIBE:** Si el caso involucra damnificados o familias vulnerables, se destaca el distintivo púrpura **"REQUIERE ASISTENCIA SOCIAL (FIBE)"**.
 - **Si es misión preventiva (sin incidente previo):** Muestra el código del punto crítico, nombre del punto, coordenadas geográficas GPS y descripción técnica de los trabajos preventivos.
 
 #### 4. Unidad y Recursos Logísticos Desplegados
-- **Cuadrilla Operativa:** Nombre de la cuadrilla, estado en terreno (actualizado automáticamente a `Disponible` al cerrar la misión), delegación territorial y delegado municipal a cargo (con nombre y correo institucional).
+- **Cuadrilla Operativa:** Nombre de la cuadrilla, estado en terreno (actualizado automáticamente a `Disponible` al cerrar la misión), cuadrante territorial y delegado municipal a cargo (con nombre y correo institucional).
   - **Tabla de Recursos Asignados:** Consolidado de camionetas 4x4, camiones tolva, motobombas, motosierras y herramientas menores, mostrando las asignaciones activas vigentes junto con su clasificación (`Individual` / `Granel`) y cantidad con unidad de medida.
-- **Patrulla Verificadora:** Nombre de la patrulla, estado, líder de patrulla y delegación.
+- **Patrulla Verificadora:** Nombre de la patrulla, estado, líder de patrulla y cuadrante.
 
 #### 5. Línea de Tiempo Operativa de Hitos (HU-23 / HU-44)
 Línea de tiempo vertical conectada en vivo (`GET /api/misiones/{id}/hitos` y Socket.io `mision:hito_registrado`) con los hitos cronológicos persistidos de la misión en orden ascendente:

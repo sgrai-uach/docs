@@ -22,7 +22,7 @@ end box
 
 == 1. Carga inicial y filtros ==
 
-user -> ui: Ingresa a /gestion/supervisor/dashboard\n(opcional: fechaDesde, fechaHasta, delegacionId, eventoAtpId)
+user -> ui: Ingresa a /gestion/supervisor/dashboard\n(opcional: fechaDesde, fechaHasta, cuadranteId, eventoAtpId)
 ui -> hook: cargarEstadisticas(filtros)
 hook -> service: obtenerEstadisticas(filtros)
 service -> route: GET /api/dashboard/estadisticas?...\n(Cookie HttpOnly sgrai_auth_token)
@@ -47,20 +47,20 @@ else Sesión, permiso y parámetros válidos
   db --> repo: métricas de inventario
 
   svc -> repo: consultarIncidentesMensuales(filtros)
-  repo -> db: SELECT estado, tipo_incidente_id, delegacion_id, COUNT(*)\nFROM incidente JOIN tipo_incidente / delegacion\nGROUP BY mes, estado, tipología
+  repo -> db: SELECT estado, tipo_incidente_id, cuadrante_id, COUNT(*)\nFROM incidente JOIN tipo_incidente / cuadrante\nGROUP BY mes, estado, tipología
   db --> repo: series mensuales por estado y tipología
 
   svc -> repo: consultarTiemposRespuestaResolucion(filtros)
-  repo -> db: SELECT delegacion_id, AVG(tiempo_respuesta), AVG(tiempo_resolucion)\nFROM incidente_tiempos JOIN mision / delegacion
-  db --> repo: tiempos promedio por delegación
+  repo -> db: SELECT cuadrante_id, AVG(tiempo_respuesta), AVG(tiempo_resolucion)\nFROM incidente_tiempos JOIN mision / cuadrante
+  db --> repo: tiempos promedio por cuadrante
 
   repo --> svc: EstadisticasAgregadas
   svc --> route: DashboardEstadisticasDTO
-  route --> service: 200 OK { inventario, incidentesMensuales, tiemposPorDelegacion }
+  route --> service: 200 OK { inventario, incidentesMensuales, tiemposPorCuadrante }
 
   == 4. Renderizado de gráficos ==
   service --> hook: datos estadísticos
-  hook --> ui: Actualiza tarjetas KPI y gráficos\n(consumo inventario, barras/líneas mensuales, SLA por delegación)
+  hook --> ui: Actualiza tarjetas KPI y gráficos\n(consumo inventario, barras/líneas mensuales, SLA por cuadrante)
   ui --> user: Visualiza tablero estadístico en solo lectura
 end
 

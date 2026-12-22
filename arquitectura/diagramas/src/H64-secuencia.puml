@@ -21,7 +21,7 @@ end box
 
 == 1. Edición y cierre opcional ==
 
-user -> modal: Modifica nombre, grado alerta, delegaciones\no cambia estado a "FINALIZADO" con fechaFinReal
+user -> modal: Modifica nombre, grado alerta, cuadrantes\no cambia estado a "FINALIZADO" con fechaFinReal
 user -> modal: Presiona "Guardar Cambios"
 modal -> modal: Validación local con Zod
 modal -> service: actualizarEventoAtp(id, payload)
@@ -50,7 +50,7 @@ else Autorizado y payload válido
     svc --> route: ConflictError / BadRequestError
     route --> service: 409 Conflict / 400 Bad Request
   else Actualización válida
-    svc -> db: UPDATE evento_atp SET ... (estado, fecha_fin_real, ...)\nSincroniza evento_atp_delegacion\nCOMMIT
+    svc -> db: UPDATE evento_atp SET ... (estado, fecha_fin_real, ...)\nSincroniza evento_atp_cuadrante\nCOMMIT
     db --> svc: EventoAtpActualizado
     svc -> socket: emitirEventoAtpActualizado(respuesta)
     socket --> socket: Publica "evento_atp:actualizado" en sgrai:socket-events

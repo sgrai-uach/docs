@@ -22,7 +22,7 @@ end box
 
 == 1. Ingreso de datos ==
 
-user -> ui: Completa RUT, nombre, correo, rol, delegación, cargo y contraseña
+user -> ui: Completa RUT, nombre, correo, rol, cuadrante, cargo y contraseña
 ui -> hook: handleSubmit(payload)
 hook -> hook: Validación preliminar con esquema Zod (RUT y contraseña)
 
@@ -64,8 +64,8 @@ else Sesión válida
         hook --> ui: Muestra error en campo RUT/correo
       else Disponible
         repo -> db: BEGIN
-        repo -> db: INSERT INTO usuario (id, rut, correo, password_hash, rol_id, delegacion_id, activo, token_version)\nVALUES (..., true, 1) RETURNING id
-        repo -> db: INSERT INTO personal (id, usuario_id, delegacion_id, rut, nombre, cargo, telefono, activo)
+        repo -> db: INSERT INTO usuario (id, rut, correo, password_hash, rol_id, cuadrante_id, activo, token_version)\nVALUES (..., true, 1) RETURNING id
+        repo -> db: INSERT INTO personal (id, usuario_id, cuadrante_id, rut, nombre, cargo, telefono, activo)
         repo -> db: INSERT INTO auditoria_seguridad (evento, usuario_id, detalle)\nVALUES ('USUARIO_CREADO', $adminId, ...)
         repo -> db: COMMIT
         repo --> svc: FuncionarioDTO

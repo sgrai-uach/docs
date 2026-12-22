@@ -50,10 +50,10 @@ Los registros se ordenan por fecha de cierre descendente, con desempate determin
 
 1. **Búsqueda textual:** código, título o descripción de la misión, incidente, evento de prevención, punto crítico, recuperación, Evento ATP y unidad ejecutora (patrulla o cuadrilla).
 2. **Tipo de misión:** filtra por tipo táctico.
-3. **Delegación:** selector por delegación territorial efectiva de la misión.
+3. **Cuadrante:** selector por cuadrante territorial efectiva de la misión.
 4. **Fecha de cierre desde / hasta:** rango inclusivo en hora local Chile. El rango máximo permitido es de 366 días. La interfaz valida el rango antes de consultar: si la fecha “Desde” es posterior a “Hasta”, se muestra el error, no se envía la petición y se ocultan la tabla y la paginación de la consulta anterior.
 5. **Actualizar:** único botón de recarga del historial, ubicado en la barra de filtros.
-6. **Limpiar filtros:** restablece búsqueda, tipo, delegación y fechas, manteniendo siempre el filtro `COMPLETADA`.
+6. **Limpiar filtros:** restablece búsqueda, tipo, cuadrante y fechas, manteniendo siempre el filtro `COMPLETADA`.
 
 ![Validación local de un rango de fechas inválido con la tabla oculta](./assets/h24-historial-misiones-finalizadas/02-validacion-rango-fechas.png)
 
@@ -114,7 +114,7 @@ El banner indica los motivos constatados. El botón **Ver incidente y derivar (H
 | Situación | Comportamiento en pantalla | Acción recomendada |
 |---|---|---|
 | **Sin misiones finalizadas** | Estado vacío: *"No se encontraron misiones finalizadas"*. | Verificar que existan misiones cerradas o limpiar filtros. |
-| **Filtros sin coincidencias** | Estado vacío con botón **Limpiar filtros**. | Ajustar búsqueda, tipo, delegación o rango de fechas. |
+| **Filtros sin coincidencias** | Estado vacío con botón **Limpiar filtros**. | Ajustar búsqueda, tipo, cuadrante o rango de fechas. |
 | **Rango de fechas inválido** | Mensaje de validación en español, sin nueva consulta y con tabla/paginación ocultas. Si se omitiera la UI, la API también rechaza el rango con `400`. | Corregir el rango (desde ≤ hasta, máximo 366 días). |
 | **Sin permiso `misiones:leer` (`403`)** | Pantalla **Acceso Restringido**. | Solicitar al Administrador la asignación del permiso. |
 | **Misión sin informe de terreno** | El detalle muestra *"Sin reportes aún"*. | Revisar la bitácora de la misión o la evidencia directa del incidente. |

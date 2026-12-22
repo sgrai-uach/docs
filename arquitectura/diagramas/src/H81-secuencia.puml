@@ -46,7 +46,7 @@ else Payload válido
       svc --> route: ConflictError
       route --> service: 409 Conflict
     else Cuadrilla DISPONIBLE editable
-      svc -> db: UPDATE cuadrilla (nombre, delegación, delegado)
+      svc -> db: UPDATE cuadrilla (nombre, cuadrante, delegado)
       svc -> db: Sincroniza dotación de personal (libera/asigna)
       svc -> db: Sincroniza cuadrilla_recurso y ajusta stock en recurso
       svc -> db: COMMIT

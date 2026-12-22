@@ -47,7 +47,7 @@ else Sesión válida
     else UUID válido
       route -> svc: obtenerDetalle(id, usuario)
       svc -> repo: buscarDetalleCompleto(id)
-      repo -> db: SELECT i.*, ti.nombre AS tipo, d.nombre AS delegacion,\ninf.nombre AS informante_nombre, inf.telefono AS informante_tel\nFROM incidente i\nJOIN tipo_incidente ti ON i.tipo_incidente_id = ti.id\nLEFT JOIN delegacion d ON i.delegacion_id = d.id\nLEFT JOIN informante inf ON i.informante_id = inf.id\nWHERE i.id = $1;\nSELECT * FROM mision WHERE incidente_id = $1;\nSELECT * FROM adjunto WHERE incidente_id = $1;
+      repo -> db: SELECT i.*, ti.nombre AS tipo, d.nombre AS cuadrante,\ninf.nombre AS informante_nombre, inf.telefono AS informante_tel\nFROM incidente i\nJOIN tipo_incidente ti ON i.tipo_incidente_id = ti.id\nLEFT JOIN cuadrante d ON i.cuadrante_id = d.id\nLEFT JOIN informante inf ON i.informante_id = inf.id\nWHERE i.id = $1;\nSELECT * FROM mision WHERE incidente_id = $1;\nSELECT * FROM adjunto WHERE incidente_id = $1;
 
       alt Incidente no existe
         db --> repo: sin filas

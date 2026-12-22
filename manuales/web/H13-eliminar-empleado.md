@@ -20,7 +20,7 @@
 
 ### Paso 1: Localización del Empleado
 1. En la columna izquierda (*Listado de Funcionarios*), utilice la barra de búsqueda para ubicar al empleado por **RUT**, **Nombres**, **Apellidos** o **Correo electrónico**.
-2. También puede filtrar el listado por **Delegación Municipal**, **Rol Institucional** o seleccionar el filtro de estado como *"Solo Activos"*.
+2. También puede filtrar el listado por **Cuadrante Municipal**, **Rol Institucional** o seleccionar el filtro de estado como *"Solo Activos"*.
 
 ### Paso 2: Accionar la Baja
 Existen dos formas de iniciar el proceso de baja lógica:

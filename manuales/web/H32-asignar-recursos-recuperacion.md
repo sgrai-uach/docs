@@ -57,7 +57,7 @@ La interfaz se distribuye en tres bloques operacionales:
 - **Identificador Institucional:** Código oficial generado por el sistema (`REC-YYYY-XXXX`).
 - **Insignias de Estado y Prioridad:** Badges institucionales sin redondeo (`Prioridad Crítica / Alta / Media / Baja` y `Planificada / En Ejecución / Completada / Cancelada`).
 - **Sector y Dirección de Referencia:** Barrio o sector comunal (ej. *Collico*, *Isla Teja*, *Las Ánimas*) y calle de referencia.
-- **Delegación Municipal:** Delegación territorial asociada al evento.
+- **Cuadrante Municipal:** Cuadrante territorial asociada al evento.
 - **Familias Beneficiadas:** Número de hogares asistidos.
 - **Referente Vecinal y Teléfono:** Datos de contacto del presidente de JJVV o vecino coordinador en terreno.
 - **Instrucciones / Antecedentes:** Caja destacada con especificaciones técnicas de la emergencia.

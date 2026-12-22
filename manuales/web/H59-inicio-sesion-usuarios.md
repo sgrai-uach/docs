@@ -85,7 +85,7 @@ Una vez validada la identidad, el sistema configurará la credencial segura (`sg
 * **Diseño Responsivo Móvil:** En dispositivos móviles ($\le 768\text{px}$), la pantalla `/login` adapta automáticamente sus campos y botones a una altura táctil mínima de **48px** y fuente de **16px** para facilitar su operación en terreno sin auto-zoom del navegador.
 
 ### Paso 5: Verificación de Sesión y Cierre Seguro
-1. En la esquina superior derecha del encabezado institucional observará el componente **`HeaderUserWidget`**, el cual muestra su nombre, rol y delegación.
+1. En la esquina superior derecha del encabezado institucional observará el componente **`HeaderUserWidget`**, el cual muestra su nombre, rol y cuadrante.
 2. Para salir del sistema en forma segura al terminar su turno, haga clic en el botón **"Salir"** (icono `LogOut`). Esto eliminará inmediatamente la cookie criptográfica y lo regresará a `/login`.
 
 ### Paso 6: Navegación y Visibilidad Dinámica de Módulos (Sidebar)

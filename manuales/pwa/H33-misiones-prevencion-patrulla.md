@@ -32,7 +32,7 @@ Este manual describe el procedimiento operativo mediante el cual el personal de 
 2. **Revisión de Antecedentes Preventivos y Punto Crítico:**
    - En la pantalla `/patrulla/misiones/[id]`, verifique la insignia **`Prevención territorial`**, la prioridad y la dirección o sector asignado.
    - En la tarjeta **`Evento Preventivo y Punto Crítico`**, revise:
-     - Código y nombre del evento programado y delegación municipal responsable.
+     - Código y nombre del evento programado y cuadrante municipal responsable.
      - Código y nombre del **punto crítico monitoreado**, amenaza recurrente y descripción de vulnerabilidad.
      - Botón **"Ver punto crítico en mapa"** (si hay coordenadas PostGIS disponibles) para consultar la ubicación exacta.
 3. **Revisión de Recursos Logísticos Trazados a la Misión:**

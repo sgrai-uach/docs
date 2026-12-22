@@ -10,7 +10,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Proporcionar al Administrador una vista tabular centralizada y en tiempo real de todo el inventario logístico municipal (vehículos de emergencia, maquinaria pesada, herramientas de achique y materiales a granel), permitiendo verificar de forma inmediata la disponibilidad operativa de cada recurso, su procedencia territorial por delegación y su nivel de stock antes de asignarlos a misiones de respuesta ante incidentes.
+Proporcionar al Administrador una vista tabular centralizada y en tiempo real de todo el inventario logístico municipal (vehículos de emergencia, maquinaria pesada, herramientas de achique y materiales a granel), permitiendo verificar de forma inmediata la disponibilidad operativa de cada recurso, su procedencia territorial por cuadrante y su nivel de stock antes de asignarlos a misiones de respuesta ante incidentes.
 
 ---
 
@@ -46,11 +46,11 @@ La tabla se actualiza de forma reactiva al aplicar cualquiera de los siguientes 
    - `EN_MANTENCION`: En taller mecánico o revisión técnica.
    - `BAJO_STOCK`: Cantidad disponible igual o menor al umbral mínimo de seguridad.
    - `NO_DISPONIBLE`: Fuera de servicio o dado de baja temporal.
-3. **Delegación Territorial:** Permite filtrar por las dependencias operativas de Valdivia:
-   - *Delegación Municipal Norte* (Las Ánimas, Cabo Blanco)
-   - *Delegación Municipal Sur* (Angachilla, Guacamayo)
-   - *Delegación Municipal Costa* (Niebla, Los Molinos, Corral)
-   - *Delegación Municipal Calle Calle* (Collico, Corvi)
+3. **Cuadrante Territorial:** Permite filtrar por las dependencias operativas de Valdivia:
+   - *Cuadrante Municipal Norte* (Las Ánimas, Cabo Blanco)
+   - *Cuadrante Municipal Sur* (Angachilla, Guacamayo)
+   - *Cuadrante Municipal Costa* (Niebla, Los Molinos, Corral)
+   - *Cuadrante Municipal Calle Calle* (Collico, Corvi)
 4. **Tipo de Recurso:** Diferencia entre activos individuales serializados (*Vehículo o Maquinaria*) y suministros por volumen (*Material o Insumo*).
 5. **Botón "Limpiar Filtros":** Aparece cuando hay filtros activos para restablecer la vista inicial con un solo clic.
 
@@ -63,7 +63,7 @@ La tabla se actualiza de forma reactiva al aplicar cualquiera de los siguientes 
 | **Recurso / Identificador** | Nombre oficial del recurso, patente vehicular o número de serie (si aplica) y extracto descriptivo. |
 | **Tipo** | Etiqueta con ícono representativo (*🚜 Vehículo o Maquinaria* o *📦 Material o Insumo*). |
 | **Disponibilidad y Stock** | Cantidad disponible libre para despacho (en negrita destacada), cantidad en terreno/uso, total registrado en inventario y alerta en naranja si está bajo stock mínimo. |
-| **Procedencia Territorial** | Nombre de la delegación asignada (*Delegación Municipal Norte, Sur, Costa o Calle Calle*), o *"Reserva Central"* si el activo pertenece al depósito central de Valdivia. |
+| **Procedencia Territorial** | Nombre del cuadrante asignado (*Cuadrante Municipal Norte, Sur, Costa o Calle Calle*), o *"Reserva Central"* si el activo pertenece al depósito central de Valdivia. |
 | **Estado** | Badge institucional con código de color y punto indicador según su disponibilidad actual. |
 | **Acción** | Botón *"Ver Ficha"* para abrir la ventana modal interactiva con el desglose técnico. |
 
@@ -72,7 +72,7 @@ La tabla se actualiza de forma reactiva al aplicar cualquiera de los siguientes 
 ## 5. Ficha Técnica y Detalle Interactivo (Modal)
 
 Al hacer clic sobre cualquier fila o presionar *"Ver Ficha"*, se abre una ventana modal con:
-1. **Banner de Estado y Delegación:** Muestra el badge de estado, la clasificación y la procedencia territorial.
+1. **Banner de Estado y Cuadrante:** Muestra el badge de estado, la clasificación y la procedencia territorial.
 2. **Métricas de Stock en Cuadrícula:** Tarjetas numéricas con desglose de disponible, en terreno, total en inventario y umbral de alerta.
 3. **Descripción y Uso:** Detalle narrativo del propósito del recurso en emergencias.
 4. **Especificaciones Técnicas del Activo:**

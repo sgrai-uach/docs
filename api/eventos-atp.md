@@ -13,18 +13,18 @@ El módulo **Eventos ATP** gestiona los puntos críticos, sectores de alta vulne
    - Se gestionan en la base de datos relacional mediante la tabla `prevencion`.
 2. **Creación de Puntos Críticos con Coordenadas PostGIS (HU-58):**
    - El Administrador puede dar de alta nuevos puntos críticos seleccionando coordenadas en un mapa interactivo.
-   - El backend genera de manera automática e incremental el código institucional (`PC-VAL-001`, `PC-SUR-001`, etc.) según la delegación municipal territorial asignada.
+   - El backend genera de manera automática e incremental el código institucional (`PC-VAL-001`, `PC-SUR-001`, etc.) según el cuadrante municipal territorial asignada.
    - La coordenada geográfica se almacena en `latitud`, `longitud` y en la columna espacial PostGIS `ubicacion` (`Point EPSG:4326`).
    - Se registra el usuario creador en `creado_por_id` para trazabilidad de auditoría.
 3. **Despacho Preventivo sin Incidente Formal Previo:**
    - Conforme a la regla de dominio crítica de `GEMINI.md` (Sección 6), las misiones preventivas de cuadrillas o patrullas pueden despacharse directamente sobre un punto crítico (`mision.prevencion_id`) **sin necesidad de que exista un incidente formal reportado previamente**.
-4. **Procedencia Territorial por Delegaciones:**
-   - Cada punto crítico puede estar asignado a una de las cuatro delegaciones territoriales de Valdivia:
-     - **Delegación Municipal Norte**
-     - **Delegación Municipal Sur**
-     - **Delegación Municipal Costa**
-     - **Delegación Municipal Calle Calle**
-   - Aquellos registros sin delegación asignada (`delegacion_id = null`) corresponden a puntos monitoreados por la central comunal de emergencias.
+4. **Procedencia Territorial por Cuadrantes:**
+   - Cada punto crítico puede estar asignado a una de las cuatro cuadrantes territoriales de Valdivia:
+     - **Cuadrante Municipal Norte**
+     - **Cuadrante Municipal Sur**
+     - **Cuadrante Municipal Costa**
+     - **Cuadrante Municipal Calle Calle**
+   - Aquellos registros sin cuadrante asignado (`cuadrante_id = null`) corresponden a puntos monitoreados por la central comunal de emergencias.
 5. **Geolocalización Espacial (PostGIS):**
    - Todo punto crítico almacena sus coordenadas geográficas en EPSG:4326 (`latitud`, `longitud`) y las indexa con GIST sobre la columna geométrica `ubicacion` (`Point`), permitiendo visualizaciones en mapas interactivos y futuros cálculos de proximidad de recursos.
 6. **Control de Acceso Basado en Roles (RBAC):**
@@ -51,7 +51,7 @@ El módulo **Eventos ATP** gestiona los puntos críticos, sectores de alta vulne
     - Al crearse, modificarse o eliminarse lógicamente un punto crítico, o registrarse un evento de recuperación, la API emite eventos dedicados (`"punto_critico:creado"`, `"punto_critico:actualizado"`, `"punto_critico:eliminado"`, `"recuperacion:creada"`) a las salas correspondientes (`"administrador"`, `"encargado"`, `"supervisor"`, `"mapa"`), permitiendo al visor cartográfico de `sgrai-web` actualizar el mapa interactivo y las tablas instantáneamente sin recargar la página.
 13. **Marco Oficial del Fenómeno y Alcance Territorial (H61):**
     - El Administrador (o un usuario con el permiso `eventos_atp:crear`) registra un **Evento ATP** con código único, nombre, descripción, tipo de amenaza, nivel de alerta (`VERDE`, `AMARILLA`, `ROJA`), fecha de inicio y término estimado.
-    - El evento se persiste en estado `ACTIVO` junto a sus delegaciones afectadas en la tabla puente `evento_atp_delegacion`, dentro de una sola transacción PostgreSQL. Un arreglo vacío de delegaciones representa **alcance comunal centralizado**.
+    - El evento se persiste en estado `ACTIVO` junto a sus cuadrantes afectadas en la tabla puente `evento_atp_cuadrante`, dentro de una sola transacción PostgreSQL. Un arreglo vacío de cuadrantes representa **alcance comunal centralizado**.
     - El correlativo `ATP-AAAA-####` se genera de forma atómica mediante un advisory lock anual; los códigos manuales con ese mismo formato también toman el lock anual antes del lock por código. Se admite además un código manual único normalizado a mayúsculas.
     - La creación emite el evento WebSocket `evento_atp:creado` a las salas operativas y administrativas.
 14. **Vinculación y Desvinculación de Entidades (H60):**
@@ -82,10 +82,10 @@ El módulo **Eventos ATP** gestiona los puntos críticos, sectores de alta vulne
 
 | Método | Endpoint | Propósito |
 |---|---|---|
-| `GET` | `/api/puntos-criticos` | Listar los puntos críticos y sectores vulnerables monitoreados con paginación, filtros territoriales/prioridad y datos de delegación asociada (HU-57). |
+| `GET` | `/api/puntos-criticos` | Listar los puntos críticos y sectores vulnerables monitoreados con paginación, filtros territoriales/prioridad y datos de cuadrante asociado (HU-57). |
 | `GET` | `/api/puntos-criticos/mapa` | Capa cartográfica de solo lectura con puntos críticos activos, prioridad de riesgo y conteo de misiones preventivas activas (HU-49). Ver detalle en [geolocalizacion.md](./geolocalizacion.md). |
 | `POST` | `/api/puntos-criticos` | Registrar un nuevo punto crítico con coordenadas PostGIS, código autogenerado y emisión en tiempo real vía Socket.io (HU-58). |
-| `GET` | `/api/puntos-criticos/{id}` | Obtener detalle de un punto crítico con delegación para precargar formulario de edición (HU-55). |
+| `GET` | `/api/puntos-criticos/{id}` | Obtener detalle de un punto crítico con cuadrante para precargar formulario de edición (HU-55). |
 | `PUT` | `/api/puntos-criticos/{id}` | Editar características, factores de riesgo y ubicación geográfica de un punto crítico con PostGIS y Socket.io (HU-55). |
 | `GET` | `/api/eventos-atp/prevencion` | Listar eventos y misiones preventivas desplegadas en puntos críticos con paginación y filtros estándar H34 (H76). |
 | `GET` | `/api/eventos-atp/prevencion/{id}` | Obtener el detalle integral de un evento de prevención, sus misiones y recursos asignados (HU-33). |
@@ -107,10 +107,10 @@ El módulo **Eventos ATP** gestiona los puntos críticos, sectores de alta vulne
 
 > **Nota:** el endpoint `PATCH /api/eventos-atp/asistencia-social/{id}` discrimina por cuerpo: `{ "asistenteSocialId": "<uuid>" }` asigna profesional (H31), mientras que `{ "estado": "FINALIZADO", "observacionesCierre": "..." }` cierra el caso social (H72).
 | `POST` | `/api/eventos-atp` | Registrar el marco oficial de un Evento de Alerta Temprana Preventiva con alcance territorial, estado `ACTIVO` y notificación Socket.io (H61). |
-| `GET` | `/api/eventos-atp` | Listar Eventos ATP con paginación H34, filtros por estado, tipo de amenaza, rango de vigencia, delegación y búsqueda, incluyendo el total de entidades vinculadas (H60 / H62). |
+| `GET` | `/api/eventos-atp` | Listar Eventos ATP con paginación H34, filtros por estado, tipo de amenaza, rango de vigencia, cuadrante y búsqueda, incluyendo el total de entidades vinculadas (H60 / H62). |
 | `GET` | `/api/eventos-atp/{id}/resumen` | Obtener el resumen técnico del Evento ATP y los contadores agregados por tipo de entidad (H62). |
 | `GET` | `/api/eventos-atp/{id}` | Obtener el detalle de un Evento ATP y sus entidades vinculadas agrupadas por tipo (H60). |
-| `PATCH` | `/api/eventos-atp/{id}` | Editar datos, nivel de alerta, fechas y delegaciones de un Evento ATP ACTIVO, o decretar su cierre oficial con fecha real de término (H64). |
+| `PATCH` | `/api/eventos-atp/{id}` | Editar datos, nivel de alerta, fechas y cuadrantes de un Evento ATP ACTIVO, o decretar su cierre oficial con fecha real de término (H64). |
 | `POST` | `/api/eventos-atp/{id}/vinculos` | Vincular o reasignar entidades a un Evento ATP ACTIVO (H60). |
 | `DELETE` | `/api/eventos-atp/{id}/vinculos` | Desvincular entidades de un Evento ATP sin eliminar sus registros (H60). |
 | `DELETE` | `/api/eventos-atp/{id}` | Dar de baja lógicamente un Evento ATP cuando no mantiene operaciones activas; conserva los vínculos históricos para auditoría y reportería SENAPRED (H63). |
@@ -144,7 +144,7 @@ Lista paginada de Eventos ATP bajo el estándar H34. Incluye `page`, `limit`, `m
 | `tipoAmenaza` | string | No | Enum homologado H61. |
 | `fechaDesde` | string | No | Inicio del rango de vigencia. Acepta `YYYY-MM-DD` o ISO 8601. |
 | `fechaHasta` | string | No | Fin del rango de vigencia. Acepta `YYYY-MM-DD` o ISO 8601. |
-| `delegacionId` | UUID | No | Delegación afectada. |
+| `cuadranteId` | UUID | No | Cuadrante afectada. |
 | `busqueda` | string | No | Código o nombre del evento, insensible a mayúsculas. |
 
 **Semántica del rango de fechas:** se aplica por **superposición de vigencia**. Un evento coincide si `fecha_inicio <= fechaHasta` y `fecha_termino >= fechaDesde`, aunque haya comenzado antes del rango o finalice después.
@@ -165,7 +165,7 @@ Lista paginada de Eventos ATP bajo el estándar H34. Incluye `page`, `limit`, `m
       "fechaInicio": "2026-05-01T10:00:00.000Z",
       "fechaTermino": "2026-05-03T18:00:00.000Z",
       "estado": "ACTIVO",
-      "delegaciones": [],
+      "cuadrantes": [],
       "totalVinculados": 14,
       "creadoPorId": "00000000-0000-4000-8000-000000000001",
       "creadoEn": "2026-05-01T09:55:00.000Z",
@@ -204,7 +204,7 @@ Resumen liviano para el drawer administrativo. No carga las entidades completas;
     "fechaInicio": "2026-05-01T10:00:00.000Z",
     "fechaTermino": "2026-05-03T18:00:00.000Z",
     "estado": "ACTIVO",
-    "delegaciones": [],
+    "cuadrantes": [],
     "creadoPorId": "00000000-0000-4000-8000-000000000001",
     "creadoEn": "2026-05-01T09:55:00.000Z",
     "actualizadoEn": "2026-05-01T09:55:00.000Z",
@@ -235,7 +235,7 @@ Los contadores se calculan con una consulta de agregación fija por tabla, filtr
 
 ## 3. Detalle de Endpoint: `GET /api/puntos-criticos` (HU-57)
 
-Retorna una lista paginada de los puntos críticos registrados, incluyendo sus factores de riesgo, prioridad operativa, coordenadas y la delegación municipal responsable.
+Retorna una lista paginada de los puntos críticos registrados, incluyendo sus factores de riesgo, prioridad operativa, coordenadas y el cuadrante municipal responsable.
 
 ### Cabeceras Requeridas
 
@@ -249,7 +249,7 @@ Retorna una lista paginada de los puntos críticos registrados, incluyendo sus f
 |---|---|---|---|---|
 | `pagina` | `number` | No | `1` | Número de página (inicia en 1). |
 | `limite` | `number` | No | `10` | Cantidad de elementos por página (máximo: 100). |
-| `delegacionId` | `UUID` | No | - | Filtra por identificador de delegación municipal. |
+| `cuadranteId` | `UUID` | No | - | Filtra por identificador de cuadrante municipal. |
 | `activo` | `boolean` | No | - | Filtra por vigencia operativa (`true` o `false`). |
 | `prioridad` | `string` | No | - | Filtra por nivel de riesgo (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). |
 | `busqueda` | `string` | No | - | Búsqueda insensible a mayúsculas por código, nombre, tipo de riesgo o descripción. |
@@ -271,10 +271,10 @@ Retorna una lista paginada de los puntos críticos registrados, incluyendo sus f
       "estadoTexto": "Activo",
       "latitud": -39.8456,
       "longitud": -73.2389,
-      "delegacion": {
+      "cuadrante": {
         "id": "30000000-0000-4000-8000-000000000002",
         "codigo": "DEL_SUR",
-        "nombre": "Delegación Municipal Sur"
+        "nombre": "Cuadrante Municipal Sur"
       },
       "creadoEn": "2026-06-15T12:00:00.000Z"
     }
@@ -302,7 +302,7 @@ Retorna una lista paginada de los puntos críticos registrados, incluyendo sus f
 Crea un nuevo punto crítico o sector vulnerable en la base de datos relacional del SGRAI.
 
 ### Reglas de Negocio del Endpoint
-1. **Generación Automática del Código:** El backend genera atómicamente el código correlativo (`PC-VAL-001`, `PC-NOR-001`, etc.) según la delegación seleccionada.
+1. **Generación Automática del Código:** El backend genera atómicamente el código correlativo (`PC-VAL-001`, `PC-NOR-001`, etc.) según el cuadrante seleccionado.
 2. **Geolocalización Espacial PostGIS:** Almacena latitud y longitud numéricas y genera el punto PostGIS `ubicacion = ST_SetSRID(ST_MakePoint(longitud, latitud), 4326)`.
 3. **Auditoría de Creación:** Registra `creado_por_id` con el identificador del usuario administrador autenticado.
 4. **Notificación en Tiempo Real:** Emite el evento `"punto_critico:creado"` a las salas `"administrador"`, `"encargado"` y `"supervisor"` vía Socket.io.
@@ -322,7 +322,7 @@ Crea un nuevo punto crítico o sector vulnerable en la base de datos relacional 
   "descripcion": "Zona baja propensa a anegamiento por desborde en temporada invernal",
   "tipoRiesgo": "Inundación y anegamiento",
   "prioridad": "ALTA",
-  "delegacionId": "30000000-0000-4000-8000-000000000001",
+  "cuadranteId": "30000000-0000-4000-8000-000000000001",
   "latitud": -39.8456,
   "longitud": -73.2389
 }
@@ -343,17 +343,17 @@ Crea un nuevo punto crítico o sector vulnerable en la base de datos relacional 
   "estadoTexto": "Activo",
   "latitud": -39.8456,
   "longitud": -73.2389,
-  "delegacion": {
+  "cuadrante": {
     "id": "30000000-0000-4000-8000-000000000001",
     "codigo": "DEL-SUR",
-    "nombre": "Delegación Municipal Sur"
+    "nombre": "Cuadrante Municipal Sur"
   },
   "creadoEn": "2026-10-05T00:30:00.000Z",
   "creadoPorId": "00000000-0000-4000-8000-000000000001"
 }
 ```
 
-#### `400 Bad Request` — Datos inválidos o delegación inexistente
+#### `400 Bad Request` — Datos inválidos o cuadrante inexistente
 ```json
 {
   "message": "Parámetros de creación de punto crítico inválidos.",
@@ -384,7 +384,7 @@ Crea un nuevo punto crítico o sector vulnerable en la base de datos relacional 
 
 ## 5. Detalle de Endpoint: `GET /api/puntos-criticos/{id}` (HU-55)
 
-Retorna la información completa de un punto crítico específico con auditoría y delegación territorial.
+Retorna la información completa de un punto crítico específico con auditoría y cuadrante territorial.
 
 ### Cabeceras Requeridas
 
@@ -413,10 +413,10 @@ Retorna la información completa de un punto crítico específico con auditoría
   "estadoTexto": "Activo",
   "latitud": -39.8456,
   "longitud": -73.2389,
-  "delegacion": {
+  "cuadrante": {
     "id": "30000000-0000-4000-8000-000000000001",
     "codigo": "DEL-SUR",
-    "nombre": "Delegación Municipal Sur"
+    "nombre": "Cuadrante Municipal Sur"
   },
   "creadoEn": "2026-06-15T12:00:00.000Z",
   "actualizadoEn": "2026-10-04T19:00:00.000Z",
@@ -458,7 +458,7 @@ Permite actualizar los atributos descriptivos, factores de riesgo y coordenadas 
   "descripcion": "Zona baja con riesgo crítico de anegamiento e ingreso de agua a viviendas",
   "tipoRiesgo": "Inundación fluvial y anegamiento",
   "prioridad": "CRITICA",
-  "delegacionId": "30000000-0000-4000-8000-000000000001",
+  "cuadranteId": "30000000-0000-4000-8000-000000000001",
   "latitud": -39.8465,
   "longitud": -73.2392
 }
@@ -599,7 +599,7 @@ Permite al perfil **Encargado de Operaciones** (o Administrador) crear un evento
 | `contactoTelefono` | `string` | No | Teléfono de contacto en terreno. |
 | `latitud` | `number` | Sí | Latitud geográfica WGS84 (-90 a 90). |
 | `longitud` | `number` | Sí | Longitud geográfica WGS84 (-180 a 180). |
-| `delegacionId` | `UUID` | No | Identificador de la delegación territorial (si se omite, se hereda de la patrulla). |
+| `cuadranteId` | `UUID` | No | Identificador del cuadrante territorial (si se omite, se hereda de la patrulla). |
 | `patrullaId` | `UUID` | Sí | Identificador de la patrulla verificadora asignada (debe estar en estado `'DISPONIBLE'`). |
 | `familiasAfectadas` | `number` | No | Cantidad estimada de familias beneficiarias (default: `0`). |
 | `recursos` | `array` | Sí | Arreglo de insumos solicitados con `{ recursoId: UUID, cantidad: number > 0 }` (mínimo 1 elemento). |
@@ -616,7 +616,7 @@ Permite al perfil **Encargado de Operaciones** (o Administrador) crear un evento
   "contactoTelefono": "+56912345678",
   "latitud": -39.8142,
   "longitud": -73.2459,
-  "delegacionId": "30000000-0000-4000-8000-000000000001",
+  "cuadranteId": "30000000-0000-4000-8000-000000000001",
   "patrullaId": "50000000-0000-4000-8000-000000000001",
   "familiasAfectadas": 4,
   "recursos": [
@@ -648,10 +648,10 @@ Permite al perfil **Encargado de Operaciones** (o Administrador) crear un evento
     "longitud": -73.2459,
     "estado": "PLANIFICADA",
     "familiasAfectadas": 4,
-    "delegacion": {
+    "cuadrante": {
       "id": "30000000-0000-4000-8000-000000000001",
       "codigo": "DEL-SUR",
-      "nombre": "Delegación Municipal Sur"
+      "nombre": "Cuadrante Municipal Sur"
     },
     "mision": {
       "id": "60000000-0000-4000-8000-000000000001",
@@ -745,7 +745,7 @@ Retorna una lista paginada y filtrable de todos los operativos de recuperación 
 |---|---|---|---|---|
 | `page` / `pagina` | `number` | No | `1` | Número de página actual (inicia en 1). |
 | `limit` / `limite` | `number` | No | `20` | Cantidad de elementos por página (máximo: 100). |
-| `delegacionId` | `UUID` | No | - | Filtra por identificador de la delegación territorial correspondiente. |
+| `cuadranteId` | `UUID` | No | - | Filtra por identificador del cuadrante territorial correspondiente. |
 | `estado` | `string` | No | - | Filtra por estado del ciclo de vida (`PLANIFICADA`, `EN_EJECUCION`, `COMPLETADA`, `CANCELADA`). |
 | `prioridad` | `string` | No | - | Filtra por nivel de urgencia (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). |
 | `busqueda` | `string` | No | - | Búsqueda textual insensible a mayúsculas por código (`REC-XXXX`), título descriptivo o sector. |
@@ -771,10 +771,10 @@ Retorna una lista paginada y filtrable de todos los operativos de recuperación 
       "prioridad": "ALTA",
       "estado": "PLANIFICADA",
       "familiasAfectadas": 4,
-      "delegacion": {
+      "cuadrante": {
         "id": "30000000-0000-4000-8000-000000000001",
         "codigo": "DEL-SUR",
-        "nombre": "Delegación Municipal Sur"
+        "nombre": "Cuadrante Municipal Sur"
       },
       "cantidadInsumosAsignados": 15,
       "totalTiposInsumos": 2,
@@ -871,10 +871,10 @@ Consulta la información exhaustiva de un operativo de recuperación específico
     "longitud": -73.2459,
     "estado": "PLANIFICADA",
     "familiasAfectadas": 4,
-    "delegacion": {
+    "cuadrante": {
       "id": "30000000-0000-4000-8000-000000000001",
       "codigo": "DEL-SUR",
-      "nombre": "Delegación Municipal Sur"
+      "nombre": "Cuadrante Municipal Sur"
     },
     "creadoPor": {
       "id": "00000000-0000-4000-8000-000000000003",
@@ -976,7 +976,7 @@ Permite al **Encargado de Operaciones** (o Administrador con permiso `recuperaci
 
 ## 9. Detalle de Endpoint: `POST /api/eventos-atp/prevencion` (HU-30)
 
-Permite al **Encargado de Operaciones** (o Administrador) registrar un nuevo Evento de Prevención georreferenciado sobre un punto crítico o mediante coordenadas libres en una delegación de Valdivia, asignando recursos logísticos opcionales y despachando de manera atómica una misión a una patrulla verificadora disponible.
+Permite al **Encargado de Operaciones** (o Administrador) registrar un nuevo Evento de Prevención georreferenciado sobre un punto crítico o mediante coordenadas libres en un cuadrante de Valdivia, asignando recursos logísticos opcionales y despachando de manera atómica una misión a una patrulla verificadora disponible.
 
 ### Cabeceras Requeridas
 
@@ -993,7 +993,7 @@ Permite al **Encargado de Operaciones** (o Administrador) registrar un nuevo Eve
   "sector": "Humedal Angachilla",
   "direccionTexto": "Pasaje Los Robles s/n con Av. Simpson",
   "prioridad": "ALTA",
-  "delegacionId": "30000000-0000-4000-8000-000000000001",
+  "cuadranteId": "30000000-0000-4000-8000-000000000001",
   "puntoCriticoId": "40000000-0000-4000-8000-000000000001",
   "latitud": -39.8456,
   "longitud": -73.2389,
@@ -1016,7 +1016,7 @@ Permite al **Encargado de Operaciones** (o Administrador) registrar un nuevo Eve
 | `sector` | `string` | No | Nombre del sector, población o villa en Valdivia. |
 | `direccionTexto` | `string` | No | Dirección o punto de referencia en terreno. |
 | `prioridad` | `string` | No | Nivel de urgencia (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). Default: `MEDIA`. |
-| `delegacionId` | `UUID` | Sí | Delegación municipal responsable (`Norte`, `Sur`, `Costa` o `Calle Calle`). |
+| `cuadranteId` | `UUID` | Sí | Cuadrante municipal responsable (`Norte`, `Sur`, `Costa` o `Calle Calle`). |
 | `puntoCriticoId` | `UUID` | No | Identificador opcional si la prevención se realiza sobre un punto crítico preexistente. |
 | `latitud` | `number` | Sí | Coordenada latitud en formato WGS84 (-90 a 90). |
 | `longitud` | `number` | Sí | Coordenada longitud en formato WGS84 (-180 a 180). |
@@ -1047,10 +1047,10 @@ Permite al **Encargado de Operaciones** (o Administrador) registrar un nuevo Eve
       "codigo": "PC-ANG-01",
       "nombre": "Sector Humedal Angachilla"
     },
-    "delegacion": {
+    "cuadrante": {
       "id": "30000000-0000-4000-8000-000000000001",
       "codigo": "DEL-SUR",
-      "nombre": "Delegación Municipal Sur"
+      "nombre": "Cuadrante Municipal Sur"
     },
     "mision": {
       "id": "60000000-0000-4000-8000-000000000001",
@@ -1166,10 +1166,10 @@ Emitido automáticamente tras una actualización exitosa de características o c
   "estadoTexto": "Activo",
   "latitud": -39.8456,
   "longitud": -73.2389,
-  "delegacion": {
+  "cuadrante": {
     "id": "30000000-0000-4000-8000-000000000001",
     "codigo": "DEL-SUR",
-    "nombre": "Delegación Municipal Sur"
+    "nombre": "Cuadrante Municipal Sur"
   },
   "creadoEn": "2026-06-15T12:00:00.000Z",
   "actualizadoEn": "2026-10-04T19:00:00.000Z",
@@ -1298,7 +1298,7 @@ Permite al rol **Encargado** (o Administrador) registrar un caso excepcional que
   "contactoNombre": "María González",
   "contactoTelefono": "+56912345678",
   "contactoRut": "12.345.678-9",
-  "delegacionId": "30000000-0000-4000-8000-000000000001",
+  "cuadranteId": "30000000-0000-4000-8000-000000000001",
   "asistenteSocialId": null,
   "detallesEvaluacion": {
     "nivelCompromisoVivienda": "MODERADO",
@@ -1339,8 +1339,8 @@ Permite al rol **Encargado** (o Administrador) registrar un caso excepcional que
     "contactoNombre": "María González",
     "contactoTelefono": "+56912345678",
     "contactoRut": "12.345.678-9",
-    "delegacionId": "30000000-0000-4000-8000-000000000001",
-    "delegacionNombre": "Delegación Municipal Costa",
+    "cuadranteId": "30000000-0000-4000-8000-000000000001",
+    "cuadranteNombre": "Cuadrante Municipal Costa",
     "incidenteId": null,
     "asistenteSocialId": null,
     "asistenteSocialNombre": null,
@@ -1382,14 +1382,14 @@ Permite al rol **Encargado** (o Administrador) registrar un caso excepcional que
 * **`400 Bad Request`:** Coordenadas fuera de rango, campos obligatorios vacíos (`descripcion`, `direccionTexto`, `latitud`, `longitud`) o inconsistencia en `detallesEvaluacion.familias` (`cantidadNinos + cantidadAdultosMayores > nucleoFamiliarTotal`).
 * **`401 Unauthorized`:** Cabecera de autenticación `Authorization: Bearer <token>` ausente o inválida.
 * **`403 Forbidden`:** Usuario no posee permiso `asistencia_social:crear`.
-* **`404 Not Found`:** El `asistenteSocialId`, `delegacionId`, `incidenteId` o `eventoAtpId` especificado no existe.
+* **`404 Not Found`:** El `asistenteSocialId`, `cuadranteId`, `incidenteId` o `eventoAtpId` especificado no existe.
 * **`409 Conflict`:** El usuario indicado en `asistenteSocialId` no posee rol `ASISTENTE_SOCIAL` activo o no se encuentra en estado `disponible`.
 
 ---
 
 ### 9.2 `GET /api/eventos-atp/asistencia-social`
 
-Consulta los eventos de asistencia social con filtros de estado, delegación, prioridad operativa y paginación. Diseñado específicamente para alimentar el **panel de eventos pendientes** previo a la asignación de Asistentes Sociales.
+Consulta los eventos de asistencia social con filtros de estado, cuadrante, prioridad operativa y paginación. Diseñado específicamente para alimentar el **panel de eventos pendientes** previo a la asignación de Asistentes Sociales.
 
 #### Query Params
 | Parámetro | Tipo | Requerido | Default | Descripción |
@@ -1397,7 +1397,7 @@ Consulta los eventos de asistencia social con filtros de estado, delegación, pr
 | `pagina` | `number` | No | `1` | Número de página (inicia en 1). |
 | `limite` | `number` | No | `10` | Cantidad de elementos por página (máx. 100). |
 | `estado` | `string` | No | - | Filtra por estado (`PENDIENTE`, `ASIGNADO`, `EN_EVALUACION_FIBE`, `FINALIZADO`). |
-| `delegacionId` | `UUID` | No | - | Filtra por identificador de delegación municipal. |
+| `cuadranteId` | `UUID` | No | - | Filtra por identificador de cuadrante municipal. |
 | `prioridad` | `string` | No | - | Filtra por prioridad (`BAJA`, `MEDIA`, `ALTA`, `CRITICA`). |
 | `busqueda` | `string` | No | - | Búsqueda insensible a mayúsculas por código, descripción, dirección o contacto. |
 
@@ -1423,8 +1423,8 @@ Consulta los eventos de asistencia social con filtros de estado, delegación, pr
       "contactoNombre": "María González",
       "contactoTelefono": "+56912345678",
       "contactoRut": "12.345.678-9",
-      "delegacionId": "30000000-0000-4000-8000-000000000001",
-      "delegacionNombre": "Delegación Municipal Costa",
+      "cuadranteId": "30000000-0000-4000-8000-000000000001",
+      "cuadranteNombre": "Cuadrante Municipal Costa",
       "incidenteId": null,
       "asistenteSocialId": null,
       "asistenteSocialNombre": null,
@@ -1513,7 +1513,7 @@ Cierra formalmente un caso de asistencia social que se encuentra en evaluación 
 
 ## Detalle de Endpoint: `GET /api/eventos-atp/prevencion` (H76 — Estándar H34)
 
-Retorna el listado paginado de eventos y misiones preventivas activas (excluyendo registros con borrado lógico `activo = false` o `eliminado_en IS NOT NULL`), incluyendo delegación municipal, estado, unidad a cargo (patrulla verificadora o cuadrilla), fechas operativas, recursos asignados y detalle georreferenciado PostGIS del punto crítico asociado.
+Retorna el listado paginado de eventos y misiones preventivas activas (excluyendo registros con borrado lógico `activo = false` o `eliminado_en IS NOT NULL`), incluyendo cuadrante municipal, estado, unidad a cargo (patrulla verificadora o cuadrilla), fechas operativas, recursos asignados y detalle georreferenciado PostGIS del punto crítico asociado.
 
 ### Reglas de Negocio Aplicadas
 - **Despacho preventivo sin incidente previo** (`GEMINI.md` §6): Los eventos preventivos pueden existir vinculados a un punto crítico (`prevencion`) o mediante coordenadas libres sin incidente formal previo.
@@ -1527,12 +1527,12 @@ Retorna el listado paginado de eventos y misiones preventivas activas (excluyend
 |---|---|---|---|---|
 | `page` | `number` | No | `1` | Número de página (1-indexed). |
 | `limit` | `number` | No | `20` | Cantidad de elementos por página (máximo `100`). |
-| `delegacionId` | `UUID` | No | - | Filtra por UUID de la delegación municipal asignada. |
+| `cuadranteId` | `UUID` | No | - | Filtra por UUID del cuadrante municipal asignada. |
 | `estado` | `string` | No | - | Filtra por estado operativo (`PLANIFICADA`, `EN_CURSO`, `COMPLETADA`, `CANCELADA`). |
 | `busqueda` | `string` | No | - | Búsqueda case-insensitive sobre código, nombre, sector o código/nombre del punto crítico asociado. |
 
 ### Errores Esperables
-- `400 Bad Request`: `delegacionId` no es un UUID válido, `estado` fuera del enum permitido, o parámetros de paginación fuera de rango.
+- `400 Bad Request`: `cuadranteId` no es un UUID válido, `estado` fuera del enum permitido, o parámetros de paginación fuera de rango.
 - `401 Unauthorized`: Cabecera de autenticación ausente o token inválido.
 - `403 Forbidden`: El usuario autenticado no posee el permiso `prevencion:eventos:leer`.
 
@@ -1572,10 +1572,10 @@ Registra el marco oficial de un **Evento de Alerta Temprana Preventiva** y su al
    - Si se envía manualmente, se normaliza a mayúsculas, debe cumplir `^[A-Za-z0-9-]+$` y ser único. Un duplicado retorna `409 Conflict`.
    - La generación automática usa un advisory lock por año y considera **solo** los códigos con sufijo numérico de al menos cuatro dígitos (`^ATP-AAAA-[0-9]{4,}$`), de modo que códigos manuales como `ATP-2026-MAYO` o `ATP-2026-99` no alteran la secuencia.
    - La unicidad se verifica **dentro de la misma transacción** (advisory lock por código) y la violación `SQLSTATE 23505` sobre `evento_atp_codigo_key` se traduce a `409 Conflict` en lugar de `500 Internal Server Error`. Si el código manual usa el formato `ATP-AAAA-####`, se toma primero el lock anual compartido con la generación automática para evitar colisiones en concurrencia.
-4. **Alcance territorial:** `delegacionIds` es opcional. Un arreglo vacío u omitido representa alcance comunal centralizado. Se permiten una, varias o ninguna delegación, sin duplicados.
-5. **Validación de delegaciones:** todos los UUID enviados deben existir **y estar activos** (`delegacion.activo = true`) en la tabla `delegacion`; la comprobación se ejecuta dentro de la misma transacción de inserción. De lo contrario se retorna `400 Bad Request` con el listado de IDs faltantes.
+4. **Alcance territorial:** `cuadranteIds` es opcional. Un arreglo vacío u omitido representa alcance comunal centralizado. Se permiten una, varias o ninguna cuadrante, sin duplicados.
+5. **Validación de cuadrantes:** todos los UUID enviados deben existir **y estar activos** (`cuadrante.activo = true`) en la tabla `cuadrante`; la comprobación se ejecuta dentro de la misma transacción de inserción. De lo contrario se retorna `400 Bad Request` con el listado de IDs faltantes.
 6. **Vigencia:** `fechaTermino` debe ser mayor o igual a `fechaInicio`. Ambas fechas deben cumplir el formato ISO-8601 estricto `YYYY-MM-DDTHH:mm[:ss[.sss]][Z|±HH:mm]` con **fecha calendario real** (se rechazan textos arbitrarios como `"abc 1"`, fechas sin hora como `"2026"` y fechas inexistentes como `"2026-02-30"`). Se normalizan a `Date` en la capa de servicio.
-7. **Transacción:** el evento (`evento_atp`) y sus delegaciones (`evento_atp_delegacion`) se insertan en una única transacción PostgreSQL. Si falla cualquier inserción, se revierte todo el conjunto.
+7. **Transacción:** el evento (`evento_atp`) y sus cuadrantes (`evento_atp_cuadrante`) se insertan en una única transacción PostgreSQL. Si falla cualquier inserción, se revierte todo el conjunto.
 8. **Auditoría:** se registra `creado_por_id` con el UUID del usuario autenticado.
 9. **Tiempo real:** tras el commit se emite `evento_atp:creado` **exclusivamente** a las salas `sala:encargados`, `encargado`, `supervisor`, `mapa`, `admin` y `administrador` (sin broadcast global ni entregas duplicadas).
 
@@ -1596,7 +1596,7 @@ Registra el marco oficial de un **Evento de Alerta Temprana Preventiva** y su al
 | `nivelAlerta` | `string` | Sí | `VERDE`, `AMARILLA` o `ROJA`. |
 | `fechaInicio` | `string` | Sí | ISO-8601 estricto `YYYY-MM-DDTHH:mm[:ss[.sss]][Z|±HH:mm]` con fecha calendario real. |
 | `fechaTermino` | `string` | Sí | Mismo formato ISO-8601 estricto; debe ser `>= fechaInicio`. |
-| `delegacionIds` | `string[]` | No | UUIDs de delegaciones existentes y activas, sin duplicados. Vacío u omitido = alcance comunal. |
+| `cuadranteIds` | `string[]` | No | UUIDs de cuadrantes existentes y activas, sin duplicados. Vacío u omitido = alcance comunal. |
 
 #### Ejemplo de Petición
 
@@ -1614,7 +1614,7 @@ Content-Type: application/json
   "nivelAlerta": "AMARILLA",
   "fechaInicio": "2026-05-01T10:00",
   "fechaTermino": "2026-05-03T18:00",
-  "delegacionIds": [
+  "cuadranteIds": [
     "30000000-0000-4000-8000-000000000001",
     "30000000-0000-4000-8000-000000000003"
   ]
@@ -1651,16 +1651,16 @@ Content-Type: application/json
     "fechaInicio": "2026-05-01T10:00:00.000Z",
     "fechaTermino": "2026-05-03T18:00:00.000Z",
     "estado": "ACTIVO",
-    "delegaciones": [
+    "cuadrantes": [
       {
         "id": "30000000-0000-4000-8000-000000000003",
         "codigo": "DEL_COSTA",
-        "nombre": "Delegación Municipal Costa"
+        "nombre": "Cuadrante Municipal Costa"
       },
       {
         "id": "30000000-0000-4000-8000-000000000001",
         "codigo": "DEL_NORTE",
-        "nombre": "Delegación Municipal Norte"
+        "nombre": "Cuadrante Municipal Norte"
       }
     ],
     "creadoPorId": "00000000-0000-4000-8000-000000000001",
@@ -1692,11 +1692,11 @@ Content-Type: application/json
 }
 ```
 
-#### `400 Bad Request` — Delegaciones inexistentes
+#### `400 Bad Request` — Cuadrantes inexistentes
 
 ```json
 {
-  "message": "Las siguientes delegaciones no existen en el sistema: 30000000-0000-4000-8000-999999999999."
+  "message": "Las siguientes cuadrantes no existen en el sistema: 30000000-0000-4000-8000-999999999999."
 }
 ```
 
@@ -1751,7 +1751,7 @@ socket.on("evento_atp:creado", (eventoAtp) => {
   // 1. Registrar el evento en el estado global de alertas activas
   alertasAtp.agregar(eventoAtp);
   // 2. Refrescar el indicador de nivel de alerta comunal
-  mapa.actualizarNivelAlerta(eventoAtp.nivelAlerta, eventoAtp.delegaciones);
+  mapa.actualizarNivelAlerta(eventoAtp.nivelAlerta, eventoAtp.cuadrantes);
 });
 ```
 
@@ -1768,7 +1768,7 @@ La ruta y sus esquemas quedan publicados en `GET /openapi.json`:
 
 ## 12. Detalle de Endpoint: `GET /api/eventos-atp/recuperacion/{id}` (HU-32)
 
-Permite consultar la ficha completa y consolidada de un evento de recuperación comunal, incluyendo sus coordenadas geográficas, estado operativo, delegación municipal, misiones tácticas desplegadas y el historial de recursos logísticos asignados.
+Permite consultar la ficha completa y consolidada de un evento de recuperación comunal, incluyendo sus coordenadas geográficas, estado operativo, cuadrante municipal, misiones tácticas desplegadas y el historial de recursos logísticos asignados.
 
 ### Cabeceras Requeridas
 
@@ -1797,10 +1797,10 @@ Permite consultar la ficha completa y consolidada de un evento de recuperación 
     "estado": "PLANIFICADA",
     "eventoAtpId": "50000000-0000-4000-8000-000000000001",
     "familiasAfectadas": 4,
-    "delegacion": {
+    "cuadrante": {
       "id": "30000000-0000-4000-8000-000000000001",
       "codigo": "DEL-SUR",
-      "nombre": "Delegación Sur"
+      "nombre": "Cuadrante Sur"
     },
     "misiones": [
       {
@@ -2068,7 +2068,7 @@ Solamente se emite `evento_atp:vinculado` cuando al menos una fila fue modificad
 
 ### `GET /api/eventos-atp` y `GET /api/eventos-atp/{id}`
 
-- El listado admite `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `delegacionId`, `busqueda`, `page` y `limit`. Cada elemento incluye `totalVinculados`, calculado con una consulta agrupada por tabla para evitar N+1.
+- El listado admite `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `cuadranteId`, `busqueda`, `page` y `limit`. Cada elemento incluye `totalVinculados`, calculado con una consulta agrupada por tabla para evitar N+1.
 - El detalle devuelve `vinculos` agrupados en `incidentes`, `eventosPrevencion`, `recuperaciones` y `eventosAsistenciaSocial`, además de `totalVinculados`.
 - El resumen devuelve los contadores agregados por tipo en `contadores`.
 - `GET /api/eventos-atp` y `GET /api/eventos-atp/{id}/resumen` aceptan `eventos_atp:leer` o el rol Administrador. `GET /api/eventos-atp/{id}` también acepta `eventos_atp:vincular` por compatibilidad con H60 y `eventos_atp:editar` para la precarga del formulario de edición (H64). La migración `089` asigna lectura a Administrador, Encargado y Supervisor.
@@ -2079,11 +2079,11 @@ Solamente se emite `evento_atp:vinculado` cuando al menos una fila fue modificad
 
 | Endpoint | Parámetros principales | Respuesta |
 |---|---|---|
-| `GET /api/incidentes` | `eventoAtpId`, `estado`, `prioridad`, `delegacionId`, `page`, `limit` | Listado paginado H34 con `eventoAtpId` por fila. |
-| `GET /api/misiones` | `eventoAtpId`, `estado`, `tipoMision`, `prioridad`, `delegacionId`, `page`, `limit` | Misiones cuya entidad de origen (`incidente`, `evento_prevencion` o `recuperacion`) está vinculada al Evento ATP. |
-| `GET /api/eventos-atp/prevencion` | `eventoAtpId`, `estado`, `delegacionId`, `busqueda`, `page`, `limit` | Listado paginado H34 con `eventoAtpId` por fila. |
-| `GET /api/eventos-atp/recuperacion` | `eventoAtpId`, `estado`, `prioridad`, `delegacionId`, `page`, `limit` (`pagina`/`limite`) | Listado paginado H34 de operativos con insumos, delegación y `eventoAtpId`. |
-| `GET /api/eventos-atp/asistencia-social` | `eventoAtpId`, `estado`, `delegacionId`, `prioridad`, `pagina`, `limite` | Listado paginado de casos vigentes con `eventoAtpId` por fila. |
+| `GET /api/incidentes` | `eventoAtpId`, `estado`, `prioridad`, `cuadranteId`, `page`, `limit` | Listado paginado H34 con `eventoAtpId` por fila. |
+| `GET /api/misiones` | `eventoAtpId`, `estado`, `tipoMision`, `prioridad`, `cuadranteId`, `page`, `limit` | Misiones cuya entidad de origen (`incidente`, `evento_prevencion` o `recuperacion`) está vinculada al Evento ATP. |
+| `GET /api/eventos-atp/prevencion` | `eventoAtpId`, `estado`, `cuadranteId`, `busqueda`, `page`, `limit` | Listado paginado H34 con `eventoAtpId` por fila. |
+| `GET /api/eventos-atp/recuperacion` | `eventoAtpId`, `estado`, `prioridad`, `cuadranteId`, `page`, `limit` (`pagina`/`limite`) | Listado paginado H34 de operativos con insumos, cuadrante y `eventoAtpId`. |
+| `GET /api/eventos-atp/asistencia-social` | `eventoAtpId`, `estado`, `cuadranteId`, `prioridad`, `pagina`, `limite` | Listado paginado de casos vigentes con `eventoAtpId` por fila. |
 
 El filtro `eventoAtpId` se combina con el resto de criterios mediante `AND`. Si no se envía, se retornan todos los registros permitidos por el rol.
 
@@ -2093,7 +2093,7 @@ El filtro `eventoAtpId` se combina con el resto de criterios mediante `AND`. Si 
 
 ## 16. Detalle de Endpoint: `GET /api/eventos-atp/prevencion` (H76 — Estándar H34)
 
-Retorna el listado paginado de eventos y misiones preventivas activas (excluyendo registros con borrado lógico `activo = false` o `eliminado_en IS NOT NULL`), incluyendo delegación municipal, estado, `eventoAtpId` vinculado, unidad a cargo (patrulla verificadora o cuadrilla), fechas operativas, recursos asignados y detalle georreferenciado PostGIS del punto crítico asociado.
+Retorna el listado paginado de eventos y misiones preventivas activas (excluyendo registros con borrado lógico `activo = false` o `eliminado_en IS NOT NULL`), incluyendo cuadrante municipal, estado, `eventoAtpId` vinculado, unidad a cargo (patrulla verificadora o cuadrilla), fechas operativas, recursos asignados y detalle georreferenciado PostGIS del punto crítico asociado.
 
 ### Reglas de Negocio Aplicadas
 - **Despacho preventivo sin incidente previo** (`GEMINI.md` §6): Los eventos preventivos pueden existir vinculados a un punto crítico (`prevencion`) o mediante coordenadas libres sin incidente formal previo.
@@ -2107,13 +2107,13 @@ Retorna el listado paginado de eventos y misiones preventivas activas (excluyend
 |---|---|---|---|---|
 | `page` | `number` | No | `1` | Número de página (1-indexed). |
 | `limit` | `number` | No | `20` | Cantidad de elementos por página (máximo `100`). |
-| `delegacionId` | `UUID` | No | - | Filtra por UUID de la delegación municipal asignada. |
+| `cuadranteId` | `UUID` | No | - | Filtra por UUID del cuadrante municipal asignada. |
 | `estado` | `string` | No | - | Filtra por estado operativo (`PLANIFICADA`, `EN_EJECUCION`, `COMPLETADA`, `CANCELADA`). |
 | `eventoAtpId` | `UUID` | No | - | Filtra eventos de prevención vinculados al Evento ATP especificado (H60). |
 | `busqueda` | `string` | No | - | Búsqueda case-insensitive sobre código, nombre, sector o código/nombre del punto crítico asociado. |
 
 ### Errores Esperables
-- `400 Bad Request`: `delegacionId` o `eventoAtpId` no es un UUID válido, `estado` fuera del enum permitido, o parámetros de paginación fuera de rango.
+- `400 Bad Request`: `cuadranteId` o `eventoAtpId` no es un UUID válido, `estado` fuera del enum permitido, o parámetros de paginación fuera de rango.
 - `401 Unauthorized`: Cabecera de autenticación ausente o token inválido.
 - `403 Forbidden`: El usuario autenticado no posee el permiso `prevencion:eventos:leer` ni `eventos_atp:vincular`.
 
@@ -2261,7 +2261,7 @@ Permite al Encargado modificar las tareas planificadas (`descripcion`), nombre (
 
 ## Detalle de Endpoint: `GET /api/eventos-atp/prevencion/{id}` (HU-33)
 
-Consulta la ficha integral de un evento programado de prevención comunal activo (`activo = true` y `eliminado_en IS NULL`), incluyendo los datos georreferenciados PostGIS del punto crítico asociado, delegación municipal, historial de misiones preventivas (`mision`) y detalle de insumos/activos asignados (`evento_prevencion_recurso`).
+Consulta la ficha integral de un evento programado de prevención comunal activo (`activo = true` y `eliminado_en IS NULL`), incluyendo los datos georreferenciados PostGIS del punto crítico asociado, cuadrante municipal, historial de misiones preventivas (`mision`) y detalle de insumos/activos asignados (`evento_prevencion_recurso`).
 
 ### Reglas de Negocio Aplicadas
 - **Control de Acceso (RBAC):** Requiere alguno de los permisos `prevencion:eventos:leer`, `prevencion:eventos:crear`, `misiones:leer` o `misiones:asignar`.
@@ -2512,7 +2512,7 @@ Edita un Evento ATP activo y permite decretar su cierre oficial. El contrato es 
 | `nivelAlerta` | enum | `VERDE`, `AMARILLA` o `ROJA`. |
 | `fechaInicio` | ISO-8601 | Fecha y hora válida. |
 | `fechaTermino` | ISO-8601 | Estimada mientras `ACTIVO`; real y obligatoria al finalizar. |
-| `delegacionIds` | UUID[] | Reemplaza el alcance territorial. Arreglo vacío = comunal centralizado. |
+| `cuadranteIds` | UUID[] | Reemplaza el alcance territorial. Arreglo vacío = comunal centralizado. |
 | `estado` | enum | Solo `ACTIVO` o `FINALIZADO`. |
 
 El campo `codigo` es inmutable y cualquier intento de enviarlo responde `400`.
@@ -2538,7 +2538,7 @@ CANCELADO ───────────────────────�
 3. Se fusionan los campos enviados con el registro actual.
 4. Se valida `fechaTermino >= fechaInicio` sobre los valores resultantes.
 5. Si `estado = FINALIZADO`, se exige que `fechaTermino` venga explícitamente en el payload.
-6. Si se envían delegaciones, se validan activas y se sincroniza `evento_atp_delegacion` por diferencia.
+6. Si se envían cuadrantes, se validan activas y se sincroniza `evento_atp_cuadrante` por diferencia.
 7. Se actualiza `actualizado_en = CURRENT_TIMESTAMP` y `actualizado_por_id = usuario.id`.
 
 ### Respuesta `200 OK`
@@ -2556,7 +2556,7 @@ CANCELADO ───────────────────────�
     "fechaInicio": "2026-05-01T10:00:00.000Z",
     "fechaTermino": "2026-05-05T18:00:00.000Z",
     "estado": "FINALIZADO",
-    "delegaciones": [],
+    "cuadrantes": [],
     "creadoPorId": "00000000-0000-4000-8000-000000000001",
     "creadoEn": "2026-05-01T09:55:00.000Z",
     "actualizadoEn": "2026-05-05T19:00:00.000Z"
@@ -2568,7 +2568,7 @@ CANCELADO ───────────────────────�
 
 | Código | Causa |
 |---|---|
-| `400` | UUID inválido, JSON inválido, payload vacío, fechas inconsistentes, cierre sin fecha real, delegaciones inexistentes o duplicadas, `codigo` en el payload. |
+| `400` | UUID inválido, JSON inválido, payload vacío, fechas inconsistentes, cierre sin fecha real, cuadrantes inexistentes o duplicadas, `codigo` en el payload. |
 | `401` | Sin autenticación. |
 | `403` | Sin permiso `eventos_atp:editar` ni rol Administrador. |
 | `404` | Evento inexistente. |
@@ -2577,7 +2577,7 @@ CANCELADO ───────────────────────�
 
 ### Evento WebSocket: `evento_atp:actualizado`
 
-Tras el commit exitoso se emite en una sola llamada multi-sala a `admin`, `encargado`, `supervisor` y `mapa`, sin broadcast global. El payload es el objeto completo del Evento ATP actualizado, incluyendo `estado`, `fechaTermino`, `delegaciones` y `actualizadoEn`.
+Tras el commit exitoso se emite en una sola llamada multi-sala a `admin`, `encargado`, `supervisor` y `mapa`, sin broadcast global. El payload es el objeto completo del Evento ATP actualizado, incluyendo `estado`, `fechaTermino`, `cuadrantes` y `actualizadoEn`.
 
 ### Contrato OpenAPI
 

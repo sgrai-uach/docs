@@ -7,7 +7,7 @@ Este manual documenta el uso y operación de la funcionalidad de **Alta y Gesti�
 ## 1. Información General
 
 - **Rol al que está dirigido:** Administrador General y Encargado de Recursos/Logística DGRD.
-- **Objetivo de la funcionalidad:** Permitir al Administrador registrar formalmente nuevas unidades de respuesta rápida y evaluación primaria (triage) en terreno bajo el Sistema de Comando de Incidentes (ICS), asignando su código identificador único, delegación territorial base, vehículo institucional individualizado y dotación de funcionarios especializados mediante una interfaz modal intuitiva.
+- **Objetivo de la funcionalidad:** Permitir al Administrador registrar formalmente nuevas unidades de respuesta rápida y evaluación primaria (triage) en terreno bajo el Sistema de Comando de Incidentes (ICS), asignando su código identificador único, cuadrante territorial base, vehículo institucional individualizado y dotación de funcionarios especializados mediante una interfaz modal intuitiva.
 - **Vista de acceso principal:** `/gestion/admin/patrullas` (pestaña dedicada **"Patrullas Verificadoras"**).
 - **Ruta de invocación:**
   1. Menú lateral de navegación **Administración** &rarr; **Patrullas Verificadoras** (`/gestion/admin/patrullas`).
@@ -53,9 +53,9 @@ El acceso a la vista y al modal de alta está protegido por la política de segu
    - Longitud requerida: entre 3 y 50 caracteres alfanuméricos (incluye guiones y guiones bajos).
 2. **Nombre Descriptivo (Opcional):** Ingrese un nombre legible para la unidad (ej. *Patrulla Rápida Norte 1*). Si se omite, el sistema utilizará automáticamente el código identificador como nombre.
 
-### Paso 4: Asignación de Delegación Municipal Base
-1. En el selector **Delegación Base**, elija la jurisdicción territorial comunal correspondiente (*Norte*, *Sur*, *Costa* o *Calle Calle*).
-2. La delegación establece la base de operaciones y el sector prioritario de despacho para la atención de incidentes reportados en dicha zona.
+### Paso 4: Asignación de Cuadrante Municipal Base
+1. En el selector **Cuadrante Base**, elija la jurisdicción territorial comunal correspondiente (*Norte*, *Sur*, *Costa* o *Calle Calle*).
+2. El cuadrante establece la base de operaciones y el sector prioritario de despacho para la atención de incidentes reportados en dicha zona.
 
 ### Paso 5: Asignación de Vehículo Institucional
 1. En el selector **Vehículo de Evaluación**, seleccione un vehículo disponible del inventario municipal (ej. *Camioneta 4x4 Navara [Patente: CD-FG-23]*).
@@ -74,7 +74,7 @@ El acceso a la vista y al modal de alta está protegido por la política de segu
 1. Haga clic en el botón **Guardar Patrulla** en el pie del modal.
 2. El sistema abrirá el modal de confirmación plana (`PatrullaConfirmModal`) con el resumen de la unidad:
    - Código identificador y nombre.
-   - Delegación territorial adscrita.
+   - Cuadrante territorial adscrita.
    - Vehículo institucional asignado.
    - Dotación total y nombre del funcionario líder.
    - Estado inicial canónico: **DISPONIBLE**.

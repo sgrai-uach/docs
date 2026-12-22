@@ -30,7 +30,7 @@ El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` 
 
 ### Bloque 1: Contexto Preventivo, Punto Crítico y Visor PostGIS (Panel Izquierdo)
 - **Punto Crítico Territorial:** Muestra el código (`PC-...`), nombre oficial, tipo de riesgo, prioridad y descripción de vulnerabilidad del punto crítico asociado. Si el evento fue creado con coordenadas libres, muestra un aviso informativo indicando que no posee punto crítico formal asociado (Regla §3.4).
-- **Metadatos Operativos:** Sector/Localidad, Delegación Municipal, dirección de referencia, fecha estimada de finalización, coordenadas WGS84 (`EPSG:4326`) y geometría PostGIS.
+- **Metadatos Operativos:** Sector/Localidad, Cuadrante Municipal, dirección de referencia, fecha estimada de finalización, coordenadas WGS84 (`EPSG:4326`) y geometría PostGIS.
 - **Instrucciones de Mitigación:** Detalle técnico de las obras preventivas a ejecutar en terreno.
 - **Visor Cartográfico (`readOnly`):** Mapa Leaflet centrado en la ubicación exacta de la intervención preventiva.
 
@@ -85,7 +85,7 @@ El Encargado puede ingresar a la ficha operativa `/eventos-atp/prevencion/[id]` 
 ## 6. Relación con `sgrai-api` y `sgrai-pwa`
 
 - **`sgrai-api` (Backend):**
-  - `GET /api/eventos-atp/prevencion/{id}` entrega el detalle completo con `puntoCritico`, `delegacion`, `misiones[]` y `recursosAsignados[]`.
+  - `GET /api/eventos-atp/prevencion/{id}` entrega el detalle completo con `puntoCritico`, `cuadrante`, `misiones[]` y `recursosAsignados[]`.
   - `POST /api/eventos-atp/prevencion/{id}/recursos` aplica bloqueo `SELECT FOR UPDATE` sobre `recurso`, valida disponibilidad §3.6 (`cantidad_inventario - cantidad_en_uso >= cantidad`, bloqueando estados `EN_MANTENCION`, `NO_DISPONIBLE` y `ASIGNADO`), persiste en `evento_prevencion_recurso` con `mision_id`, crea la misión `PREVENCION` en estado `DESPACHADA`, cambia `patrulla_verificadora.estado` a `EN_PREVENCION`, cambia al líder e integrantes (`patrulla_personal`) a `usuario.estado_operativo = 'en_mision'` / `personal.disponible_terreno = false`, crea la notificación móvil y emite **`mision:asignada`**, **`prevencion:actualizada`**, **`recurso:actualizado`** (camelCase) y **`patrulla:actualizada`**.
 - **`sgrai-pwa` (Terreno):**
   - La patrulla verificadora asignada recibe en tiempo real la notificación de la nueva misión `PREVENCION` y su lista de materiales cargados (`evento_prevencion_recurso.mision_id`) a través de la sala `patrulla:<patrullaId>`.

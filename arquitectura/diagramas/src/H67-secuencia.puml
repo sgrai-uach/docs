@@ -34,11 +34,11 @@ alt Sesión inválida o ausente
 else Sesión válida
   guard --> routeCat: usuarioId
   routeCat -> db: SELECT id, codigo, nombre FROM roles\nWHERE activo = true ORDER BY nombre ASC
-  routeCat -> db: SELECT id, codigo, nombre FROM delegaciones\nWHERE activo = true ORDER BY nombre ASC
+  routeCat -> db: SELECT id, codigo, nombre FROM cuadrantes\nWHERE activo = true ORDER BY nombre ASC
   routeCat -> db: SELECT DISTINCT especialidad FROM personal\nWHERE especialidad IS NOT NULL
   routeCat -> db: SELECT DISTINCT cargo FROM personal\nWHERE cargo IS NOT NULL
-  db --> routeCat: roles, delegaciones, especialidades, cargos
-  routeCat --> service: 200 OK { data: { roles, delegaciones,\nespecialidades, cargos } }
+  db --> routeCat: roles, cuadrantes, especialidades, cargos
+  routeCat --> service: 200 OK { data: { roles, cuadrantes,\nespecialidades, cargos } }
   service --> ui: Catálogos maestros
   ui --> user: Puebla selectores del formulario
 end

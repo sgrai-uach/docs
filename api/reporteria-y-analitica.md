@@ -8,12 +8,12 @@ Este documento describe el módulo de **Reportería y Analítica** de `sgrai-api
 
 | Método | Ruta | Propósito | Permiso RBAC Requerido |
 |---|---|---|---|
-| `GET` | `/api/dashboard/estadisticas` | Retorna KPIs consolidados, nivel de consumo de inventario y alertas `BAJO_STOCK`, incidentes mensuales por estado y tipología, y tiempos promedio de respuesta/resolución por delegación municipal. | `dashboard:estadisticas:leer` |
+| `GET` | `/api/dashboard/estadisticas` | Retorna KPIs consolidados, nivel de consumo de inventario y alertas `BAJO_STOCK`, incidentes mensuales por estado y tipología, y tiempos promedio de respuesta/resolución por cuadrante municipal. | `dashboard:estadisticas:leer` |
 | `GET` | `/api/reportes/senapred/alfa37g/borrador` | Consolida un Evento ATP y retorna el borrador prellenado de las 10 secciones del Informe ALFA oficial SENAPRED. | `reportes:senapred:exportar` |
 | `POST` | `/api/reportes/senapred/alfa37g` | Emite y descarga el Informe ALFA oficial (PDF 1 página horizontal con logo SENAPRED o CSV UTF-8) con datos revisados y auditoría persistente. | `reportes:senapred:exportar` |
 | `GET` | `/api/reportes/senapred/alfa37g` | Emite directamente el Informe ALFA oficial consolidando automáticamente el Evento ATP especificado. | `reportes:senapred:exportar` |
 
-El detalle completo de parámetros de consulta (`periodo`, `delegacionId`, `estado`, `fechaDesde`, `fechaHasta`, `eventoAtpId`, `busqueda`) y estructura de respuesta vive en la especificación OpenAPI generada (`GET /openapi.json`).
+El detalle completo de parámetros de consulta (`periodo`, `cuadranteId`, `estado`, `fechaDesde`, `fechaHasta`, `eventoAtpId`, `busqueda`) y estructura de respuesta vive en la especificación OpenAPI generada (`GET /openapi.json`).
 
 ---
 
@@ -32,13 +32,13 @@ El detalle completo de parámetros de consulta (`periodo`, `delegacionId`, `esta
 4. **Tiempos promedio de respuesta y resolución:**
    - **Respuesta:** diferencia en minutos entre `incidente.creado_en` y la primera misión asociada no cancelada ni rechazada (`mision.estado NOT IN ('CANCELADA', 'RECHAZADA')`, usando `COALESCE(mision.fecha_inicio, mision.creado_en)`).
    - **Resolución:** para incidentes en estado `RESUELTO`, diferencia en minutos entre `incidente.creado_en` y `COALESCE(incidente.fecha_cierre, MAX(mision.fecha_cierre), incidente.actualizado_en)`.
-   - Los KPIs globales de tiempo se calculan como promedios ponderados por el número de incidentes medidos en cada delegación.
+   - Los KPIs globales de tiempo se calculan como promedios ponderados por el número de incidentes medidos en cada cuadrante.
 
 ---
 
 ## 3. Errores Esperables
 
-- **`400 Bad Request`**: `delegacionId` o `eventoAtpId` con formato UUID inválido, fecha inexistente (ej. `2026-02-30`), `fechaDesde > fechaHasta` o rango mayor a 366 días.
+- **`400 Bad Request`**: `cuadranteId` o `eventoAtpId` con formato UUID inválido, fecha inexistente (ej. `2026-02-30`), `fechaDesde > fechaHasta` o rango mayor a 366 días.
 - **`401 Unauthorized`**: Token JWT ausente, inválido o expirado.
 - **`403 Forbidden`**: El usuario autenticado no posee el permiso requerido para el endpoint (`dashboard:estadisticas:leer` para `/api/dashboard/estadisticas` o `reportes:senapred:exportar` para `/api/reportes/senapred/alfa37g`).
 
@@ -58,7 +58,7 @@ El detalle completo de parámetros de consulta (`periodo`, `delegacionId`, `esta
 - **`GET /api/reportes/senapred/alfa37g/borrador`:**
   - `eventoAtpId` (**obligatorio**, UUID v4).
   - `fechaDesde` / `fechaHasta` (opcionales, `YYYY-MM-DD`, corte parcial en zona `America/Santiago`, máximo **366 días** si se envían ambos).
-  - `delegacionId` (opcional, UUID v4).
+  - `cuadranteId` (opcional, UUID v4).
 - **`POST /api/reportes/senapred/alfa37g`:**
   - Recibe las 10 secciones del Informe ALFA oficial revisadas por el Supervisor (`numeroInforme`, `contacto`, `fechaOcurrencia`, `horaOcurrencia`, `tipoEvento`, `afectacionPersonas`, `danoViviendas`, `decisiones`, `recursosInvolucrados`, `evaluacionNecesidades`, `observaciones`, `responsableNombre`, `formato`).
 - **Cabeceras de descarga (`200 OK`):**
@@ -68,7 +68,7 @@ El detalle completo de parámetros de consulta (`periodo`, `delegacionId`, `esta
   - `X-Reporte-Numero-Informe`: Correlativo anual emitido (ej. `36 A/2026`).
   - `Cache-Control: no-store, max-age=0` y `X-Content-Type-Options: nosniff`.
 - **Errores esperables adicionales:**
-  - `404 Not Found`: `eventoAtpId` o `delegacionId` indicado no existe en base de datos.
+  - `404 Not Found`: `eventoAtpId` o `cuadranteId` indicado no existe en base de datos.
 
 ### 5.2 Mapeo Oficial SGRAI → Formato Informe ALFA SENAPRED
 

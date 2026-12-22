@@ -10,7 +10,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al usuario con rol de **Administrador** modificar y actualizar las características descriptivas, nivel de prioridad operativa, delegación territorial asociada y coordenadas geográficas exactas de un punto crítico ya registrado en el catastro comunal, garantizando que el mapa de riesgos y los tableros de mando reflejen en todo momento la situación real de los sectores vulnerables de Valdivia.
+Permitir al usuario con rol de **Administrador** modificar y actualizar las características descriptivas, nivel de prioridad operativa, cuadrante territorial asociada y coordenadas geográficas exactas de un punto crítico ya registrado en el catastro comunal, garantizando que el mapa de riesgos y los tableros de mando reflejen en todo momento la situación real de los sectores vulnerables de Valdivia.
 
 ---
 
@@ -27,7 +27,7 @@ El Administrador puede acceder a la ventana modal de edición a través de dos p
 
 ### 3.1. Desde la Tabla del Listado de Puntos Críticos
 1. Ingrese a la ruta canónica `/gestion/admin/puntos-criticos` desde el menú lateral de navegación (*Administración › Puntos Críticos*).
-2. Ubique el punto crítico que desea editar (puede utilizar el buscador de texto o los filtros por delegación y prioridad).
+2. Ubique el punto crítico que desea editar (puede utilizar el buscador de texto o los filtros por cuadrante y prioridad).
 3. En la columna **Acción** (extremo derecho de la tabla), haga clic en el botón plano **"Editar"** (acompañado del ícono de lápiz).
 
 ### 3.2. Desde la Ficha Detallada (Modal de Consulta)
@@ -56,8 +56,8 @@ El formulario se organiza en dos secciones principales respetando la identidad v
   * `Media` (ámbar)
   * `Alta` (naranja)
   * `Crítica` (rojo)
-* **Delegación Municipal Territorial (*Opcional*):**  
-  Permite asociar el punto a una delegación municipal operativa (*Norte*, *Sur*, *Costa*, *Calle Calle*) o dejarlo como *Central Comunal*.
+* **Cuadrante Municipal Territorial (*Opcional*):**  
+  Permite asociar el punto a un cuadrante municipal operativa (*Norte*, *Sur*, *Costa*, *Calle Calle*) o dejarlo como *Central Comunal*.
 * **Descripción y Factores de Vulnerabilidad (*Opcional*):**  
   Área de texto de hasta 1000 caracteres con contador en tiempo real para consignar antecedentes históricos, condiciones de saturación de suelo o recomendaciones técnicas.
 

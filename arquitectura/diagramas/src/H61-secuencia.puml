@@ -21,7 +21,7 @@ end box
 
 == 1. Formulario de creación ==
 
-user -> modal: Completa nombre, tipo amenaza, grado alerta,\nfecha inicio, descripción y delegaciones afectadas
+user -> modal: Completa nombre, tipo amenaza, grado alerta,\nfecha inicio, descripción y cuadrantes afectadas
 user -> modal: Presiona "Crear Evento ATP"
 modal -> modal: Validación local con Zod
 modal -> service: crearEventoAtp(payload)
@@ -38,9 +38,9 @@ alt Sin sesión, sin permiso, CSRF inválido o payload inválido
   modal --> user: Muestra errores en formulario
 else Autorizado y datos válidos
   route -> svc: crearEventoAtpService(data, usuarioId)
-  svc -> db: BEGIN\nINSERT INTO evento_atp (codigo, nombre, estado='ACTIVO', ...)\nINSERT INTO evento_atp_delegacion (evento_atp_id, delegacion_id)\nCOMMIT
+  svc -> db: BEGIN\nINSERT INTO evento_atp (codigo, nombre, estado='ACTIVO', ...)\nINSERT INTO evento_atp_cuadrante (evento_atp_id, cuadrante_id)\nCOMMIT
 
-  alt Código duplicado o delegación inexistente
+  alt Código duplicado o cuadrante inexistente
     db --> svc: Error de integridad
     svc -> db: ROLLBACK
     svc --> route: ConflictError / BadRequestError

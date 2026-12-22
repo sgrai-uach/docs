@@ -31,7 +31,7 @@
 | 22 | `/api/recursos/[id]` | `GET, PUT, DELETE` | Detalle, edición y baja lógica de recurso (H16, H17) |
 | 23 | `/api/recursos/mapa` | `GET` | Recursos georreferenciados en mapa de mando |
 | 24 | `/api/recursos/terreno/mapa` | `GET` | Recursos asignados visibles en terreno |
-| 25 | `/api/delegaciones/limites` | `GET` | Polígonos GeoJSON de delegaciones territoriales de Valdivia |
+| 25 | `/api/cuadrantes/limites` | `GET` | Límites GeoJSON, color, textura y conteo operativo opcional de cuadrantes territoriales |
 | 26 | `/api/geolocalizacion/posiciones` | `GET` | Posiciones GPS en vivo de patrullas y cuadrillas (H19, H70) |
 | 27 | `/api/incidentes` | `GET` | Tablero Kanban y listado de supervisión (enmascara PII a solo lectura) (H18, H47) |
 | 28 | `/api/incidentes/mapa` | `GET` | Incidentes georreferenciados para visor GIS (H19) |
@@ -84,3 +84,9 @@
 | 75 | `/api/dashboard/estadisticas` | `GET` | Estadísticas y métricas estratégicas de supervisión (H45, H46) |
 | 76 | `/api/reportes/senapred/alfa37g` | `GET, POST` | Historial y emisión oficial de Informe Alfa 37-G SENAPRED (H48, H50, H51) |
 | 77 | `/api/reportes/senapred/alfa37g/borrador` | `GET` | Generación de borrador previo Alfa 37-G (H49) |
+| 78 | `/api/sistema/info` | `GET` | Estado de servicios y métricas resumen del sistema |
+| 79 | `/api/sistema/tipos-afectacion` | `GET, POST` | Listado y creación de tipos de afectación |
+| 80 | `/api/sistema/tipos-afectacion/[id]` | `PATCH, DELETE` | Edición y eliminación de tipo de afectación |
+| 81 | `/api/sistema/cuadrantes` | `GET, POST` | Listado y creación de cuadrantes territoriales con polígono, color y textura |
+| 82 | `/api/sistema/cuadrantes/[id]` | `PATCH, DELETE` | Edición y eliminación de cuadrante territorial |
+| 83 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial |

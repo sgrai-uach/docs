@@ -24,7 +24,7 @@ Permitir al **Asistente Social** de la Dirección de Gestión de Riesgos de Desa
 
 ### Paso 1: Ingresar a la Consola de Asistencia Social
 1. En la barra de navegación lateral, ingresar a **Asistencia Social** (`/gestion/asistente-social`).
-2. La bandeja muestra por defecto **Todos** los estados. Puede filtrar por estado **`ASIGNADO`** o **`EN_EVALUACION_FIBE`**, por delegación territorial, prioridad o búsqueda de texto.
+2. La bandeja muestra por defecto **Todos** los estados. Puede filtrar por estado **`ASIGNADO`** o **`EN_EVALUACION_FIBE`**, por cuadrante territorial, prioridad o búsqueda de texto.
 
 ### Paso 2: Abrir el Formulario de Ficha FIBE
 1. Ubicar el caso social correspondiente en la tabla.

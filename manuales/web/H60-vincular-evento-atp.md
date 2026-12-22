@@ -128,8 +128,8 @@ El filtro se envía como `eventoAtpId` a la API y se combina con el resto de cri
 | **Kanban de incidentes** | Centro de Incidentes | Restringe las columnas a los incidentes vinculados al evento seleccionado. |
 | **Asistencia social** | Bandeja social | Filtro con chip removible; recarga la bandeja al cambiar y en tiempo real. |
 | **Misiones** | Modal/listado de misiones del Centro de Mando | Filtra misiones cuyo incidente, prevención o recuperación de origen pertenece al ATP; se actualiza al recibir `evento_atp:vinculado`. |
-| **Eventos de prevención** | Pestaña de prevención | Filtra por Evento ATP además de delegación y estado; el chip muestra `ATP-AAAA-#### · Nombre` y sincroniza `eventoAtpId` en la URL. |
-| **Operativos de recuperación** | Pestaña de recuperación | Filtra por Evento ATP además de delegación, estado y fechas; incluye chip removible y **Limpiar filtros**. |
+| **Eventos de prevención** | Pestaña de prevención | Filtra por Evento ATP además de cuadrante y estado; el chip muestra `ATP-AAAA-#### · Nombre` y sincroniza `eventoAtpId` en la URL. |
+| **Operativos de recuperación** | Pestaña de recuperación | Filtra por Evento ATP además de cuadrante, estado y fechas; incluye chip removible y **Limpiar filtros**. |
 
 Los filtros activos se muestran como chips removibles, permiten limpiar cada criterio o restablecer todos, y las vistas se refrescan cuando el backend emite `evento_atp:vinculado`.
 

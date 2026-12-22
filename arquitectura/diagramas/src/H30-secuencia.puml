@@ -25,7 +25,7 @@ end box
 user -> view: Abre modal "Nuevo Evento de Prevención"
 user -> view: Selecciona Punto Crítico (opcional)
 view -> hook: seleccionarPuntoCritico(puntoId)
-hook --> view: Autocompleta GPS, sector y delegación
+hook --> view: Autocompleta GPS, sector y cuadrante
 user -> view: Ingresa instrucciones tácticas (>= 5 chars),\npatrulla disponible e insumos
 view -> hook: submitForm(prevencionData)
 hook -> hook: Validar esquema Zod y stock en cliente

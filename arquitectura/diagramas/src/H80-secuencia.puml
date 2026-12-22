@@ -21,9 +21,9 @@ end box
 
 == 1. Listado paginado con filtros ==
 
-user -> ui: Abre directorio de cuadrillas (filtros delegación, estado, búsqueda)
+user -> ui: Abre directorio de cuadrillas (filtros cuadrante, estado, búsqueda)
 ui -> service: listarCuadrillas(query)
-service -> routeList: GET /api/cuadrillas?delegacionId=...&estado=...
+service -> routeList: GET /api/cuadrillas?cuadranteId=...&estado=...
 routeList -> routeList: extraerUsuarioId(req)\n+ ListarCuadrillasQuerySchema.safeParse
 
 alt Sin sesión o query inválida
@@ -35,7 +35,7 @@ else Válido
     svc --> routeList: ForbiddenError
     routeList --> service: 403 Forbidden
   else Autorizado
-    svc -> db: SELECT cuadrilla JOIN delegaciones, personal (delegado),\nconteos de dotación y recursos (paginado)
+    svc -> db: SELECT cuadrilla JOIN cuadrantes, personal (delegado),\nconteos de dotación y recursos (paginado)
     db --> svc: registros + meta paginación
     svc --> routeList: resultado
     routeList --> service: 200 OK
@@ -56,7 +56,7 @@ alt UUID inválido, sin sesión o sin permiso
   routeDet --> service: 400 / 401 / 403
 else Autorizado
   routeDet -> svc: obtenerCuadrillaPorId(id, usuarioId)
-  svc -> db: SELECT cuadrilla, delegaciones, delegado,\ntrabajadores (personal), recursos (cuadrilla_recurso JOIN recurso)
+  svc -> db: SELECT cuadrilla, cuadrantes, delegado,\ntrabajadores (personal), recursos (cuadrilla_recurso JOIN recurso)
   alt Cuadrilla no existe
     db --> svc: sin filas
     svc --> routeDet: NotFoundError

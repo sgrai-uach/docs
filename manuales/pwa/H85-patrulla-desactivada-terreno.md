@@ -49,7 +49,7 @@ En la sección de perfil del operador de terreno se dispone de dos áreas dedica
    - Tarjetas individuales de cada patrulla o cuadrilla a la que el operador ha estado vinculado.
    - Cada tarjeta indica:
      - Nombre de la unidad (ej. *"Patrulla Móvil Alfa 01"*).
-     - Delegación asociada (ej. *"Delegación Costera"*).
+     - Cuadrante asociada (ej. *"Cuadrante Costera"*).
      - Estado de asignación:
        - **Activa:** Insignia verde destacando la unidad en turno vigente.
        - **Desactivada:** Insignia gris con aviso de baja lógica.

@@ -20,7 +20,7 @@ end box
 
 == 1. Registro de nueva cuadrilla ==
 
-user -> ui: Ingresa nombre, delegación base, delegado,\ntrabajadores y recursos iniciales
+user -> ui: Ingresa nombre, cuadrante base, delegado,\ntrabajadores y recursos iniciales
 ui -> service: crearCuadrilla(payload)
 service -> route: POST /api/cuadrillas\n(Cookie sgrai_auth_token o Bearer)
 route -> route: extraerUsuarioId(req)\n+ CrearCuadrillaInputSchema.safeParse
@@ -38,9 +38,9 @@ else Payload válido
     route --> service: 403 Forbidden
   else Autorizado
     svc -> db: BEGIN
-    svc -> db: Verifica delegación, delegado, dotación y stock de recursos
+    svc -> db: Verifica cuadrante, delegado, dotación y stock de recursos
 
-    alt Delegación/personal/recurso no existe
+    alt Cuadrante/personal/recurso no existe
       svc --> route: NotFoundError
       route --> service: 404 Not Found
     else Nombre duplicado, personal ocupado o stock insuficiente

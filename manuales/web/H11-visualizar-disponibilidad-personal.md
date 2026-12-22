@@ -56,7 +56,7 @@ La tabla institucional presenta las siguientes columnas:
 3. **Correo** — dirección institucional de contacto.
 4. **Teléfono** — número de contacto municipal.
 5. **Rol / Cargo** — perfil institucional y, cuando existe, el cargo operativo en terreno.
-6. **Delegación** — dependencia territorial asignada.
+6. **Cuadrante** — dependencia territorial asignada.
 7. **Estado Operativo** — badge institucional con la disponibilidad actual.
 8. **Acciones** — botones **Editar** (lápiz) y **Dar de baja** (papelera, sólo para cuentas activas).
 
@@ -76,7 +76,7 @@ La barra de filtros permite acotar el directorio:
 | **Búsqueda** | Coincidencia por RUT, nombres, apellidos o correo. |
 | **Perfiles operativos prioritarios** | Atajos a *Patrullas Verificadoras*, *Asistentes Sociales* y *Cuadrillas Operativas*. |
 | **Estado** | *Todos*, *Solo Activos* o *Inactivos (Baja)*. |
-| **Filtrar por Delegación** | Delegación municipal (se envía el UUID de la delegación). |
+| **Filtrar por Cuadrante** | Cuadrante municipal (se envía el UUID del cuadrante). |
 | **Filtrar por Rol** | Perfil institucional. |
 | **Estado Operativo** | Filtra por la disponibilidad actual (`disponible`, `en_mision`, `en_patrulla`, `descanso`, `licencia`, `inactivo`). |
 | **Especialidad** | Especialidad técnica del personal de terreno. |
@@ -110,7 +110,7 @@ Desde el botón **Editar** de cualquier fila se abre la ficha del funcionario:
 
 1. Inicie sesión con un perfil **Encargado** (posee `personal:leer`).
 2. Ingrese a **Administración › Gestión de Personal**.
-3. Seleccione el filtro **Estado Operativo = Disponible** y la **Delegación Norte**.
+3. Seleccione el filtro **Estado Operativo = Disponible** y la **Cuadrante Norte**.
 4. Active la casilla **"Incluir funcionarios inactivos"** para auditar la dotación total.
 5. Verifique que cada fila muestra un badge de disponibilidad y que los funcionarios dados de baja
    están identificados con la marca roja institucional.

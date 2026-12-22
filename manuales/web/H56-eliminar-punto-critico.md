@@ -50,7 +50,7 @@ El sistema permite iniciar la eliminación a través de tres vías complementari
 1. **Despliegue del Modal de Confirmación:**
    * Al pulsar *"Eliminar"*, el sistema abre un modal de seguridad con cabecera teal y título **"Eliminar Punto Crítico"**:
      > *"¿Está seguro de eliminar este punto crítico? El punto dejará de estar visible en el mapa operativo y en el catálogo activo, pero se conservará su historial de intervenciones preventivas para auditoría institucional (SENAPRED)."*
-   * Se presenta un resumen con el código, nombre, tipo de riesgo, delegación y coordenadas geográficas para verificar que corresponda al sector deseado.
+   * Se presenta un resumen con el código, nombre, tipo de riesgo, cuadrante y coordenadas geográficas para verificar que corresponda al sector deseado.
 2. **Acciones Disponibles:**
    * **Cancelar:** Cierra la ventana modal sin aplicar ninguna modificación en el sistema.
    * **Eliminar Punto Crítico:** Ejecuta la petición formal de borrado lógico a la API (`DELETE /api/puntos-criticos/{id}`). Durante la operación, el botón muestra el estado de carga *"Eliminando..."* y bloquea clics repetidos.

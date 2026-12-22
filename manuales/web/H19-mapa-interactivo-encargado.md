@@ -33,8 +33,8 @@ Proveer al Encargado una vista cartográfica interactiva en tiempo real sobre la
 
      - **Eventos de Prevención / Recuperación:** Capas operativas de seguimiento preventivo y post-desastre.
 
-3. **Filtrar por Delegación y Centrar en Valdivia:**
-   - Utilice el selector **"Delegación"** para acotar tanto incidentes como unidades a una delegación territorial específica.
+3. **Filtrar por Cuadrante y Centrar en Valdivia:**
+   - Utilice el selector **"Cuadrante"** para acotar tanto incidentes como unidades a un cuadrante territorial específica.
    - Presione **"Centrar en Valdivia"** para restablecer la vista en las coordenadas base comunales DGRD (`-39.8142, -73.2459`).
    - Use los controles de zoom (`+` / `-`) o la rueda del mouse para acercar sectores específicos.
 
@@ -43,7 +43,7 @@ Proveer al Encargado una vista cartográfica interactiva en tiempo real sobre la
 
    ![Popup de incidente con acciones rápidas en el mapa](./assets/H19-mapa-interactivo-encargado/03-incidente-popup.png)
 
-   - **Al hacer clic en un pin de Unidad en Terreno:** Se abre el **panel lateral de unidad** con su estado operativo, delegación, última actualización GPS, vigencia de señal y botones de acción rápida (**"Centrar en mapa"**, **"Ver ficha de cuadrilla"** o **"Ver ficha del asistente"**).
+   - **Al hacer clic en un pin de Unidad en Terreno:** Se abre el **panel lateral de unidad** con su estado operativo, cuadrante, última actualización GPS, vigencia de señal y botones de acción rápida (**"Centrar en mapa"**, **"Ver ficha de cuadrilla"** o **"Ver ficha del asistente"**).
 
 ---
 

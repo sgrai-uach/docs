@@ -22,7 +22,7 @@ end box
 
 == 1. Solicitud de listado ==
 
-user -> ui: Ingresa a /gestion/supervisor/misiones\ny aplica filtros (estado, tipoMision, prioridad, delegacionId, fechas)
+user -> ui: Ingresa a /gestion/supervisor/misiones\ny aplica filtros (estado, tipoMision, prioridad, cuadranteId, fechas)
 ui -> hook: cargarMisiones(filtros)
 hook -> service: listarMisiones(filtros)
 service -> route: GET /api/misiones?page=1&limit=20&...\n(Cookie HttpOnly sgrai_auth_token)
@@ -43,7 +43,7 @@ else Autorizado y parámetros válidos
   == 3. Consulta paginada ==
   route -> svc: listarMisionesService(filtros)
   svc -> repo: findMisiones(filtros)
-  repo -> db: SELECT m.*, i.codigo, c.nombre, p.nombre, d.nombre\nFROM mision m\nLEFT JOIN incidente i / cuadrilla c / patrulla_verificadora p / delegacion d\nWHERE (filtros AND) ORDER BY m.creado_en DESC LIMIT/OFFSET
+  repo -> db: SELECT m.*, i.codigo, c.nombre, p.nombre, d.nombre\nFROM mision m\nLEFT JOIN incidente i / cuadrilla c / patrulla_verificadora p / cuadrante d\nWHERE (filtros AND) ORDER BY m.creado_en DESC LIMIT/OFFSET
   db --> repo: filas + total
   repo --> svc: MisionesPaginadas
   svc --> route: Response DTO { data, meta }

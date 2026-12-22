@@ -22,11 +22,11 @@ end box
 
 == 1. Selección de filtros homogéneos ==
 
-user -> filtrosUi: Selecciona delegacionId, fechaDesde,\nfechaHasta, eventoAtpId o soloHoy
+user -> filtrosUi: Selecciona cuadranteId, fechaDesde,\nfechaHasta, eventoAtpId o soloHoy
 filtrosUi -> hook: actualizarFiltros(nuevosValores)
 hook -> hook: Sincroniza URLSearchParams\ny aplica debounce (400ms)
 hook -> service: consultarVistaConFiltros(queryParams)
-service -> routes: GET /api/dashboard/estadisticas?delegacionId=...&fechaDesde=...&fechaHasta=...&eventoAtpId=...\n(y equivalentes /api/incidentes, /api/misiones, /api/recursos con Cookie HttpOnly sgrai_auth_token)
+service -> routes: GET /api/dashboard/estadisticas?cuadranteId=...&fechaDesde=...&fechaHasta=...&eventoAtpId=...\n(y equivalentes /api/incidentes, /api/misiones, /api/recursos con Cookie HttpOnly sgrai_auth_token)
 
 == 2. Autenticación, normalización y validación ==
 
@@ -43,7 +43,7 @@ alt Rango de fechas inválido o UUID malformado
 else Filtros válidos
   == 3. Consulta conjuntiva (AND) en base de datos ==
   routes -> svc: ejecutarConsultaFiltrada(filtros)
-  svc -> db: SELECT ... FROM incidente / mision / recurso\nWHERE delegacion_id = :delegacionId\nAND creado_en BETWEEN :fechaDesde AND :fechaHasta\nAND evento_atp_id = :eventoAtpId
+  svc -> db: SELECT ... FROM incidente / mision / recurso\nWHERE cuadrante_id = :cuadranteId\nAND creado_en BETWEEN :fechaDesde AND :fechaHasta\nAND evento_atp_id = :eventoAtpId
   db --> svc: resultados filtrados + total
   svc --> routes: Response DTO
   routes --> service: 200 OK { data, meta }

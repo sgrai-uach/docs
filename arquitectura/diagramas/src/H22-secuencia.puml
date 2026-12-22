@@ -36,7 +36,7 @@ else UUID inválido
   route --> service: 400 Bad Request
 else Autorizado
   route -> biz: obtenerPorId(id)
-  biz -> db: SELECT cuadrilla, delegacion, usuario_delegado\nJOIN cuadrilla_personal + usuario\nJOIN cuadrilla_recurso + recurso\nJOIN mision (activa)
+  biz -> db: SELECT cuadrilla, cuadrante, usuario_delegado\nJOIN cuadrilla_personal + usuario\nJOIN cuadrilla_recurso + recurso\nJOIN mision (activa)
   alt Cuadrilla no existe
     db --> biz: sin filas
     biz --> route: 404 Not Found

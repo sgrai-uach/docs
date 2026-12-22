@@ -44,7 +44,7 @@ El formulario está estructurado en 4 secciones tácticas:
 - **Título / Nombre de la Labor Preventiva (\*):** Identificador conciso de la labor a realizar (3 a 150 caracteres).  
   *Ejemplo:* `"Inspección preventiva y limpieza de sumideros en Angachilla"`.
 - **Prioridad Operativa:** Nivel de urgencia (`Baja`, `Media`, `Alta`, `Crítica`). Por defecto: `Media`.
-- **Delegación Territorial Municipal (\*):** Selector obligatorio de la delegación responsable (`Delegación Norte`, `Delegación Sur`, `Delegación Costa` o `Delegación Calle Calle`).
+- **Cuadrante Territorial Municipal (\*):** Selector obligatorio del cuadrante responsable (`Cuadrante Norte`, `Cuadrante Sur`, `Cuadrante Costa` o `Cuadrante Calle Calle`).
 - **Instrucciones Tácticas y Detalle de Mitigación (\*):** Campo obligatorio por regla de negocio (5 a 1000 caracteres) donde se indican los objetivos concretos para la patrulla en terreno.  
   *Ejemplo:* `"Monitoreo preventivo del caudal de aguas lluvias, revisión de compuertas y retiro de sedimentos u hojas en sumideros ante alerta temprana de temporal."`
 
@@ -52,7 +52,7 @@ El formulario está estructurado en 4 secciones tácticas:
 - **Selector de Punto Crítico Preexistente (Opcional):** Permite vincular el evento a un punto crítico catastrado en el inventario municipal de riesgos.
   - Al seleccionar un punto crítico (ej. `PC-ANG-01`), el formulario:
     1. **Autocompleta las coordenadas GPS** de latitud y longitud en el mapa interactivo.
-    2. **Sincroniza la delegación territorial** correspondiente.
+    2. **Sincroniza el cuadrante territorial** correspondiente.
     3. Rellena el sector sugerido si no fue ingresado.
     4. Despliega una tarjeta resumen destacando el tipo de riesgo y código municipal.
 - **Sector / Barrio de Referencia:** Barrio, población o referencia barrial (ej. *Humedal Angachilla*).
@@ -89,7 +89,7 @@ El formulario está estructurado en 4 secciones tácticas:
 
 | Código / Mensaje | Causa | Solución Recomendada en UI |
 |---|---|---|
-| `400 Bad Request` | Faltan campos obligatorios (nombre < 3 car., descripción < 5 car., o delegación sin seleccionar). | Corregir los campos señalados en rojo con sus respectivos mensajes de ayuda. |
+| `400 Bad Request` | Faltan campos obligatorios (nombre < 3 car., descripción < 5 car., o cuadrante sin seleccionar). | Corregir los campos señalados en rojo con sus respectivos mensajes de ayuda. |
 | `401 Unauthorized` | Sesión expirada o token ausente. | Redirige al inicio de sesión institucional (`/login`). |
 | `403 Forbidden` | El usuario no posee el permiso `prevencion:eventos:crear`. | El sistema muestra un mensaje de alerta: *"No tiene permisos para despachar eventos preventivos"*. |
 | `409 Conflict: Patrulla Ocupada` | La patrulla seleccionada fue asignada a otra misión o no está en estado `DISPONIBLE`. | Seleccionar otra patrulla verificadora disponible del menú. |

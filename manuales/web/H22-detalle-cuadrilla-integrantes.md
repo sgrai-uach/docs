@@ -14,7 +14,7 @@
 Permitir al **Encargado de Operaciones** y al **Administrador Municipal** consultar en tiempo real la ficha técnica detallada y la dotación completa de una cuadrilla operativa al interactuar sobre ella en tablas de recursos o marcadores cartográficos del mapa táctico.
 
 Esta herramienta proporciona visibilidad inmediata sobre:
-* Identificación oficial de la unidad y su delegación territorial base.
+* Identificación oficial de la unidad y su cuadrante territorial base.
 * Estado operativo actual (`DISPONIBLE`, `EN MISIÓN`, `NO DISPONIBLE`).
 * Delegado responsable a cargo en terreno, con información de contacto y correo institucional.
 * Nómina completa de brigadistas y operarios integrantes (`cuadrilla_integrante`), con RUT, especialidad técnica y enlace de llamada telefónica directa (`tel:`).
@@ -50,7 +50,7 @@ Esta herramienta proporciona visibilidad inmediata sobre:
 ### Opción 2: Consulta desde la Tabla de Cuadrillas (Administración)
 
 1. En la barra lateral (`AppSidebar`), bajo el grupo **Administración**, seleccione **Cuadrillas** (o navegue a `/gestion/admin/cuadrillas`).
-2. Puede filtrar la lista por nombre de unidad, nombre/RUT de delegado, delegación territorial o estado operativo.
+2. Puede filtrar la lista por nombre de unidad, nombre/RUT de delegado, cuadrante territorial o estado operativo.
 3. En la fila de la cuadrilla deseada, haga clic en el **nombre de la cuadrilla** o en el botón **"Detalle"** (icono de ojo) ubicado en la columna **Acciones**.
 4. El drawer lateral se desplegará cargando los datos actualizados desde la API.
 
@@ -69,7 +69,7 @@ Esta herramienta proporciona visibilidad inmediata sobre:
 El panel lateral se divide en los siguientes bloques funcionales:
 
 ### 4.1 Encabezado y Estado Operativo
-* **Título e Identificador:** Nombre formal de la unidad (ej. *Cuadrilla Mitigación Costera*) y Delegación Base a la que pertenece.
+* **Título e Identificador:** Nombre formal de la unidad (ej. *Cuadrilla Mitigación Costera*) y Cuadrante Base a la que pertenece.
 * **Badge de Estado:**
   * <span style="color:#2E7D32; font-weight:bold;">DISPONIBLE:</span> Cuadrilla lista para ser asignada a una nueva misión en terreno.
   * <span style="color:#E65100; font-weight:bold;">EN MISIÓN:</span> Cuadrilla despachada atendiendo una contingencia activa.

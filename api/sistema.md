@@ -1,20 +1,25 @@
 # API de Configuración del Sistema (`sistema`)
 
-Documentación técnica de los endpoints de información del sistema y administración del catálogo oficial de tipos de afectación (`tipo_incidente`).
+Documentación técnica de los endpoints de información del sistema y administración de los catálogos oficiales de tipos de afectación (`tipo_incidente`) y cuadrantes territoriales (`cuadrante`).
 
 ## Reglas de Negocio y Seguridad (RBAC)
 
-- **Permiso de lectura (`sistema:configuracion:leer`):** Requerido para consultar la información operativa del sistema y listar el catálogo de tipos de afectación (activos e inactivos).
-- **Permiso de modificación (`sistema:configuracion:editar`):** Requerido para crear, editar, activar/desactivar o eliminar tipos de afectación.
+- **Permiso de lectura (`sistema:configuracion:leer`):** Requerido para consultar la información operativa del sistema y listar los catálogos de tipos de afectación y cuadrantes (activos e inactivos).
+- **Permiso de modificación (`sistema:configuracion:editar`):** Requerido para crear, editar, activar/desactivar o eliminar tipos de afectación y cuadrantes.
 - **Integridad referencial de tipos de afectación:** Un tipo de afectación asociado a uno o más incidentes registrados no puede ser eliminado físicamente (`409 Conflict`); en su lugar debe desactivarse mediante `PATCH` (`activo: false`).
+- **Validación geoespacial e integridad de cuadrantes:** Cada cuadrante requiere al menos **4 coordenadas** (`latitud`, `longitud` en WGS84, sin límite máximo) que conformen un polígono válido (`ST_IsValid`), además de `color` hexadecimal (`#RRGGBB`) y `textura` accesible para modo daltonismo. Si el cuadrante está referenciado por usuarios, patrullas, cuadrillas, recursos, incidentes o eventos, no puede eliminarse (`409 Conflict`). Toda mutación invalida la caché Redis e informa a los mapas conectados vía Socket.IO (`cuadrantes:actualizados`).
 
 ## Endpoints
 
-- `GET /api/sistema/info` — Retorna versión, entorno, versión de Node.js, tiempo activo, estado de PostgreSQL/Redis y conteos resumen de roles, permisos y tipos de afectación.
+- `GET /api/sistema/info` — Retorna versión, entorno, versión de Node.js, tiempo activo, estado de PostgreSQL/Redis y conteos resumen de roles, permisos, tipos de afectación y cuadrantes.
 - `GET /api/sistema/tipos-afectacion` — Lista todos los tipos de afectación (`id`, `nombre`, `descripcion`, `activo`, `creadoEn`) ordenados alfabéticamente.
 - `POST /api/sistema/tipos-afectacion` — Crea un nuevo tipo de afectación validando unicidad de nombre (`409 Conflict` si ya existe).
 - `PATCH /api/sistema/tipos-afectacion/{id}` — Actualiza nombre, descripción o estado `activo` de un tipo de afectación.
 - `DELETE /api/sistema/tipos-afectacion/{id}` — Elimina un tipo de afectación si no está referenciado por incidentes.
+- `GET /api/sistema/cuadrantes` — Lista todos los cuadrantes (activos e inactivos) con sus vértices (`coordenadas`), `color`, `textura` y `totalReferencias`.
+- `POST /api/sistema/cuadrantes` — Crea un cuadrante validando código/nombre único, `>= 4` coordenadas (sin máximo), `color` hex, `textura` y validez PostGIS.
+- `PATCH /api/sistema/cuadrantes/{id}` — Actualiza metadatos, `color`, `textura`, estado `activo` o geometría de vértices de un cuadrante.
+- `DELETE /api/sistema/cuadrantes/{id}` — Elimina físicamente un cuadrante sin referencias asociadas (`409 Conflict` si posee registros vinculados).
 
 ## Roles: Creación y Eliminación (`seguridad`)
 

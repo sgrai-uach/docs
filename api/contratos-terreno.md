@@ -36,8 +36,8 @@ Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/
     "rolId": "rol-patrulla-01",
     "rolNombre": "Patrulla Verificadora",
     "rolCodigo": "PATRULLA_VERIFICADORA", // Restricción PWA: PATRULLA_VERIFICADORA o DELEGADO_CUADRILLA
-    "delegacionId": "del-01",
-    "delegacionNombre": "Valdivia Norte",
+    "cuadranteId": "del-01",
+    "cuadranteNombre": "Valdivia Norte",
     "permisos": [
       "misiones:terreno:verificar",
       "misiones:terreno:reportar"
@@ -183,7 +183,7 @@ Retorna la entidad `UsuarioSesion` descrita en el login.
       "id": "50000000-0000-4000-8000-000000000001",
       "nombre": "Cuadrilla Vías y Canales 1",
       "estado": "EN_MISION",
-      "delegacionId": "30000000-0000-4000-8000-000000000002"
+      "cuadranteId": "30000000-0000-4000-8000-000000000002"
     },
     "patrulla": null,
     "incidente": {

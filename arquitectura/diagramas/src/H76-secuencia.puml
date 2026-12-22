@@ -33,7 +33,7 @@ alt Sin sesión, sin permiso o query inválida
   ui --> user: Mensaje de error
 else Autorizado y válido
   routeList -> svc: listarEventosPrevencionService(query, usuarioId)
-  svc -> db: SELECT evento_prevencion, punto_critico (ST_AsGeoJSON),\ndelegaciones, evento_atp (paginado + total)
+  svc -> db: SELECT evento_prevencion, punto_critico (ST_AsGeoJSON),\ncuadrantes, evento_atp (paginado + total)
   db --> svc: registros + paginación
   svc --> routeList: resultado
   routeList --> service: 200 OK

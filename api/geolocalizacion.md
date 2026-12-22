@@ -22,13 +22,13 @@ Documentación técnica de las capas geoespaciales de solo lectura, telemetría 
    - **Unidades en terreno (Patrullas y Cuadrillas):** con `incluirUltimaPersistida=true`, entrega únicamente unidades desplegadas en terreno (`estado NOT IN ('DISPONIBLE', 'NO_DISPONIBLE')`), combinando señal en vivo desde Redis (`senalActiva: true`, TTL 300s) con la última posición persistida en PostgreSQL (`senalActiva: false`) y omitiendo unidades sin coordenadas registradas.
 4. **Persistencia Limitada de Telemetría (Throttle 60s):**
    - Al recibir tramas GPS por `telemetria:posicion`, `sgrai-api` retransmite inmediatamente por Socket.io / Redis Pub/Sub y persiste las coordenadas en `patrulla_verificadora` o `cuadrilla` como máximo una vez cada 60 segundos por unidad (controlado vía Redis `SET ... EX 60 NX` con degradación en memoria). Fallos transitorios de PostgreSQL no interrumpen la retransmisión en vivo.
-5. **Límites de Delegaciones sin Cartografía Oficial (P1):**
-   - La columna `delegacion.limite` (`geometry(MultiPolygon, 4326)`) es `NULL` por defecto en producción hasta cargar polígonos oficiales mediante `npm run db:limites -- <archivo.geojson>`. En desarrollo local se dispone de `npm run seed:limites-dev` (polígonos aproximados **NO OFICIALES** bloqueados automáticamente si `NODE_ENV=production`).
+5. **Límites de Cuadrantes sin Cartografía Oficial (P1):**
+   - La columna `cuadrante.limite` (`geometry(MultiPolygon, 4326)`) es `NULL` por defecto en producción hasta cargar cuadrantes oficiales mediante `npm run db:limites -- <archivo.geojson>`. En desarrollo local se dispone de `npm run seed:limites-dev` (cuadrantes aproximados **NO OFICIALES** bloqueados automáticamente si `NODE_ENV=production`).
 - **Rendimiento Espacial, Filtros H51 y Tope de Seguridad:**
   - Las capas puntuales soportan filtro opcional `bbox=minLng,minLat,maxLng,maxLat` ejecutado con el operador PostGIS `&& ST_MakeEnvelope(..., 4326)` sobre índices `GIST`, ordenan por criticidad/recencia y aplican un tope de `2000` elementos informando `meta: { total, devueltos, limite, truncado }`.
   - Todos los endpoints cartográficos normalizan parámetros de consulta vacíos o compuestos solo por espacios (`normalizarQueryParams`) evitando rechazos `400` desde `URLSearchParams`.
   - `GET /api/incidentes/mapa` incorpora además los filtros homogéneos H51 (`fechaDesde`, `fechaHasta` en `America/Santiago` con máximo 366 días, `eventoAtpId` y `busqueda` sanitizada).
-  - `GET /api/delegaciones/limites` se cachea en Redis (TTL 3600s) e invalida automáticamente al ejecutar el importador `db:limites`.
+  - `GET /api/cuadrantes/limites` se cachea en Redis (TTL 3600s) e invalida automáticamente al ejecutar el importador `db:limites` o al mutar cuadrantes desde `/api/sistema/cuadrantes`, emitiendo el evento Socket.IO `cuadrantes:actualizados`.
 
 ---
 
@@ -40,7 +40,7 @@ Documentación técnica de las capas geoespaciales de solo lectura, telemetría 
 | `GET` | `/api/puntos-criticos/mapa` | `geolocalizacion:mapa:leer` o `puntos_criticos:leer` | Obtener capa de puntos críticos activos (`prevencion`) con prioridad de riesgo y misiones preventivas activas (HU-49). |
 | `GET` | `/api/recursos/mapa` | `geolocalizacion:mapa:leer` o `recursos:leer` | Obtener capa de recursos individuales disponibles/operativos en base, excluyendo bodega asignada y no disponibles (HU-49). |
 | `GET` | `/api/geolocalizacion/posiciones` | `geolocalizacion:mapa:leer` o `misiones:leer` | Obtener posiciones GPS en vivo desde Redis; con `incluirUltimaPersistida=true` incluye patrullas y cuadrillas en terreno en su última posición persistida (HU-70 / HU-49). |
-| `GET` | `/api/delegaciones/limites` | `geolocalizacion:mapa:leer` | Obtener las 4 Delegaciones Municipales con su geometría GeoJSON EPSG:4326 simplificada (o `geometry: null` si no hay cartografía oficial) (HU-49). |
+| `GET` | `/api/cuadrantes/limites` | Público (geometría/estilo) / JWT operativo (`incluirConteoIncidentes=true`) | Obtener todos los cuadrantes municipales activos con su geometría GeoJSON EPSG:4326, `color`, `textura` accesible y opcionalmente `incidentesActivosCount` (solo con sesión operativa válida) (HU-49 / Estandarización Cuadrantes). |
 
 ---
 
@@ -59,7 +59,7 @@ Documentación técnica de las capas geoespaciales de solo lectura, telemetría 
 
 | Escenario | Respuesta / Comportamiento | Causa y Acción Esperada |
 |---|---|---|
-| `GET /api/delegaciones/limites` retorna `200` con `geometry: null` | HTTP `200 OK` | No se ha cargado aún un archivo GeoJSON oficial mediante `npm run db:limites -- <archivo.geojson>` (en producción la columna permanece vacía). El frontend debe omitir el trazado del polígono nulo sin fallar. |
+| `GET /api/cuadrantes/limites` retorna `200` con `geometry: null` | HTTP `200 OK` | No se ha cargado aún un archivo GeoJSON oficial mediante `npm run db:limites -- <archivo.geojson>` (en producción la columna permanece vacía). El frontend debe omitir el trazado del cuadrante nulo sin fallar. |
 | `GET /api/.../mapa` con `meta.truncado === true` | HTTP `200 OK` | Hay más de `2000` registros activos para el filtro actual; la API devolvió los `2000` de mayor prioridad/recencia. El frontend puede acotar por `bbox` o mostrar un aviso al Supervisor. |
 | `GET /api/.../mapa?bbox=...` inválido | HTTP `400 Bad Request` | El parámetro `bbox` no tiene 4 números finitos WGS84 ordenados (`minLng < maxLng` y `minLat < maxLat`). |
 | Socket.io `join("mapa")` rechazado | ACK `{ ok: false, error }` | El socket no presentó JWT en handshake o el usuario no tiene asignado `geolocalizacion:mapa:leer`. No corresponde a un error HTTP sino a bloqueo RBAC de suscripción. |

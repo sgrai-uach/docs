@@ -23,7 +23,7 @@ user -> ui: Accede al Portal Ciudadano
 ui -> service: obtenerCatalogos()
 service -> route: GET /api/catalogos
 route -> svc: obtenerCatalogosMaestros()
-svc -> db: SELECT id, nombre, codigo FROM tipo_incidente WHERE activo = true;\nSELECT id, nombre FROM delegacion;
+svc -> db: SELECT id, nombre, codigo FROM tipo_incidente WHERE activo = true;\nSELECT id, nombre FROM cuadrante;
 db --> svc: catálogos maestros
 svc --> route: CatalogosDTO (incluye teléfonos de emergencia DGRD / 132 / 133 / 1441)
 route --> service: 200 OK

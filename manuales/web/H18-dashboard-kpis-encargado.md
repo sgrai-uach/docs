@@ -44,18 +44,18 @@ Cada tarjeta muestra en tipografía destacada (`28px`) el número de casos regis
 
 ---
 
-## 4. Filtrado Territorial por Delegación
+## 4. Filtrado Territorial por Cuadrante
 
-En la cabecera del panel dispones del selector desplegable de **Delegación Territorial**:
+En la cabecera del panel dispones del selector desplegable de **Cuadrante Territorial**:
 
 1. **Toda la Comuna (Valdivia):** Vista por defecto que suma los incidentes de toda la jurisdicción comunal.
-2. **Delegaciones Específicas:** Permite acotar instantáneamente tanto los contadores superiores como las columnas del tablero a una delegación en particular:
-   * *Delegación Municipal Norte*
-   * *Delegación Municipal Sur*
-   * *Delegación Municipal Costa*
-   * *Delegación Municipal Calle Calle*
+2. **Cuadrantes Específicas:** Permite acotar instantáneamente tanto los contadores superiores como las columnas del tablero a un cuadrante en particular:
+   * *Cuadrante Municipal Norte*
+   * *Cuadrante Municipal Sur*
+   * *Cuadrante Municipal Costa*
+   * *Cuadrante Municipal Calle Calle*
 
-Al cambiar de delegación, los contadores numéricos y las columnas del Kanban se sincronizan automáticamente sin requerir recargar la página.
+Al cambiar de cuadrante, los contadores numéricos y las columnas del Kanban se sincronizan automáticamente sin requerir recargar la página.
 
 ---
 

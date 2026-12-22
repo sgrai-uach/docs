@@ -126,3 +126,8 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
    - El acceso al portal principal vive exclusivamente al pie de la barra lateral con el ícono `Home` ("Portal Principal") en tono neutro y discreto, evitando interferir con el flujo operativo.
    - La cabecera superior (`AppHeader`) se mantiene minimalista: muestra el título del módulo activo y el identificador `DGRD • Municipalidad de Valdivia`, sin barras dobles, botones de salida redundantes ni leyendas de entorno de ejecución.
 
+6. **Accesibilidad Cartográfica y Modo Daltonismo (Cuadrantes):**
+   - Todos los mapas del sistema (`LocationPickerMap`, `AvisoMap`, `IncidenteMiniMapa`, `PuntosCriticosMapa`, `MapaOperativoMando` H19 y H49) muestran los cuadrantes territoriales con su color asignado (paleta base Okabe-Ito: `#0072B2`, `#E69F00`, `#009E73`, `#CC79A7`, `#D55E00`, `#56B4E9`, `#F0E442`, `#3B3F45`).
+   - Cada mapa integra controles para **ocultar/mostrar cuadrantes** y activar el **Modo Daltonismo (Texturas)**, el cual aplica patrones `<pattern>` SVG (`SOLIDO`, `DIAGONAL_DER`, `DIAGONAL_IZQ`, `CUADRICULA`, `PUNTOS`, `HORIZONTAL`, `VERTICAL`, `ROMBOS`), bordes con `dashArray` diferenciado y etiquetas permanentes en el centroide del cuadrante.
+   - El tooltip al posicionar el cursor muestra el nombre del cuadrante y, únicamente en mapas operativos de mando (`MapaOperativoMando`), la cantidad de incidentes activos asociados.
+

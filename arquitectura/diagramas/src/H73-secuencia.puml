@@ -37,7 +37,7 @@ else Válido
     svc --> routeList: ForbiddenError
     routeList --> service: 403 Forbidden
   else Autorizado
-    svc -> db: SELECT evento_recuperacion, patrulla,\ndelegaciones, evento_atp (paginado + total)
+    svc -> db: SELECT evento_recuperacion, patrulla,\ncuadrantes, evento_atp (paginado + total)
     db --> svc: registros + meta paginación
     svc --> routeList: { total, data, meta }
     routeList --> service: 200 OK

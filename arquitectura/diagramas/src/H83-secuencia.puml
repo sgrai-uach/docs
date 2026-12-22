@@ -20,7 +20,7 @@ end box
 
 == 1. Alta de patrulla verificadora ==
 
-user -> ui: Ingresa código único, delegación base,\npersonal verificador y vehículo institucional
+user -> ui: Ingresa código único, cuadrante base,\npersonal verificador y vehículo institucional
 ui -> service: crearPatrulla(payload)
 service -> route: POST /api/patrullas\n(Cookie sgrai_auth_token o Bearer)
 route -> route: extraerUsuarioId(req)\n+ CrearPatrullaInputSchema.safeParse
@@ -37,9 +37,9 @@ else Payload válido
     route --> service: 403 Forbidden
   else Autorizado
     svc -> db: BEGIN
-    svc -> db: Verifica delegación, código único,\ndisponibilidad de personal y vehículo (recurso)
+    svc -> db: Verifica cuadrante, código único,\ndisponibilidad de personal y vehículo (recurso)
 
-    alt Delegación/personal/vehículo no existe
+    alt Cuadrante/personal/vehículo no existe
       svc --> route: NotFoundError
       route --> service: 404 Not Found
     else Código duplicado o personal/vehículo ya asignado

@@ -26,10 +26,10 @@ export interface PaginationMeta {
 
 - **Helper:** Utilizar la función utilitaria `buildPaginationMeta(total, page, limit)` provista en `src/lib/shared/pagination.schema.ts`.
 
-### 1.2 Filtro por Delegación Territorial (`delegacionId`)
-- El parámetro de consulta para filtrar por delegación territorial **SIEMPRE** se llama `delegacionId` y recibe el **UUID** canónico de la delegación (`delegacion.id`).
-- Nunca utilizar nombres textuales o descripciones en nuevos endpoints. (Para endpoints existentes con parámetros legados como `delegacion` en avisos, se preserva compatibilidad retroactiva pero `delegacionId` tiene prioridad resolutiva).
-- En la base de datos se filtra directamente por la columna `delegacion_id` UUID o mediante JOINs territoriales.
+### 1.2 Filtro por Cuadrante Territorial (`cuadranteId`)
+- El parámetro de consulta para filtrar por cuadrante territorial **SIEMPRE** se llama `cuadranteId` y recibe el **UUID** canónico del cuadrante (`cuadrante.id`).
+- Nunca utilizar nombres textuales o descripciones en nuevos endpoints. (Para endpoints existentes con parámetros legados como `cuadrante` en avisos, se preserva compatibilidad retroactiva pero `cuadranteId` tiene prioridad resolutiva).
+- En la base de datos se filtra directamente por la columna `cuadrante_id` UUID o mediante JOINs territoriales.
 
 ### 1.3 Filtro por Estado Operativo (`estado`)
 - El parámetro de consulta para filtrar por estado se llama `estado`.
@@ -84,8 +84,8 @@ export const ListarPatrullasQuerySchema = PaginationQuerySchema.extend({
     description: "Filtrar por estado operativo de la patrulla",
     example: "DISPONIBLE",
   }),
-  delegacionId: z.string().uuid().optional().openapi({
-    description: "Filtrar por UUID de delegación territorial asignada",
+  cuadranteId: z.string().uuid().optional().openapi({
+    description: "Filtrar por UUID de cuadrante territorial asignado",
   }),
   busqueda: z.string().trim().optional().openapi({
     description: "Búsqueda por nombre de la patrulla o personal líder",
@@ -110,8 +110,8 @@ export const ListarCuadrillasQuerySchema = PaginationQuerySchema.extend({
     description: "Filtrar por estado operativo de la cuadrilla",
     example: "DISPONIBLE",
   }),
-  delegacionId: z.string().uuid().optional().openapi({
-    description: "Filtrar por UUID de delegación territorial asignada",
+  cuadranteId: z.string().uuid().optional().openapi({
+    description: "Filtrar por UUID de cuadrante territorial asignado",
   }),
   busqueda: z.string().trim().optional().openapi({
     description: "Búsqueda por nombre de cuadrilla o delegado",
@@ -125,7 +125,7 @@ export const ListarCuadrillasQuerySchema = PaginationQuerySchema.extend({
 
 Para poblar dinámicamente los menús desplegables de filtrado en el frontend (`sgrai-web` y `sgrai-pwa`), se debe consumir:
 - `GET /api/catalogos`
-  - `delegaciones`: Retorna lista `{ id: UUID, codigo: string, nombre: string }`.
+  - `cuadrantes`: Retorna lista `{ id: UUID, codigo: string, nombre: string }`.
   - `roles`: Retorna lista `{ id: UUID, codigo: string, nombre: string }`.
   - `cargos`: Lista de cadenas de cargos operativos existentes.
   - `especialidades`: Lista de cadenas de especialidades técnicas.
@@ -139,7 +139,7 @@ A partir de la historia **H51 (Filtros homogéneos en vistas del Supervisor)** y
 
 | Parámetro | Tipo / Formato | Descripción y Reglas de Validación |
 |---|---|---|
-| `delegacionId` | `UUID` | Delegación territorial municipal (`delegacion.id`). |
+| `cuadranteId` | `UUID` | Cuadrante territorial municipal (`cuadrante.id`). |
 | `estado` | `string` (MAYÚSCULAS) | Estado operativo canónico según el enum de la entidad consultada. |
 | `fechaDesde` | `YYYY-MM-DD` | Inicio inclusivo del rango de fechas de creación en zona `America/Santiago`. Debe corresponder a una fecha calendario real y ser `<= fechaHasta`. |
 | `fechaHasta` | `YYYY-MM-DD` | Fin inclusivo del rango de fechas de creación en zona `America/Santiago`. El rango total (`fechaHasta - fechaDesde`) no puede superar los **366 días** (`400 Bad Request` en caso contrario). |

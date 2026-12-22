@@ -10,7 +10,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al **Supervisor Estratégico** visualizar en un único mapa interactivo de la comuna de Valdivia los **incidentes activos**, **puntos críticos comunales**, **recursos logísticos disponibles**, **unidades desplegadas en terreno** (patrullas verificadoras y cuadrillas operativas) y los **límites de las cuatro Delegaciones Municipales** en modalidad estricta de **solo lectura**, obteniendo conciencia situacional global sin riesgo de alterar ni despachar operaciones del Centro de Mando.
+Permitir al **Supervisor Estratégico** visualizar en un único mapa interactivo de la comuna de Valdivia los **incidentes activos**, **puntos críticos comunales**, **recursos logísticos disponibles**, **unidades desplegadas en terreno** (patrullas verificadoras y cuadrillas operativas) y los **límites de las cuatro Cuadrantes Municipales** en modalidad estricta de **solo lectura**, obteniendo conciencia situacional global sin riesgo de alterar ni despachar operaciones del Centro de Mando.
 
 ---
 
@@ -42,18 +42,18 @@ En la barra superior **Capas Cartográficas** puede activar o desactivar de form
 | **2. Puntos críticos** | Rombo con triángulo de alerta diferenciado por prioridad (`Baja` verde, `Media` teal, `Alta` naranjo, `Crítica` rojo) | Puntos críticos comunales catastrados y activos, indicando tipo de riesgo y cantidad de misiones preventivas activas. |
 | **3. Recursos logísticos** | Cuadrado plano municipal (verde menta `Disponible`, naranjo `Bajo stock`, gris `En mantención`) | Activos físicos individuales disponibles u operativos en base (excluye recursos dados de baja o asignados a cuadrillas activas). |
 | **4. Patrullas y cuadrillas** | Marcador circular (`Teal oscuro` Patrulla / `Gris carbón` Cuadrilla) con diferenciación de señal | Unidades desplegadas en terreno: borde continuo con punto verde para **Señal en vivo** (`senalActiva: true`, con rumbo y velocidad) vs borde discontinuo atenuado con indicador naranja para **Última posición persistida** (`senalActiva: false`). |
-| **5. Límites delegaciones** | Polígonos GeoJSON traslúcidos con borde segmentado por delegación | Jurisdicción territorial de las cuatro Delegaciones Municipales de Valdivia (Norte, Sur, Costa y Calle Calle). |
+| **5. Límites cuadrantes** | Cuadrantes GeoJSON traslúcidos con borde segmentado por cuadrante | Jurisdicción territorial de las cuatro Cuadrantes Municipales de Valdivia (Norte, Sur, Costa y Calle Calle). |
 
-### Paso 3: Filtrar por Delegación, Hacer Zoom y Centrar en Valdivia
-1. **Filtrar por Delegación Municipal:** Use el selector **Delegación** en la barra superior para acotar las 5 capas simultáneamente a una jurisdicción específica o volver a **Todas las delegaciones**.
+### Paso 3: Filtrar por Cuadrante, Hacer Zoom y Centrar en Valdivia
+1. **Filtrar por Cuadrante Municipal:** Use el selector **Cuadrante** en la barra superior para acotar las 5 capas simultáneamente a una jurisdicción específica o volver a **Todos los cuadrantes**.
 2. **Controles de Zoom y Centrado:**
    - Utilice los botones `+` / `−` del control de zoom de Leaflet (esquina superior izquierda del mapa) o la rueda del mouse.
    - Haga clic en **Centrar en Valdivia** para retornar suavemente a la vista comunal por defecto (`-39.8142, -73.2459`).
 3. **Ubicar una unidad en terreno:** Cuando la capa **Patrullas y cuadrillas** está activa y existen unidades desplegadas, utilice la barra **Unidades en Terreno** para filtrar entre `Todas`, `Patrullas` y `Cuadrillas`, activar **Radio de precisión** GPS o elegir una unidad del selector y presionar **Ubicar unidad**.
 
 ### Paso 4: Consultar Fichas Informativas (Popups de Solo Lectura)
-- Haga clic sobre cualquier marcador puntual (incidente, punto crítico, recurso, patrulla o cuadrilla) o sobre el polígono de una delegación municipal.
-- Se abrirá una ficha técnica resumida con su código, estado actual, delegación y metadatos operativos, sin botones de acción táctica ni de despacho.
+- Haga clic sobre cualquier marcador puntual (incidente, punto crítico, recurso, patrulla o cuadrilla) o sobre el cuadrante de un cuadrante municipal.
+- Se abrirá una ficha técnica resumida con su código, estado actual, cuadrante y metadatos operativos, sin botones de acción táctica ni de despacho.
 
 ---
 
@@ -72,14 +72,14 @@ Al ingresar a la vista, el navegador autentica su conexión WebSocket con el tok
 | Situación | Comportamiento en Pantalla | Qué Hacer |
 |---|---|---|
 | **Usuario sin permiso `geolocalizacion:mapa:leer`** | Se despliega **Acceso Restringido** (`Permisos insuficientes para el Mapa Integral Comunal`) y no se consultan los endpoints del mapa. | Solicite al Administrador la asignación del permiso `geolocalizacion:mapa:leer` en Roles y Permisos. |
-| **Sin cartografía oficial de delegaciones (`geometry: null`)** | Se muestra un aviso informativo indicando que las delegaciones aún no cuentan con polígonos cargados; se omiten los trazados sin interrumpir las demás capas. | El mapa sigue plenamente operativo. Un administrador técnico puede cargar los polígonos oficiales en `sgrai-api` mediante `npm run db:limites`. |
-| **Capa excede el límite de 2.000 registros (`meta.truncado === true`)** | Aparece un aviso no intrusivo indicando cuántos registros se muestran sobre el total activo (tope `2000`). | Utilice el selector **Delegación** para acotar el área territorial consultada. |
+| **Sin cartografía oficial de cuadrantes (`geometry: null`)** | Se muestra un aviso informativo indicando que las cuadrantes aún no cuentan con cuadrantes cargados; se omiten los trazados sin interrumpir las demás capas. | El mapa sigue plenamente operativo. Un administrador técnico puede cargar los cuadrantes oficiales en `sgrai-api` mediante `npm run db:limites`. |
+| **Capa excede el límite de 2.000 registros (`meta.truncado === true`)** | Aparece un aviso no intrusivo indicando cuántos registros se muestran sobre el total activo (tope `2000`). | Utilice el selector **Cuadrante** para acotar el área territorial consultada. |
 | **Error parcial en una capa o desconexión temporal** | Se informa el error de esa capa específica o el chip **Reconectando...** sin bloquear el mapa ni ocultar las demás capas. | Espere la reconexión automática o presione **Actualizar** tras restablecer conectividad. |
 
 ---
 
 ## 6. Relación con Otros Repositorios
 
-- **`sgrai-api` (`v0.14.0`):** Provee las 5 capas de solo lectura (`GET /api/incidentes/mapa`, `GET /api/puntos-criticos/mapa`, `GET /api/recursos/mapa`, `GET /api/geolocalizacion/posiciones?incluirUltimaPersistida=true`, `GET /api/delegaciones/limites`), protege la sala Socket.io `"mapa"` con `geolocalizacion:mapa:leer` y garantiza `403 Forbidden` ante mutaciones del Supervisor. Ver documentación técnica en `sgrai-api/docs/api/geolocalizacion.md`.
+- **`sgrai-api` (`v0.14.0`):** Provee las 5 capas de solo lectura (`GET /api/incidentes/mapa`, `GET /api/puntos-criticos/mapa`, `GET /api/recursos/mapa`, `GET /api/geolocalizacion/posiciones?incluirUltimaPersistida=true`, `GET /api/cuadrantes/limites`), protege la sala Socket.io `"mapa"` con `geolocalizacion:mapa:leer` y garantiza `403 Forbidden` ante mutaciones del Supervisor. Ver documentación técnica en `sgrai-api/docs/api/geolocalizacion.md`.
 - **`sgrai-pwa` (`web-app`):** Envía los pulsos de telemetría GPS desde las patrullas y cuadrillas en terreno que se reflejan en tiempo real en la Capa 4 de esta vista.
 

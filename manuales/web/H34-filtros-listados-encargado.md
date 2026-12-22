@@ -1,4 +1,4 @@
-# Manual de Usuario: HU-34 — Filtrado de Listados por Delegación, Estado y Atributos (Encargado)
+# Manual de Usuario: HU-34 — Filtrado de Listados por Cuadrante, Estado y Atributos (Encargado)
 
 - **Código de Historia:** HU-34
 - **Rol Destinatario:** Encargado de Gestión del Riesgo de Desastres y Operaciones (Centro de Mando)
@@ -13,7 +13,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al Encargado de Emergencias filtrar dinámicamente y con lógica conjuntiva (`AND`) cada uno de los listados operativos del sistema según su **Delegación territorial municipal** (expresada siempre en nombres canónicos: *Norte*, *Sur*, *Costa*, *Calle Calle*), **Estado operativo**, **Prioridad**, **Tipo de afectación o misión**, **Canal de origen** y **Búsqueda textual**, optimizando el monitoreo en tiempo real, agilizando la toma de decisiones críticas y acelerando el despacho y asignación oportuna de recursos y personal ante contingencias comunales.
+Permitir al Encargado de Emergencias filtrar dinámicamente y con lógica conjuntiva (`AND`) cada uno de los listados operativos del sistema según su **Cuadrante territorial municipal** (expresada siempre en nombres canónicos: *Norte*, *Sur*, *Costa*, *Calle Calle*), **Estado operativo**, **Prioridad**, **Tipo de afectación o misión**, **Canal de origen** y **Búsqueda textual**, optimizando el monitoreo en tiempo real, agilizando la toma de decisiones críticas y acelerando el despacho y asignación oportuna de recursos y personal ante contingencias comunales.
 
 ---
 
@@ -27,9 +27,9 @@ Permitir al Encargado de Emergencias filtrar dinámicamente y con lógica conjun
                ┌────────────────────────────┼────────────────────────────┐
                ▼                            ▼                            ▼
      [Kanban de Incidentes]        [Misiones Operativas]        [Personal y Recursos]
-     - Delegación (Nombres)        - Modal interactivo pop-up   - /admin/recursos:
-     - Prioridad (Crítica/Alta/..) - Delegación (Nombres)         * Tipo (Individual/Granel)
-     - Tipo de afectación          - Estado (Planificada, etc.)   * Delegación por nombre
+     - Cuadrante (Nombres)        - Modal interactivo pop-up   - /admin/recursos:
+     - Prioridad (Crítica/Alta/..) - Cuadrante (Nombres)         * Tipo (Individual/Granel)
+     - Tipo de afectación          - Estado (Planificada, etc.)   * Cuadrante por nombre
      - Canal de origen             - Tipo de misión y prioridad   * Estado (Disponible/En Uso)
      - Estado con ocultamiento     - Justificación de rechazo   - /gestion/admin/empleados:
        dinámico de columnas        - Paginación automática 1..N   * Patrullas Verificadoras
@@ -50,9 +50,9 @@ El Centro de Mando cuenta con una barra de filtrado estandarizada con diseño h�
    - El sistema aplica una pausa suave (debounce de 300 ms) para no sobrecargar la red mientras tipea.
    - Para limpiar rápidamente el texto, presione el botón `[✕]` dentro del campo.
 
-2. **Filtro por Delegación Territorial (Nombres canónicos):**
-   - Seleccione en el menú desplegable **Delegación Territorial**:
-     - *Todas las delegaciones*
+2. **Filtro por Cuadrante Territorial (Nombres canónicos):**
+   - Seleccione en el menú desplegable **Cuadrante Territorial**:
+     - *Todos los cuadrantes*
      - *Norte* (Las Ánimas, Cabo Blanco, El Arenal, Santa Elvira)
      - *Sur* (Angachilla, Guacamayo, Simpson, Paillao)
      - *Costa* (Niebla, Los Molinos, Corral, Mancera, Cutipay)
@@ -101,7 +101,7 @@ El Encargado puede consultar y filtrar el histórico y estado actual de las misi
    - **Estado de Misión:** Botonera segmentada superior para alternar entre *Todas*, *Planificada*, *Despachada*, *En Curso*, *Completada*, *Cancelada* y *Rechazada*.
    - **Tipo de Misión:** Selector desplegable para filtrar por *Verificación*, *Atención Cuadrilla*, *Prevención*, *Recuperación* o *Asistencia Social*.
    - **Prioridad:** Selector desplegable (*Crítica*, *Alta*, *Media*, *Baja*).
-   - **Delegación:** Selector dinámico con nombres oficiales (*Norte*, *Sur*, *Costa*, *Calle Calle*).
+   - **Cuadrante:** Selector dinámico con nombres oficiales (*Norte*, *Sur*, *Costa*, *Calle Calle*).
    - **Búsqueda:** Búsqueda libre sobre código de misión, incidente asociado o cuadrilla asignada.
 
 3. **Visualización de Misiones Rechazadas y Justificación:**
@@ -109,7 +109,7 @@ El Encargado puede consultar y filtrar el histórico y estado actual de las misi
    - En la columna "Misión / Motivo", cuando una misión esté en estado `RECHAZADA`, el sistema resaltará una alerta con fondo suave y el ícono de precaución mostrando la justificación textual registrada en terreno (ej: *"Sin acceso por derrumbe en ruta T-350"*).
 
 4. **Paginación Inteligente:**
-   - Cada vez que el Encargado altera un filtro (delegación, estado, tipo, prioridad o búsqueda), el sistema reinicia automáticamente la paginación a la **Página 1**, evitando estados vacíos inconsistentes.
+   - Cada vez que el Encargado altera un filtro (cuadrante, estado, tipo, prioridad o búsqueda), el sistema reinicia automáticamente la paginación a la **Página 1**, evitando estados vacíos inconsistentes.
 
 ---
 
@@ -120,14 +120,14 @@ En el módulo de recursos (`/admin/recursos`), el Encargado dispone de:
 1. **Tipo de Inventario Segmentado:**
    - Botonera rápida para alternar entre *Todos los tipos*, *Individuales* (vehículos, motosierras, generadores con número de serie) y *A Granel* (sacos de arena, planchas de zinc, nylon en metros).
 
-2. **Delegación por Nombre Oficial:**
+2. **Cuadrante por Nombre Oficial:**
    - Selector dinámico alimentado por el catálogo municipal centralizado, permitiendo filtrar la bodega de asignación (*Norte*, *Sur*, *Costa*, *Calle Calle*).
 
 3. **Estado del Recurso:**
    - Filtro por condición operativa: *Disponible*, *En Uso*, *En Mantención*, *De Baja*.
 
 4. **Chips de Filtrado Activo:**
-   - Muestra chips interactivos con el nombre del recurso buscado, la delegación seleccionada y el estado actual, con acción de borrado unitario y botón "Limpiar filtros".
+   - Muestra chips interactivos con el nombre del recurso buscado, el cuadrante seleccionado y el estado actual, con acción de borrado unitario y botón "Limpiar filtros".
 
 ---
 
@@ -148,7 +148,7 @@ En la vista de personal operativo, el Encargado puede focalizar cuadrillas y fun
 3. **Filtro por Estado Operativo:**
    - Filtro por disponibilidad inmediata: *Disponible*, *En Misión / Asignado*, *No Disponible*, *Licencia*.
 
-4. **Delegación de Base:**
+4. **Cuadrante de Base:**
    - Selector territorial por nombre para coordinar cuadrillas de proximidad al foco de la emergencia.
 
 ---
@@ -170,11 +170,11 @@ En la vista de personal operativo, el Encargado puede focalizar cuadrillas y fun
 
 - **`sgrai-api` (Backend):**
   - Todas las consultas de filtrado se envían parametrizadas mediante contratos OpenAPI tipados:
-    - `GET /api/incidentes`: Soporta `delegacionId`, `estado`, `prioridad`, `tipoAfectacion`, `fuenteOrigen`, `busqueda`.
-    - `GET /api/misiones`: Soporta `delegacionId`, `estado`, `tipoMision`, `prioridad`, `busqueda`, `page`, `limit` con lógica conjuntiva (`AND`).
-    - `GET /api/recursos`: Soporta `delegacionId`, `estado`, `esIndividual`, `busqueda`.
-    - `GET /api/empleados`: Soporta `delegacionId`, `estadoOperativo`, `rolId`, `especialidadId`.
-    - `GET /api/catalogos`: Provee la nómina oficial y sincronizada de delegaciones territoriales, roles y especialidades.
+    - `GET /api/incidentes`: Soporta `cuadranteId`, `estado`, `prioridad`, `tipoAfectacion`, `fuenteOrigen`, `busqueda`.
+    - `GET /api/misiones`: Soporta `cuadranteId`, `estado`, `tipoMision`, `prioridad`, `busqueda`, `page`, `limit` con lógica conjuntiva (`AND`).
+    - `GET /api/recursos`: Soporta `cuadranteId`, `estado`, `esIndividual`, `busqueda`.
+    - `GET /api/empleados`: Soporta `cuadranteId`, `estadoOperativo`, `rolId`, `especialidadId`.
+    - `GET /api/catalogos`: Provee la nómina oficial y sincronizada de cuadrantes territoriales, roles y especialidades.
 - **`sgrai-pwa` (Aplicación de Terreno):**
-  - Cuando el Encargado asigna una patrulla o cuadrilla filtrada por su delegación y especialidad, la misión viaja en tiempo real a la PWA móvil del funcionario en terreno.
+  - Cuando el Encargado asigna una patrulla o cuadrilla filtrada por su cuadrante y especialidad, la misión viaja en tiempo real a la PWA móvil del funcionario en terreno.
   - Si el delegado en terreno rechaza la misión desde la PWA, el motivo ingresado se refleja instantáneamente en el modal de Misiones Operativas del Encargado para su reasignación inmediata.

@@ -31,7 +31,7 @@ graph ER {
   AuditoriaExportacionReporte [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=3.32, height=0.52, pos="25.0,30.0!"];
   Usuario [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.25, height=0.52, pos="17.5,24.0!"];
   Personal [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.25, height=0.52, pos="25.5,24.0!"];
-  Delegacion [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.45, height=0.52, pos="11.0,19.5!"];
+  Cuadrante [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.45, height=0.52, pos="11.0,19.5!"];
   Informante [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.45, height=0.52, pos="2.5,15.5!"];
   AvisoIncidente [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=1.89, height=0.52, pos="8.5,13.5!"];
   FuenteIncidente [shape=box, fontname="Arial Bold", fontsize=11.5, penwidth=1.5, width=2.0, height=0.52, pos="17.0,18.8!"];
@@ -110,14 +110,14 @@ graph ER {
   Personal -- a_Personal_3;
   a_Personal_4 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="activo", pos="24.06,24.64!"];
   Personal -- a_Personal_4;
-  a_Delegacion_0 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="id_delegacion", pos="11.39,20.78!"];
-  Delegacion -- a_Delegacion_0;
-  a_Delegacion_1 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="nombre", pos="9.99,20.54!"];
-  Delegacion -- a_Delegacion_1;
-  a_Delegacion_2 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="codigo", pos="9.35,19.52!"];
-  Delegacion -- a_Delegacion_2;
-  a_Delegacion_3 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="limite", pos="9.94,18.49!"];
-  Delegacion -- a_Delegacion_3;
+  a_Cuadrante_0 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="id_cuadrante", pos="11.39,20.78!"];
+  Cuadrante -- a_Cuadrante_0;
+  a_Cuadrante_1 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="nombre", pos="9.99,20.54!"];
+  Cuadrante -- a_Cuadrante_1;
+  a_Cuadrante_2 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="codigo", pos="9.35,19.52!"];
+  Cuadrante -- a_Cuadrante_2;
+  a_Cuadrante_3 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="limite", pos="9.94,18.49!"];
+  Cuadrante -- a_Cuadrante_3;
   a_Informante_0 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="id_informante", pos="3.79,16.32!"];
   Informante -- a_Informante_0;
   a_Informante_1 [shape=ellipse, fontsize=9, margin="0.05,0.025", height=0.34, label="rut", pos="1.66,16.64!"];
@@ -301,7 +301,7 @@ graph ER {
   Usuario -- r_5_corresponde [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_5_corresponde -- Personal [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_6_pertenece [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="pertenece", pos="14.25,21.75!"];
-  Delegacion -- r_6_pertenece [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
+  Cuadrante -- r_6_pertenece [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_6_pertenece -- Usuario [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
   r_7_envia [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="envia", pos="5.5,14.5!"];
   Informante -- r_7_envia [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
@@ -316,7 +316,7 @@ graph ER {
   FuenteIncidente -- r_10_origina [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_10_origina -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
   r_11_ubica [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="ubica", pos="16.1,16.6!"];
-  Delegacion -- r_11_ubica [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
+  Cuadrante -- r_11_ubica [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_11_ubica -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
   r_12_incluye [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="incluye", pos="22.75,17.5!"];
   Incidente -- r_12_incluye [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
@@ -362,7 +362,7 @@ graph ER {
   r_23_produce -- ReporteTerreno [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
   r_24_abarca [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="abarca", pos="11.25,12.0!"];
   EventoAtp -- r_24_abarca [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
-  r_24_abarca -- Delegacion [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
+  r_24_abarca -- Cuadrante [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];
   r_25_agrupa [shape=diamond, fontsize=10, penwidth=1.2, width=1.15, height=0.72, label="agrupa", pos="17.95,8.9!"];
   EventoAtp -- r_25_agrupa [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>1</TD></TR></TABLE> >];
   r_25_agrupa -- Incidente [label=< <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1" BGCOLOR="white"><TR><TD>N</TD></TR></TABLE> >];

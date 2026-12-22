@@ -34,7 +34,7 @@ Complete la información básica de contacto del funcionario:
 ### Paso 2: Asignación Institucional
 Asigne los atributos de dependencia institucional y territorial:
 1. **Rol Institucional (Obligatorio):** Seleccione el rol o perfil que desempeñará el funcionario dentro del SGRAI (ej. *Administrador*, *Operador Call Center*, *Encargado de Centro de Mando*, *Supervisor*, *Patrulla Verificadora*, *Delegado de Cuadrilla*). Las opciones provienen dinámicamente de los catálogos del sistema.
-2. **Delegación Territorial (Obligatorio):** Seleccione la delegación municipal a la que estará adscrito el funcionario (*Norte*, *Sur*, *Costa* o *Calle Calle*). Esta asignación es mandatoria para todos los perfiles a fin de garantizar el filtrado por jurisdicción.
+2. **Cuadrante Territorial (Obligatorio):** Seleccione el cuadrante municipal a la que estará adscrito el funcionario (*Norte*, *Sur*, *Costa* o *Calle Calle*). Esta asignación es mandatoria para todos los perfiles a fin de garantizar el filtrado por jurisdicción.
 
 ### Paso 3: Credenciales de Inicio de Sesión
 Configure el acceso con el que el funcionario ingresará por primera vez al SGRAI:
@@ -72,7 +72,7 @@ Esta sección se despliega **únicamente si el rol seleccionado corresponde a pe
 | **Error: El correo electrónico ya está en uso (409 Conflict)** | La dirección de correo electrónico institucional ya fue asignada a otra cuenta activa o inactiva. | Utilice una dirección de correo alternativa o verifique con el área de TI municipal. |
 | **Advertencia: El RUT ingresado no es válido (Módulo 11)** | Error tipográfico en el cuerpo del RUT o en el dígito verificador. | Corrija el número conforme a la cédula de identidad del funcionario. |
 | **Error 403 Forbidden** | La sesión actual no cuenta con el permiso requerido (`personal:crear` o `personal:gestionar`). | El sistema restringirá la acción y requerirá que un Administrador asigne el permiso correspondiente a través de `/gestion/admin/roles-permisos`. |
-| **Campos obligatorios incompletos** | Se omitieron campos mandatorios como la delegación municipal, nombres o contraseña. | Complete los campos señalados con borde rojo e indicador de error antes de presionar guardar. |
+| **Campos obligatorios incompletos** | Se omitieron campos mandatorios como el cuadrante municipal, nombres o contraseña. | Complete los campos señalados con borde rojo e indicador de error antes de presionar guardar. |
 
 ---
 

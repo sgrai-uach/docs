@@ -18,9 +18,9 @@ El formulario captura:
 - Nombre y descripción del fenómeno.
 - Tipo de amenaza y nivel de alerta comunal (Verde, Amarilla o Roja).
 - Fecha y hora de inicio y término estimado.
-- Delegaciones municipales afectadas (Norte, Sur, Costa, Calle Calle) o alcance comunal centralizado.
+- Cuadrantes municipales afectadas (Norte, Sur, Costa, Calle Calle) o alcance comunal centralizado.
 
-Al guardar, el evento queda **ACTIVO** de forma inmediata, se persiste junto a sus delegaciones en una sola transacción y se notifica en tiempo real a los equipos operativos y al mapa comunal. Esta historia **solo incorpora la creación**; el listado, la edición y el cierre de eventos se abordan en historias posteriores.
+Al guardar, el evento queda **ACTIVO** de forma inmediata, se persiste junto a sus cuadrantes en una sola transacción y se notifica en tiempo real a los equipos operativos y al mapa comunal. Esta historia **solo incorpora la creación**; el listado, la edición y el cierre de eventos se abordan en historias posteriores.
 
 ---
 
@@ -102,14 +102,14 @@ En la sección **3. Vigencia estimada del evento**:
 
 En la sección **4. Alcance territorial del evento**:
 
-1. Marque una o varias delegaciones afectadas:
-   - Delegación Municipal Norte.
-   - Delegación Municipal Sur.
-   - Delegación Municipal Costa.
-   - Delegación Municipal Calle Calle.
+1. Marque una o varias cuadrantes afectadas:
+   - Cuadrante Municipal Norte.
+   - Cuadrante Municipal Sur.
+   - Cuadrante Municipal Costa.
+   - Cuadrante Municipal Calle Calle.
 2. Puede usar **“Seleccionar todas”** o **“Limpiar selección”**.
-3. **Alcance comunal centralizado:** si no marca ninguna delegación, el evento se considera de alcance comunal y aplica a todo el territorio de Valdivia. El resumen inferior mostrará *“Alcance comunal centralizado”*.
-4. Puede seleccionar una, varias o ninguna delegación; no se exige un mínimo.
+3. **Alcance comunal centralizado:** si no marca ninguna cuadrante, el evento se considera de alcance comunal y aplica a todo el territorio de Valdivia. El resumen inferior mostrará *“Alcance comunal centralizado”*.
+4. Puede seleccionar una, varias o ninguna cuadrante; no se exige un mínimo.
 
 ### Paso 6: Guardar el Evento
 
@@ -121,7 +121,7 @@ En la sección **4. Alcance territorial del evento**:
    - Estado **Activo**.
    - Amenaza y nivel de alerta.
    - Inicio y término estimado.
-   - Alcance territorial (delegaciones o “Comunal centralizado”).
+   - Alcance territorial (cuadrantes o “Comunal centralizado”).
    - Botones **“Registrar otro Evento ATP”** y **“Volver al Panel de Administración”**.
 5. **Error:** se despliega un aviso con el mensaje del servidor y, cuando corresponde, el detalle de los campos rechazados.
 
@@ -147,8 +147,8 @@ En la sección **4. Alcance territorial del evento**:
 | **Fecha de término inválida** | Fecha y hora local completa (`AAAA-MM-DDTHH:mm`) con fecha calendario real | *“Debe indicar una fecha y hora de término válida.”* |
 | **Término anterior al inicio** | `fechaTermino >= fechaInicio` | *“La fecha y hora de término debe ser mayor o igual a la fecha y hora de inicio.”* |
 | **Término igual al inicio** | Válido (mismo instante) | Sin error; el evento se registra con la vigencia indicada |
-| **Delegación duplicada** | Sin IDs repetidos | *“No se puede repetir una misma delegación en el evento.”* |
-| **Delegación inexistente o inactiva** | Debe existir y estar activa en `delegacion` | *“Las siguientes delegaciones no existen en el sistema: ...”* (HTTP 400) |
+| **Cuadrante duplicada** | Sin IDs repetidos | *“No se puede repetir una misma cuadrante en el evento.”* |
+| **Cuadrante inexistente o inactiva** | Debe existir y estar activa en `cuadrante` | *“Las siguientes cuadrantes no existen en el sistema: ...”* (HTTP 400) |
 | **Acceso no autorizado** | Sin rol Administrador ni permiso | Pantalla **“Acceso Restringido”** / HTTP 403 |
 | **Sesión expirada o no autenticada** | HTTP 401 | *“Su sesión ha expirado o no está autenticado. Inicie sesión nuevamente.”* |
 | **Servidor no disponible** | HTTP 5xx sin detalle | *“Error HTTP {status}: No fue posible crear el Evento ATP”* |
@@ -157,7 +157,7 @@ En la sección **4. Alcance territorial del evento**:
 
 ## 5. Integración con otros Repositorios y Tiempo Real
 
-- **Persistencia transaccional (`sgrai-api`):** El evento se inserta en `evento_atp` con estado inicial **`ACTIVO`** y sus delegaciones en `evento_atp_delegacion` dentro de una única transacción PostgreSQL. Si falla cualquier inserción, se revierte todo el conjunto.
+- **Persistencia transaccional (`sgrai-api`):** El evento se inserta en `evento_atp` con estado inicial **`ACTIVO`** y sus cuadrantes en `evento_atp_cuadrante` dentro de una única transacción PostgreSQL. Si falla cualquier inserción, se revierte todo el conjunto.
 - **Correlativo atómico:** la generación de `ATP-AAAA-####` utiliza un advisory lock por año y considera solo los códigos con sufijo numérico (`ATP-AAAA-####`), de modo que un código manual como `ATP-2026-MAYO` no altera la secuencia. La unicidad del código manual se verifica dentro de la misma transacción y una colisión responde HTTP 409.
 - **Normalización horaria:** el formulario convierte la fecha y hora local del navegador a ISO-8601 con zona horaria antes de enviar el payload, evitando desfases de 3 a 4 horas frente a un backend en UTC.
 - **Doble envío bloqueado:** el formulario impide envíos concurrentes, de modo que una pulsación rápida de Enter no genera eventos ATP duplicados.

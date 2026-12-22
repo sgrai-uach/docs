@@ -7,7 +7,7 @@ Este manual documenta el uso y operación de la funcionalidad de **Monitoreo de 
 ## 1. Información General
 
 - **Rol al que está dirigido:** Encargado de Centro de Mando / Gestión del Riesgo de Desastres, Supervisor Estratégico y Administrador General.
-- **Objetivo de la funcionalidad:** Permitir al Encargado conocer la dotación inmediata de equipos de evaluación rápida (patrullas verificadoras), su funcionario líder, delegación municipal asignada y estado operativo canónico en tiempo real, facilitando la toma de decisiones para asignarlas oportunamente a la verificación de incidentes reportados o misiones preventivas.
+- **Objetivo de la funcionalidad:** Permitir al Encargado conocer la dotación inmediata de equipos de evaluación rápida (patrullas verificadoras), su funcionario líder, cuadrante municipal asignada y estado operativo canónico en tiempo real, facilitando la toma de decisiones para asignarlas oportunamente a la verificación de incidentes reportados o misiones preventivas.
 - **Vista de acceso:** `/gestion/centro-incidentes` (Centro de Mando).
 - **Ruta de invocación:** Botón institucional **"Patrullas Verificadoras"** ubicado en la barra superior de acciones (`KanbanHeader`).
 
@@ -50,7 +50,7 @@ En la parte superior del panel se visualiza el resumen consolidado de las unidad
 ### Paso 4: Filtrado y Búsqueda de Equipos
 El panel cuenta con controles híbridos estandarizados:
 1. **Búsqueda rápida:** Ingrese texto parcial para filtrar por nombre de la patrulla o por nombre del funcionario líder.
-2. **Selector de Delegación:** Filtre por jurisdicción territorial (*Norte*, *Sur*, *Costa*, *Calle Calle* o *Todas las delegaciones*).
+2. **Selector de Cuadrante:** Filtre por jurisdicción territorial (*Norte*, *Sur*, *Costa*, *Calle Calle* o *Todos los cuadrantes*).
 3. **Selector de Estado:** Filtre por estado operativo (*Disponibles*, *En Verificación*, *En Misión*, etc.).
 4. **Actualizar:** Presione el botón **Actualizar** para revalidar inmediatamente el listado de patrullas.
 
@@ -58,7 +58,7 @@ El panel cuenta con controles híbridos estandarizados:
 Cada tarjeta expone la dotación técnica:
 * **Nombre de patrulla:** Identificador oficial (ej. `Patrulla Rápida Costa-1`).
 * **Badge canónico de estado:** Muestra el estado operativo con color y semántica institucional.
-* **Delegación territorial:** Jurisdicción asignada.
+* **Cuadrante territorial:** Jurisdicción asignada.
 * **Funcionario Líder:** Nombre, RUT y contacto telefónico del evaluador a cargo.
 * **Dotación en terreno:** Número de brigadistas o funcionarios que componen la patrulla.
 * **Misión en curso (si aplica):**
@@ -97,7 +97,7 @@ El panel se conecta automáticamente al servidor de tiempo real mediante el cana
 | Situación | Causa | Acción de Resolución |
 |---|---|---|
 | **Acceso Restringido (403)** | El usuario no posee el permiso `misiones:leer`. | Solicite al Administrador del sistema la incorporación del rol Encargado o la asignación del permiso en `/gestion/admin/permisos`. |
-| **"No se encontraron patrullas"** | No hay registros que coincidan con la delegación o estado seleccionado. | Presione el botón **"Limpiar Filtros"** para restablecer la vista completa. |
+| **"No se encontraron patrullas"** | No hay registros que coincidan con el cuadrante o estado seleccionado. | Presione el botón **"Limpiar Filtros"** para restablecer la vista completa. |
 | **Error de conexión con el servidor municipal** | Caída momentánea de red o indisponibilidad temporal del backend. | Verifique su conexión de red municipal y presione el botón **Actualizar**. |
 
 ---

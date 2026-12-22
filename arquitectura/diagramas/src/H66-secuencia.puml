@@ -54,7 +54,7 @@ else Firma JWT válida
       guard --> route: usuarioId
       route -> svc: obtenerUsuarioActivo(usuarioId)
       svc -> repo: obtenerUsuarioCompletoConPermisos(usuarioId)
-      repo -> db: SELECT usuario, roles, personal,\ndelegaciones, rol_permiso, permiso
+      repo -> db: SELECT usuario, roles, personal,\ncuadrantes, rol_permiso, permiso
       alt Usuario no encontrado o rol deshabilitado
         repo --> svc: null
         svc --> route: UnauthorizedError / ForbiddenError

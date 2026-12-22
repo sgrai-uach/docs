@@ -44,7 +44,7 @@ Al presionar el botón de desactivación, el sistema despliega el modal interact
 
 En esta ventana se exhibe de forma clara:
 - **Advertencia de Baja Lógica:** Explicación de que la unidad pasará a estado no disponible y no podrá recibir nuevos despachos.
-- **Ficha Resumen:** Nombre de la patrulla, código identificador, delegación territorial y funcionario líder.
+- **Ficha Resumen:** Nombre de la patrulla, código identificador, cuadrante territorial y funcionario líder.
 - **Liberación Inmediata de Recursos:** Detalle específico del vehículo institucional (marca, modelo y patente) y cantidad de funcionarios que retornarán a disponibilidad en el inventario comunal.
 - **Auditoría Inmutable:** Nota explícita informando que los informes y reportes técnicos emitidos previamente por la unidad se preservan inalterables para SENAPRED.
 

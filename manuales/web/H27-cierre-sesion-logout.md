@@ -23,7 +23,7 @@ Permitir a los funcionarios municipales y operadores de emergencias cerrar su se
                  ┌──────────────────────────────────────┐
                  │ Componente HeaderUserWidget:         │
                  │ - Identidad del funcionario activo   │
-                 │ - Badge de Rol y Delegación          │
+                 │ - Badge de Rol y Cuadrante          │
                  │ - Botón de acción: "Cerrar sesión"    │
                  └──────────────────┬───────────────────┘
                                     │

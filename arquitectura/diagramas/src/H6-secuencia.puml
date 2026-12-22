@@ -23,7 +23,7 @@ end box
 
 == 1. Ingreso de datos en formulario ==
 
-user -> ui: Abre modal y completa código/patente, nombre, tipo,\ndelegación y stock total
+user -> ui: Abre modal y completa código/patente, nombre, tipo,\ncuadrante y stock total
 ui -> hook: handleSubmit(payload)
 hook -> hook: Validación preliminar con esquema Zod
 
@@ -64,7 +64,7 @@ else Sesión válida
         hook --> ui: Muestra error en campo código
       else Código disponible
         repo -> db: BEGIN
-        repo -> db: INSERT INTO recurso\n(id, codigo, nombre, tipo, delegacion_id, creado_por_id,\nstock_total, stock_disponible, estado, activo)\nVALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $6, 'DISPONIBLE', true)\nRETURNING *
+        repo -> db: INSERT INTO recurso\n(id, codigo, nombre, tipo, cuadrante_id, creado_por_id,\nstock_total, stock_disponible, estado, activo)\nVALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $6, 'DISPONIBLE', true)\nRETURNING *
         db --> repo: nuevo recurso
         repo -> db: COMMIT
         repo --> svc: RecursoDTO

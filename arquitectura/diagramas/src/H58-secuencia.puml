@@ -44,7 +44,7 @@ else Sesión válida
     service --> ui: Error de permisos
     ui --> user: Mensaje "Sin permisos para crear"
   else Permiso válido
-    route -> route: Validar body con esquema Zod\n(nombre, nivel_riesgo, latitud, longitud, delegacion_id)
+    route -> route: Validar body con esquema Zod\n(nombre, nivel_riesgo, latitud, longitud, cuadrante_id)
     alt Datos inválidos o coordenadas fuera de rango
       route --> service: 400 Bad Request
       service --> ui: Errores de validación
@@ -53,7 +53,7 @@ else Sesión válida
       route -> svc: crear(dto, usuarioId)
       svc -> repo: insertarPuntoCritico(dto)
       repo -> db: BEGIN
-      repo -> db: INSERT INTO prevencion\n(id, nombre, delegacion_id, nivel_riesgo,\nubicacion, activo, creado_en)\nVALUES (gen_random_uuid(), $1, $2, $3,\nST_SetSRID(ST_MakePoint(lng, lat), 4326), true, CURRENT_TIMESTAMP)\nRETURNING *
+      repo -> db: INSERT INTO prevencion\n(id, nombre, cuadrante_id, nivel_riesgo,\nubicacion, activo, creado_en)\nVALUES (gen_random_uuid(), $1, $2, $3,\nST_SetSRID(ST_MakePoint(lng, lat), 4326), true, CURRENT_TIMESTAMP)\nRETURNING *
       db --> repo: nuevo registro prevencion
       repo -> db: COMMIT
       repo --> svc: PuntoCriticoDTO

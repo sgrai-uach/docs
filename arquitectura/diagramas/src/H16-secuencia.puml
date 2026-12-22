@@ -23,7 +23,7 @@ end box
 == 1. Consulta de patrullas verificadoras ==
 
 user -> ui: Accede a Operaciones > Patrullas Verificadoras
-ui -> hook: cargarPatrullas({ estado, delegacionId })
+ui -> hook: cargarPatrullas({ estado, cuadranteId })
 hook -> service: listarPatrullas(filtros)
 service -> route: GET /api/patrullas\n(cookie HttpOnly sgrai_auth_token)
 route -> guard: Validar JWT HS256, token_version y activo
@@ -43,7 +43,7 @@ else Sesión válida
   else Permiso válido
     route -> svc: listarConDisponibilidad(filtros)
     svc -> repo: consultarPatrullas(filtros)
-    repo -> db: SELECT p.id, p.codigo, p.nombre, p.estado,\nd.nombre AS delegacion, u.rut AS lider_rut,\nCOUNT(pp.personal_id) AS total_integrantes,\nST_AsGeoJSON(p.ultima_ubicacion) AS ubicacion\nFROM patrulla_verificadora p\nLEFT JOIN delegacion d ON p.delegacion_id = d.id\nLEFT JOIN usuario u ON p.lider_usuario_id = u.id\nLEFT JOIN patrulla_personal pp ON p.id = pp.patrulla_id\nWHERE p.activo = true\nGROUP BY p.id, d.nombre, u.rut
+    repo -> db: SELECT p.id, p.codigo, p.nombre, p.estado,\nd.nombre AS cuadrante, u.rut AS lider_rut,\nCOUNT(pp.personal_id) AS total_integrantes,\nST_AsGeoJSON(p.ultima_ubicacion) AS ubicacion\nFROM patrulla_verificadora p\nLEFT JOIN cuadrante d ON p.cuadrante_id = d.id\nLEFT JOIN usuario u ON p.lider_usuario_id = u.id\nLEFT JOIN patrulla_personal pp ON p.id = pp.patrulla_id\nWHERE p.activo = true\nGROUP BY p.id, d.nombre, u.rut
     db --> repo: patrullas con estado operativo
     repo --> svc: PatrullaDTO[]
     svc --> route: { data, meta }

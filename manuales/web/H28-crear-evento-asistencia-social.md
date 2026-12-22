@@ -59,7 +59,7 @@ La cartografía y el campo de dirección se encuentran **completamente sincroniz
    * Haga clic o arrastre el marcador sobre la cartografía comunal OpenStreetMap / Leaflet en el punto exacto de la vivienda afectada.
    * El sistema resolverá inmediatamente la dirección correspondiente mediante geocodificación inversa y **escribirá la dirección de referencia automáticamente** en el campo de texto, además de actualizar los valores de **Latitud** y **Longitud**.
 3. **Botón "Centrar en Valdivia":** Restablece el mapa al centro urbano comunal (-39.8142, -73.2459) en caso de desorientación.
-4. **Delegación Territorial (Opcional):** Permite asignar la delegación municipal correspondiente (Norte, Sur, Costa o Calle Calle).
+4. **Cuadrante Territorial (Opcional):** Permite asignar el cuadrante municipal correspondiente (Norte, Sur, Costa o Calle Calle).
 
 ---
 

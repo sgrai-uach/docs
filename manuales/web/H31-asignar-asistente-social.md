@@ -36,7 +36,7 @@ Permitir al **Encargado** asignar formalmente un profesional con rol `ASISTENTE_
 
 ### Paso 3: Seleccionar Profesional Disponible
 1. Se abrirá el modal **Asignar Asistente Social** con el resumen del caso (código, prioridad y dirección).
-2. El listado muestra únicamente profesionales con rol `ASISTENTE_SOCIAL` y estado operativo **Disponible**, junto con su delegación y cantidad de fichas FIBE activas.
+2. El listado muestra únicamente profesionales con rol `ASISTENTE_SOCIAL` y estado operativo **Disponible**, junto con su cuadrante y cantidad de fichas FIBE activas.
 3. Opcionalmente, utilizar el buscador por nombre o RUT, o presionar **Actualizar** para refrescar la disponibilidad en tiempo real.
 4. Seleccionar al asistente social deseado y presionar **Confirmar Asignación**.
 

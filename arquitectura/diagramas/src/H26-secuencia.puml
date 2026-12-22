@@ -36,11 +36,11 @@ else Parámetros de filtro inválidos (Zod)
   route --> service: 400 Bad Request
 else Autorizado
   route -> biz: listarPersonal(filtros)
-  biz -> db: SELECT u.id, u.nombres, u.apellidos, u.email,\nu.telefono, u.estado_operativo, d.nombre AS delegacion\nFROM usuario u\nJOIN rol r ON r.id = u.rol_id\nLEFT JOIN delegacion d ON d.id = u.delegacion_id\nWHERE u.activo = true\nAND r.codigo = 'ASISTENTE_SOCIAL'\nAND u.estado_operativo = 'disponible'\nORDER BY u.apellidos ASC, u.nombres ASC
+  biz -> db: SELECT u.id, u.nombres, u.apellidos, u.email,\nu.telefono, u.estado_operativo, d.nombre AS cuadrante\nFROM usuario u\nJOIN rol r ON r.id = u.rol_id\nLEFT JOIN cuadrante d ON d.id = u.cuadrante_id\nWHERE u.activo = true\nAND r.codigo = 'ASISTENTE_SOCIAL'\nAND u.estado_operativo = 'disponible'\nORDER BY u.apellidos ASC, u.nombres ASC
   db --> biz: Lista de asistentes sociales disponibles
   biz --> route: { data, meta }
   route --> service: 200 OK
-  service --> ui: Puebla selector con nombre y delegación
+  service --> ui: Puebla selector con nombre y cuadrante
   alt Lista vacía
     ui --> user: Muestra estado vacío "Sin asistentes disponibles"
   else Con profesionales disponibles

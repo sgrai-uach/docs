@@ -47,7 +47,7 @@ En esta ventana se exhibe:
 - Denominación e identificador del recurso.
 - Clasificación del activo (*Vehículo o Maquinaria* / *Material o Insumo*).
 - Cantidades registradas (Inventario total, disponibles y en terreno).
-- Procedencia territorial (Delegación asignada o Reserva Central).
+- Procedencia territorial (Cuadrante asignada o Reserva Central).
 - Mensaje de advertencia breve sobre auditoría SENAPRED.
 
 ### Paso 2: Validación y Confirmación Definitiva

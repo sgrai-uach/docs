@@ -10,7 +10,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que consolide en tiempo real el consumo de inventario municipal, las alertas de bajo stock (`BAJO_STOCK`), las tendencias mensuales de incidentes por estado y tipología, y los tiempos promedio de respuesta y resolución por delegación territorial.
+Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que consolide en tiempo real el consumo de inventario municipal, las alertas de bajo stock (`BAJO_STOCK`), las tendencias mensuales de incidentes por estado y tipología, y los tiempos promedio de respuesta y resolución por cuadrante territorial.
 
 ---
 
@@ -24,8 +24,8 @@ Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que
    - **Tiempo Resolución Prom.:** Tiempo promedio desde el reporte hasta el cierre formal (`Resuelto`) del incidente.
 2. **Incidentes Mensuales (Por estado / Por tipología):** Gráfico de barras apiladas por mes calendario con selector de agrupación y vista de desglose cuando se consulta un único mes. Permite hacer clic en un estado de la leyenda para filtrar el dashboard (*cross-filtering*).
 3. **Incidentes por Tipología:** Ranking horizontal proporcional de categorías de afectación con indicador de tipología predominante y cobertura del top 3.
-4. **Tiempos Promedio por Delegación:** Comparativa gráfica y tabla resumen exacta entre tiempo de respuesta inicial y resolución por delegación territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`). Al hacer clic en una delegación, filtra el dashboard por ese territorio.
-5. **Consumo de Inventario y Alertas (Alertas / Por delegación):** Barra proporcional por estado operativo del equipamiento con pestañas para inspeccionar tanto las alertas de reposición como el porcentaje de consumo por delegación.
+4. **Tiempos Promedio por Cuadrante:** Comparativa gráfica y tabla resumen exacta entre tiempo de respuesta inicial y resolución por cuadrante territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`). Al hacer clic en un cuadrante, filtra el dashboard por ese territorio.
+5. **Consumo de Inventario y Alertas (Alertas / Por cuadrante):** Barra proporcional por estado operativo del equipamiento con pestañas para inspeccionar tanto las alertas de reposición como el porcentaje de consumo por cuadrante.
 
 ---
 
@@ -33,7 +33,7 @@ Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que
 
 1. **Ingresar al módulo:** Desde el menú lateral en la sección **Estratégico → Dashboard y Reportes**, o desde el Portal de Gestión en la tarjeta **Dashboard Estratégico**.
 2. **Seleccionar período rápido:** Use los botones **Mes actual**, **Trimestre**, **Año** o **Personalizado** en la cabecera superior de filtros. El rango por defecto al ingresar sin parámetros es **Mes actual**.
-3. **Segmentar y explorar:** Combine el período con **Delegación Municipal**, **Estado**, **Evento ATP**, **Búsqueda libre** o haga clic directamente en una delegación o estado dentro de los gráficos. Todos los filtros se sincronizan con la URL del navegador para compartir enlaces o navegar hacia **Ver misiones del período** preservando el contexto.
+3. **Segmentar y explorar:** Combine el período con **Cuadrante Municipal**, **Estado**, **Evento ATP**, **Búsqueda libre** o haga clic directamente en un cuadrante o estado dentro de los gráficos. Todos los filtros se sincronizan con la URL del navegador para compartir enlaces o navegar hacia **Ver misiones del período** preservando el contexto.
 4. **Actualizar o limpiar filtros:** Pulse **Actualizar** para refrescar los cálculos desde el servidor o **Limpiar Filtros** para volver al estado inicial.
 
 ---
@@ -49,4 +49,4 @@ Proveer al **Supervisor Estratégico** un tablero analítico de solo lectura que
 ## 5. Relación con Otros Repositorios
 
 - **API Backend (`sgrai-api`):** Consume el endpoint `GET /api/dashboard/estadisticas` protegido por `dashboard:estadisticas:leer` y documentado en [`reporteria-y-analitica.md`](../../../api/docs/api/reporteria-y-analitica.md).
-- **Filtros transversales (H51):** Al navegar desde el Dashboard hacia **Supervisión de Misiones** (`/gestion/supervisor/misiones`) en la barra lateral, los filtros transversales activos (`delegacionId`, `fechaDesde`, `fechaHasta`, `eventoAtpId`, `busqueda`) se preservan automáticamente.
+- **Filtros transversales (H51):** Al navegar desde el Dashboard hacia **Supervisión de Misiones** (`/gestion/supervisor/misiones`) en la barra lateral, los filtros transversales activos (`cuadranteId`, `fechaDesde`, `fechaHasta`, `eventoAtpId`, `busqueda`) se preservan automáticamente.

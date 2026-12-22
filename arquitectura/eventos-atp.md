@@ -32,7 +32,7 @@ Página /gestion/admin/eventos-atp
 ### `GET /api/eventos-atp`
 
 - Paginación H34: `page`, `limit`, `meta`, `total`, `totalPages`.
-- Filtros: `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `busqueda`. El parámetro `delegacionId` existe en la API, pero no se expone en la interfaz H62.
+- Filtros: `estado`, `tipoAmenaza`, `fechaDesde`, `fechaHasta`, `busqueda`. El parámetro `cuadranteId` existe en la API, pero no se expone en la interfaz H62.
 - Semántica de fechas: superposición de vigencia.
 - Respuesta vacía: `200` con `data: []`, `total: 0`, `meta.total: 0`.
 - Cada elemento incluye `totalVinculados`, calculado con agregación por tabla.
@@ -102,7 +102,7 @@ Al recargar la página se reconstruye el estado desde la URL.
 | Componente | Responsabilidad |
 |---|---|
 | `EventosAtpFiltros` | Controles, chips y limpieza de filtros |
-| `EventosAtpTabla` | Tabla, badges, delegaciones y navegación |
+| `EventosAtpTabla` | Tabla, badges, cuadrantes y navegación |
 | `EventoAtpNivelBadge` | Badge temático de nivel de alerta |
 | `EventoAtpResumenDrawer` | Drawer y contadores agregados |
 | `EventosAtpEmptyState` | Estado vacío institucional |
@@ -152,9 +152,9 @@ Las entidades ya cerradas (`RESUELTO`, `NO_ABORDABLE`, `COMPLETADA`, `CANCELADA`
 
 - Requiere `eventos_atp:editar` o rol Administrador.
 - Contrato parcial: al menos un campo editable.
-- Campos: nombre, descripción, tipo de amenaza, nivel de alerta, fechas y delegaciones.
+- Campos: nombre, descripción, tipo de amenaza, nivel de alerta, fechas y cuadrantes.
 - `codigo` es inmutable.
-- Sincroniza `evento_atp_delegacion` por diferencia dentro de una transacción.
+- Sincroniza `evento_atp_cuadrante` por diferencia dentro de una transacción.
 - Registra `actualizado_en = CURRENT_TIMESTAMP` y `actualizado_por_id`.
 - Emite `evento_atp:actualizado` a `admin`, `encargado`, `supervisor` y `mapa`.
 

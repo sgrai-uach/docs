@@ -290,7 +290,7 @@ Este script invoca `openapi-typescript` apuntando a `${API_SPEC_URL:-http://loca
 | `PUT` | `/api/recursos/{id}` | JWT (`recursos:editar`) | Modificación de stock o datos de recurso logístico. | `200`, `400`, `401`, `403`, `404` |
 | `DELETE` | `/api/recursos/{id}` | JWT (`recursos:eliminar`)| Baja lógica de recurso municipal. | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/personal` | JWT Bearer | Nómina de personal municipal, operadores y brigadistas. | `200`, `401`, `403` |
-| `POST` | `/api/personal` | JWT (`personal:crear`) | Registro de nuevo funcionario y vinculación a delegación. | `201`, `400`, `401`, `403` |
+| `POST` | `/api/personal` | JWT (`personal:crear`) | Registro de nuevo funcionario y vinculación a cuadrante. | `201`, `400`, `401`, `403` |
 | `GET` | `/api/personal/{id}` | JWT Bearer | Ficha de funcionario con rol institucional y cuadrilla. | `200`, `401`, `404` |
 | `PATCH` | `/api/personal/{id}` | JWT (`personal:editar`)| Edición parcial de datos o estado de funcionario. | `200`, `400`, `401`, `403`, `404` |
 | `DELETE` | `/api/personal/{id}` | JWT (`personal:eliminar`)| Desactivación de funcionario en el sistema. | `200`, `401`, `403`, `404` |
@@ -315,7 +315,7 @@ Este script invoca `openapi-typescript` apuntando a `${API_SPEC_URL:-http://loca
 #### H. Catálogos Maestros
 | Método | Ruta Canónica | Autenticación | Propósito Operativo | Códigos HTTP |
 |---|---|---|---|---|
-| `GET` | `/api/catalogos` | Pública / JWT | Catálogo maestro de delegaciones territoriales, estados y prioridades. | `200` |
+| `GET` | `/api/catalogos` | Pública / JWT | Catálogo maestro de cuadrantes territoriales, estados y prioridades. | `200` |
 
 ---
 
@@ -368,7 +368,7 @@ npm run db:migrate
   - Opciones CLI: `--only=<id1,id2>`, `--skip=<id>`, `--clean` (limpia y recrea fixtures QA), `--force-production` (anula guardia de entorno).
 - **Cuentas de desarrollo sembradas (`Valdivia2026!`):**
   - `admin@valdivia.cl` (`ADMIN`), `encargado@valdivia.cl` (`ENCARGADO`), `supervisor@valdivia.cl` (`SUPERVISOR` / *Encargado Comunal*), `callcenter@valdivia.cl` (`CALL_CENTER`).
-  - `lider.norte@valdivia.cl`, `lider.sur@valdivia.cl`, `lider.costa@valdivia.cl`, `lider.callecalle@valdivia.cl` (`LIDER_CUADRANTE` por polígono).
+  - `lider.norte@valdivia.cl`, `lider.sur@valdivia.cl`, `lider.costa@valdivia.cl`, `lider.callecalle@valdivia.cl` (`LIDER_CUADRANTE` por cuadrante).
   - `delegado@valdivia.cl` (`DELEGADO_CUADRILLA`), `pedro.patrulla@valdivia.cl` (`PATRULLA_VERIFICADORA`), `asistente.social@valdivia.cl` (`ASISTENTE_SOCIAL`).
 
 ### 7.2 Respaldos Lógicos y Restauración

@@ -68,7 +68,7 @@ Al ingresar a `/gestion/admin/eventos-atp` se muestra una tabla con:
 | Clasificación | Tipo de amenaza y badge de nivel de alerta |
 | Vigencia | Fecha y hora de inicio y término |
 | Estado | Activo, Finalizado o Cancelado |
-| Delegaciones | Delegaciones afectadas o “Comunal centralizado” |
+| Cuadrantes | Cuadrantes afectadas o “Comunal centralizado” |
 | Entidades | Total de entidades vinculadas |
 | Acciones | Enlaces “Ver detalle” y “Editar” (este último para eventos activos y usuarios con `eventos_atp:editar`) |
 
@@ -126,7 +126,7 @@ Al hacer clic sobre una fila, o al presionar `Enter` o `Espacio` con la fila enf
 - Estado y nivel de alerta.
 - Tipo de amenaza.
 - Fechas de inicio y término.
-- Delegaciones afectadas o alcance comunal.
+- Cuadrantes afectadas o alcance comunal.
 - Descripción.
 - Contadores de entidades asociadas:
   - Incidentes.

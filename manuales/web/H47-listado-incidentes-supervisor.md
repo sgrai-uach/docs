@@ -35,7 +35,7 @@ Permitir al **Supervisor Estratégico** consultar el listado completo y actualiz
 3. También puede acceder directamente mediante la URL `/gestion/supervisor/incidentes`.
 
 ### Paso 2: Lectura de la Tabla y Ordenamiento Institucional
-La vista consulta `GET /api/incidentes?vista=supervision`, entregando alcance comunal completo (todas las delegaciones territoriales) ordenado automáticamente por prioridad operativa:
+La vista consulta `GET /api/incidentes?vista=supervision`, entregando alcance comunal completo (todos los cuadrantes territoriales) ordenado automáticamente por prioridad operativa:
 1. Primero los incidentes **activos** (`En atención` → `En verificación` → `Reportado`).
 2. Luego los incidentes **cerrados** (`Resuelto`, `No abordable`), desempatados por fecha de creación descendente.
 
@@ -46,7 +46,7 @@ Cada fila despliega **7 columnas estandarizadas**:
 | **Código / Folio** | Código interno oficial del incidente (ej. `INC-2026-0101`) acompañado del código de seguimiento ciudadano como referencia secundaria. |
 | **Tipología** | Tipo de afectación categorizada (ej. *Inundación*, *Caída de Árbol*) y dirección de referencia. |
 | **Prioridad** | Chip semántico institucional (`Crítica`, `Alta`, `Media`, `Baja`). |
-| **Delegación territorial** | Delegación municipal correspondiente (*Norte*, *Sur*, *Costa*, *Calle Calle*). |
+| **Cuadrante territorial** | Cuadrante municipal correspondiente (*Norte*, *Sur*, *Costa*, *Calle Calle*). |
 | **Estado canónico** | Chip semántico del ciclo de vida (`Reportado`, `En verificación`, `En atención`, `Resuelto`, `No abordable`). |
 | **Fecha y hora de creación** | Marca temporal formateada en `es-CL` (zona horaria `America/Santiago`). |
 | **Tiempo transcurrido** | Para incidentes **activos**: tiempo en curso desde la creación hasta el momento actual (*En curso*). Para incidentes **cerrados**: duración total desde la creación hasta la fecha de cierre (*Al cierre*; si un registro histórico no posee `fechaCierre`, se utiliza su última fecha de actualización como respaldo). |
@@ -54,7 +54,7 @@ Cada fila despliega **7 columnas estandarizadas**:
 ### Paso 3: Filtrado y Sincronización con la URL
 Utilice la barra colapsable **Filtros de Incidentes Comunales** para acotar la consulta directamente en el servidor:
 1. **Búsqueda libre:** busque por folio, código de seguimiento, dirección o descripción (con *debounce* automático).
-2. **Delegación municipal:** filtre por una delegación territorial específica.
+2. **Cuadrante municipal:** filtre por un cuadrante territorial específica.
 3. **Estado canónico:** filtre por cualquiera de los 5 estados oficiales.
 4. **Prioridad:** filtre por `Crítica`, `Alta`, `Media` o `Baja`.
 5. **Tipología:** filtre por el catálogo oficial de tipos de afectación.
@@ -77,8 +77,8 @@ En el pie de la tabla encontrará el control estándar de paginación (H34) con:
 1. Haga clic sobre cualquier fila de la tabla (o navegue con `Tab` y presione `Enter` o `Espacio`).
 2. Se abrirá un **panel lateral informativo** que carga el detalle completo desde `GET /api/incidentes/{id}` con las siguientes secciones:
    - **Cabecera:** folio, badge *Solo lectura*, estado canónico, prioridad e indicador FIBE si corresponde.
-   - **Resumen del Incidente:** tipología, delegación, canal de ingreso, fecha de creación, tiempo transcurrido / duración al cierre y descripción inicial.
-   - **Ubicación Geográfica (Solo Lectura):** dirección, delegación, coordenadas GPS y **mapa Leaflet de solo lectura** (sin marcadores arrastrables ni edición de coordenadas).
+   - **Resumen del Incidente:** tipología, cuadrante, canal de ingreso, fecha de creación, tiempo transcurrido / duración al cierre y descripción inicial.
+   - **Ubicación Geográfica (Solo Lectura):** dirección, cuadrante, coordenadas GPS y **mapa Leaflet de solo lectura** (sin marcadores arrastrables ni edición de coordenadas).
    - **Resumen Técnico y Cierre:** cuando el incidente está resuelto, cerrado o cuenta con evaluaciones en terreno, muestra fecha de cierre, estado final del terreno, horas hombre registradas, dictamen técnico, motivo de *No abordable* (si aplica), detalle del último reporte (incluyendo materiales consumidos) e historial de reportes de terreno.
    - **Bitácora Operativa del Incidente:** hitos registrados en orden cronológico.
    - **Misiones Asociadas, Recursos Logísticos, Asistencia Social (FIBE) y Evidencias:** contexto operativo completo en modo estrictamente informativo (incluyendo justificación de rechazo si alguna misión fue rechazada).

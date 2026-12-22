@@ -8,7 +8,7 @@ Este documento es la **fuente de verdad técnica y arquitectónica** de la base 
 
 ---
 
-- **Auditoría de Exportaciones SENAPRED (H46 — Migraciones `101_supervisor_permiso_senapred_y_auditoria.ts` y `102_informe_alfa_senapred_oficial.ts`):** Tabla `auditoria_exportacion_reporte` que registra cada generación de Informe Alfa 37G (`tipo_reporte`, `formato` `PDF`/`CSV`, `usuario_id`, `fecha_desde`, `fecha_hasta`, `delegacion_id`, `evento_atp_id`, `filtros_aplicados`, `resumen_metricas`, `nombre_archivo`, `creado_en`), junto con el permiso RBAC `reportes:senapred:exportar` asignado a `SUPERVISOR` y `ADMIN`.
+- **Auditoría de Exportaciones SENAPRED (H46 — Migraciones `101_supervisor_permiso_senapred_y_auditoria.ts` y `102_informe_alfa_senapred_oficial.ts`):** Tabla `auditoria_exportacion_reporte` que registra cada generación de Informe Alfa 37G (`tipo_reporte`, `formato` `PDF`/`CSV`, `usuario_id`, `fecha_desde`, `fecha_hasta`, `cuadrante_id`, `evento_atp_id`, `filtros_aplicados`, `resumen_metricas`, `nombre_archivo`, `creado_en`), junto con el permiso RBAC `reportes:senapred:exportar` asignado a `SUPERVISOR` y `ADMIN`.
 
 ## 1. Arquitectura y Stack de Persistencia
 
@@ -70,7 +70,7 @@ A diferencia de un sistema administrativo tradicional, el SGRAI fue modelado des
    - **`Beneficio`:** Asignación y entrega de subsidios, materiales de construcción, techumbres, canastas o ayudas de emergencia articuladas con la DGRD (Dirección de Gestión del Riesgo de Desastres) mediante la Ficha Básica de Emergencia (FIBE).
 
 5. **Organización, Seguridad y Notificaciones:**
-   - **`Delegación`:** Sede territorial operativa (Norte, Sur, Costa, Calle Calle).
+   - **`Cuadrante`:** Sede territorial operativa (Norte, Sur, Costa, Calle Calle).
    - **`Usuario`:** Cuenta de acceso institucional con credenciales y rol RBAC.
    - **`Personal`:** Ficha técnica y funcional del trabajador municipal (especialidad, estado operativo).
    - **`Rol` / `Permiso` / `RolPermiso`:** Matriz de control de acceso basada en roles.
@@ -85,7 +85,7 @@ A diferencia de un sistema administrativo tradicional, el SGRAI fue modelado des
 | **Rol** | `rol` | Migración 001 | Seguridad | Roles RBAC del sistema. |
 | **Permisos** | `permiso` | Migración 001 | Seguridad | Facultades y permisos granulares. |
 | **RolPermiso** | `rol_permiso` | Migración 001 | Seguridad | Pivote N:M entre roles y permisos. |
-| **Delegación** | `delegacion` | Migración 001 | Organización | 4 delegaciones comunales de Valdivia. |
+| **Cuadrante** | `cuadrante` | Migración 001 | Organización | 4 cuadrantes comunales de Valdivia. |
 | **Personal** | `personal` | Migración 002 / 025 | Operaciones | Ficha **opcional** de perfil de terreno (1:0..1 con usuario). La disponibilidad vive en `usuario.estado_operativo` (H11). |
 | *(Auditoría)* | `log_cambios_usuarios` | Migración 002 | Seguridad | Traza histórica de cambios a usuarios. |
 | *(Recuperación Contraseña)* | `token_recuperacion_contrasena` | Migración 023 | Seguridad | Tokens efímeros (SHA-256) de un solo uso para restablecimiento autónomo (HU-65). |
@@ -93,7 +93,7 @@ A diferencia de un sistema administrativo tradicional, el SGRAI fue modelado des
 | **Fuente del incidente** | `fuente_incidente` | Migración 003 | Incidentes | Canales de ingreso estandarizados. |
 | **Tipo Incidente** | `tipo_incidente` | Migración 003 | Incidentes | Catálogo de tipos de emergencia. |
 | *(Triage Call Center)* | `aviso_incidente` | Migración 003 | Incidentes | Bandeja de avisos preliminares y detección de duplicados. |
-| **Incidente** | `incidente` | Migración 004 / 094 | Incidentes | Registro central formal bajo metodología ICS. Índices multicriterio H51 (`idx_incidente_delegacion_estado_creado_en`, `idx_incidente_evento_atp_creado_en`) en Migración `094`. |
+| **Incidente** | `incidente` | Migración 004 / 094 | Incidentes | Registro central formal bajo metodología ICS. Índices multicriterio H51 (`idx_incidente_cuadrante_estado_creado_en`, `idx_incidente_evento_atp_creado_en`) en Migración `094`. |
 | **Adjunto** | `adjunto` | Migración 004 / 011 | Evidencia | Archivos y fotos vinculadas a avisos, incidentes o reportes de terreno. |
 | **Recurso** | `recurso` | Migración 005 | Recursos | Maquinaria, motobombas y vehículos. |
 | **Patrulla Verificadora** | `patrulla_verificadora`| Migración 006 | Operaciones | Unidades tácticas de evaluación preliminar. |
@@ -108,7 +108,7 @@ A diferencia de un sistema administrativo tradicional, el SGRAI fue modelado des
 | **Asistencia Social** | `evento_asistencia_social` | Migración 022 / 059 / 060 / 063 / 064 / 075 | Eventos ATP / Asistencia Social | Eventos excepcionales de vulnerabilidad social, derivaciones post-incidente resuelto (HU-25), requerimientos FIBE (HU-28), auditoría de asignación y cierre formal con dictamen (HU-72 / DGRD). |
 | **Disponibilidad (enum)** | `estado_operativo` | Migración 002 / 025 | Operaciones | Enum de disponibilidad del funcionario (`disponible`, `en_mision`, `en_patrulla`, `descanso`, `licencia`, `inactivo`), normalizado a `usuario.estado_operativo` (H11). |
 | **Permisos de Personal** | `permiso` / `rol_permiso` | Migración 029 | Seguridad | `personal:leer`, `personal:crear`, `personal:gestionar` (H11). |
-| **Evento ATP** | `evento_atp` / `evento_atp_delegacion` | Migración 053 / 056 / 065 / 078 / 079 | Eventos ATP | Agrupación macro de incidentes / eventos climáticos mayores y alertas comunales (H60–H64). |
+| **Evento ATP** | `evento_atp` / `evento_atp_cuadrante` | Migración 053 / 056 / 065 / 078 / 079 | Eventos ATP | Agrupación macro de incidentes / eventos climáticos mayores y alertas comunales (H60–H64). |
 | **Auditoría de Seguridad** | `auditoria_seguridad` | Migración 081 | Seguridad (PCG-09) | Registro persistente de eventos de autenticación, RBAC, CSRF, Socket.IO y bajas sin PII ni secretos. |
 | **Rate-Limit Compartido** | `rate_limit_buckets` | Migración 082 | Seguridad (PCG-02) | Contadores atómicos compartidos multi-instancia ante indisponibilidad de Redis. |
 | **Revocación JWT** | `jwt_revocados` | Migración 082 | Seguridad (PCG-02) | Lista de revocación por `jti` compartida entre instancias cuando Redis no está disponible. |
@@ -119,13 +119,13 @@ El siguiente diagrama refleja la arquitectura relacional activa y su articulaci�
 
 ```mermaid
 erDiagram
-    DELEGACION ||--o{ USUARIO : "pertenece_a"
-    DELEGACION ||--o{ PERSONAL : "asignado_a"
-    DELEGACION ||--o{ PATRULLA_VERIFICADORA : "opera_en"
-    DELEGACION ||--o{ CUADRILLA : "opera_en"
-    DELEGACION ||--o{ RECURSO : "almacenado_en"
-    DELEGACION ||--o{ INCIDENTE : "ocurre_en"
-    DELEGACION ||--o{ PREVENCION : "situa_en"
+    CUADRANTE ||--o{ USUARIO : "pertenece_a"
+    CUADRANTE ||--o{ PERSONAL : "asignado_a"
+    CUADRANTE ||--o{ PATRULLA_VERIFICADORA : "opera_en"
+    CUADRANTE ||--o{ CUADRILLA : "opera_en"
+    CUADRANTE ||--o{ RECURSO : "almacenado_en"
+    CUADRANTE ||--o{ INCIDENTE : "ocurre_en"
+    CUADRANTE ||--o{ PREVENCION : "situa_en"
 
     ROL ||--o{ USUARIO : "asigna_rol"
     ROL ||--o{ ROL_PERMISO : "contiene"
@@ -214,18 +214,20 @@ Pivote N:M entre roles y permisos.
 | `asignado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Momento de asignación. |
 | **PK** | `(rol_id, permiso_id)` | | | Llave primaria compuesta. |
 
-#### Tabla: `delegacion`
-Representa las cuatro delegaciones territoriales de la Municipalidad de Valdivia.
+#### Tabla: `cuadrante`
+Representa los cuadrantes territoriales dinámicos de la Municipalidad de Valdivia (estandarizado en Migración `089_estandarizacion_integral_cuadrantes`; incluye las vistas compatibles `cuadrantes` y `eventos_atp_cuadrantes`).
 
 | Columna | Tipo | Nulo | Por Defecto | Descripción |
 |---|---|---|---|---|
-| `id` | `UUID` | NO | `gen_random_uuid()` | Identificador único de la delegación. |
-| `codigo` | `VARCHAR(50)` | NO | — | Código canónico (`DEL_NORTE`, `DEL_SUR`, `DEL_COSTA`, `DEL_CALLE_CALLE`). Unique. |
+| `id` | `UUID` | NO | `gen_random_uuid()` | Identificador único del cuadrante. |
+| `codigo` | `VARCHAR(50)` | NO | — | Código canónico (`CUA_NORTE`, `CUA_SUR`, `CUA_COSTA`, `CUA_CALLE_CALLE`, etc.). Unique. |
 | `nombre` | `VARCHAR(100)` | NO | — | Nombre institucional oficial. Unique. |
 | `direccion` | `TEXT` | SÍ | `NULL` | Dirección física de la sede. |
-| `descripcion` | `TEXT` | SÍ | `NULL` | Sectores o cuadrantes que abarca. |
-| `limite` | `GEOMETRY(MultiPolygon, 4326)` | SÍ | `NULL` | Polígono límite territorial de la delegación con índice GIST `idx_delegacion_limite` y `CHECK (limite IS NULL OR ST_IsValid(limite))` (Migración 098 / HU-49). |
-| `activo` | `BOOLEAN` | NO | `true` | Estado operativo de la delegación. |
+| `descripcion` | `TEXT` | SÍ | `NULL` | Sectores o zonas que abarca el cuadrante. |
+| `color` | `VARCHAR(7)` | NO | `'#1B6F7D'` | Color hexadecimal asignado para trazado cartográfico. |
+| `textura` | `VARCHAR(32)` | NO | `'SOLIDO'` | Textura SVG/borde accesible para daltonismo (`SOLIDO`, `DIAGONAL_DER`, `DIAGONAL_IZQ`, `CUADRICULA`, `PUNTOS`, `HORIZONTAL`, `VERTICAL`, `ROMBOS`). |
+| `limite` | `GEOMETRY(MultiPolygon, 4326)` | SÍ | `NULL` | Geometría límite territorial del cuadrante con índice GIST `idx_cuadrante_limite` y `CHECK (limite IS NULL OR ST_IsValid(limite))` (Migraciones `073` / `089`). |
+| `activo` | `BOOLEAN` | NO | `true` | Estado operativo del cuadrante. |
 | `creado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de creación. |
 | `actualizado_en`| `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de última modificación. |
 
@@ -250,7 +252,7 @@ Cuentas de usuario de funcionarios y operadores municipales.
 | `intentos_fallidos` | `INTEGER` | NO | `0` | Contador acumulativo de contraseñas erróneas consecutivas (protección contra ataques de fuerza bruta). |
 | `bloqueado_hasta`| `TIMESTAMPTZ` | SÍ | `NULL` | Marca temporal de inhabilitación temporal tras 5 intentos fallidos (bloqueo por 15 minutos). |
 | `rol_id` | `UUID` | NO | — | FK a `rol.id` (ON DELETE RESTRICT). |
-| `delegacion_id`| `UUID` | SÍ | `NULL` | FK a `delegacion.id` (ON DELETE SET NULL). |
+| `cuadrante_id`| `UUID` | SÍ | `NULL` | FK a `cuadrante.id` (ON DELETE SET NULL). |
 | `activo` | `BOOLEAN` | NO | `true` | Habilitación de acceso al sistema (baja lógica). **No es un estado operativo.** |
 | `estado_operativo`| `estado_operativo` (ENUM) | NO | `'disponible'` | **Disponibilidad actual** (`disponible`, `en_mision`, `en_patrulla`, `descanso`, `licencia`, `inactivo`). Índice `idx_usuario_estado_operativo`. |
 | `ultimo_acceso`| `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora del último login exitoso. |
@@ -270,9 +272,9 @@ administrativo **no** posee ficha de terreno.
 |---|---|---|---|---|
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador de la ficha de personal. |
 | `usuario_id` | `UUID` | NO | — | FK a `usuario.id` (ON DELETE CASCADE). Unique 1:0..1. |
-| `delegacion_id`| `UUID` | NO | — | FK a `delegacion.id` (ON DELETE RESTRICT). |
+| `cuadrante_id`| `UUID` | NO | — | FK a `cuadrante.id` (ON DELETE RESTRICT). |
 | `especialidad` | `VARCHAR(100)`| SÍ | `NULL` | Oficio/especialidad (motosierrista, electricista, etc.). |
-| `cargo` | `VARCHAR(100)`| SÍ | `NULL` | Cargo funcional en la cuadrilla o delegación. |
+| `cargo` | `VARCHAR(100)`| SÍ | `NULL` | Cargo funcional en la cuadrilla o cuadrante. |
 | `disponible_terreno`| `BOOLEAN`| NO | `true` | **Capacidad/aptitud** para salir a emergencias. `NULL` en la API cuando el usuario no posee ficha de terreno. |
 | `ultima_ubicacion` | `TEXT` | SÍ | `NULL` | Última referencia geográfica reportada. |
 | `ultima_actualizacion_ubicacion`| `TIMESTAMPTZ` | SÍ | `NULL` | Timestamp del último reporte GPS. |
@@ -381,7 +383,7 @@ Registro formal de incidente de emergencia gestionado bajo la metodología del S
 | `informante_id` | `UUID` | SÍ | `NULL` | FK a `informante.id` (ON DELETE SET NULL). |
 | `tipo_incidente_id` | `UUID` | SÍ | `NULL` | FK a `tipo_incidente.id` (ON DELETE SET NULL). |
 | `aviso_id` | `UUID` | SÍ | `NULL` | FK a `aviso_incidente.id` de origen (ON DELETE SET NULL). |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` territorial (ON DELETE SET NULL). |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` territorial (ON DELETE SET NULL). |
 | `fuente_incidente_id`| `UUID` | SÍ | `NULL` | FK a `fuente_incidente.id` (ON DELETE SET NULL). |
 | `tipo_afectacion` | `VARCHAR(100)`| SÍ | — | Categoría textual de la afectación principal. |
 | `descripcion` | `TEXT` | SÍ | `NULL` | Descripción operativa y técnica del incidente. |
@@ -444,7 +446,7 @@ Inventario de equipamiento, vehículos y maquinaria disponible para emergencias.
 | `ubicacion` | `GEOMETRY` | SÍ | — | Geometría PostGIS del almacén o base. |
 | `descripcion` | `TEXT` | SÍ | `NULL` | Especificaciones técnicas o marca/modelo. |
 | `detalles` | `JSONB` | NO | `'{}'` | Metadatos adicionales (número de serie, ficha de mantención). |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` donde se almacena el recurso. |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` donde se almacena el recurso. |
 | `creado_por_id` | `UUID` | NO | — | FK a `usuario.id` responsable del inventario. |
 | `actualizado_por_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` que modificó el recurso. |
 | `eliminado_por_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` que ejecutó la baja lógica (HU-9). |
@@ -460,7 +462,7 @@ Unidades tácticas ligeras de terreno destinadas a la verificación primaria del
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador de la patrulla verificadora. |
 | `nombre` | `VARCHAR(100)`| NO | — | Nombre identificador (ej. `Patrulla Alfa 1`). |
 | `estado` | `VARCHAR(50)` | NO | `'DISPONIBLE'` | Estado operativo (`DISPONIBLE`, `EN_VERIFICACION`, `NO_DISPONIBLE`). |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` base. |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` base. |
 | `usuario_lider_id`| `UUID` | SÍ | `NULL` | FK a `usuario.id` líder de patrulla. |
 | `creado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de conformación. |
 
@@ -472,7 +474,7 @@ Cuadrillas operativas municipales pesadas de intervención en terreno.
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador de la cuadrilla. |
 | `nombre` | `VARCHAR(100)`| NO | — | Nombre de la cuadrilla (ej. `Cuadrilla Vías y Calles`). |
 | `estado` | `VARCHAR(50)` | NO | `'DISPONIBLE'` | Estado operativo (`DISPONIBLE`, `EN_MISION`, `NO_DISPONIBLE`). |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` de adscripción. |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` de adscripción. |
 | `usuario_delegado_id`| `UUID` | SÍ | `NULL` | FK a `usuario.id` Delegado de Cuadrilla. |
 | `latitud` | `DECIMAL(10, 7)` | SÍ | `NULL` | Última latitud persistida de la cuadrilla en terreno (Migración 099 / HU-49). |
 | `longitud` | `DECIMAL(10, 7)` | SÍ | `NULL` | Última longitud persistida de la cuadrilla en terreno (Migración 099 / HU-49). |
@@ -521,7 +523,7 @@ Puntos críticos de mitigación y prevención geográfica comunal (Migraciones 0
 | `latitud` | `NUMERIC(10, 7)`| NO | — | Coordenada Y (latitud EPSG:4326) del punto crítico. |
 | `longitud` | `NUMERIC(10, 7)`| NO | — | Coordenada X (longitud EPSG:4326) del punto crítico. |
 | `ubicacion` | `GEOMETRY` | SÍ | — | Geometría PostGIS Point. |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` correspondiente. |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` correspondiente. |
 | `activo` | `BOOLEAN` | NO | `true` | Estado operativo de vigencia. Se actualiza a `false` en baja lógica (HU-56). |
 | `creado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de alta en el sistema. |
 | `eliminado_en` | `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora de baja lógica / soft delete (Migración 013 / HU-56). |
@@ -705,7 +707,7 @@ Gestiona el levantamiento de casos excepcionales de vulnerabilidad social y la d
 | `fecha_cierre` | `TIMESTAMPTZ` | SÍ | `NULL` | Fecha y hora del cierre formal del caso (H72). Se completa al pasar a `FINALIZADO`. |
 | `observaciones_cierre` | `TEXT` | SÍ | `NULL` | Resumen opcional del dictamen final registrado al cierre (H72). |
 | `incidente_id` | `UUID` | SÍ | `NULL` | FK a `incidente.id` (ON DELETE SET NULL). Nullable si es generado de manera autónoma. |
-| `delegacion_id` | `UUID` | SÍ | `NULL` | FK a `delegacion.id` territorial (ON DELETE SET NULL). |
+| `cuadrante_id` | `UUID` | SÍ | `NULL` | FK a `cuadrante.id` territorial (ON DELETE SET NULL). |
 | `asistente_social_id` | `UUID` | SÍ | `NULL` | FK a `usuario.id` (ON DELETE SET NULL). Profesional asistente social asignado al caso. |
 | `detalles_evaluacion` | `JSONB` | SÍ | `NULL` | Desglose demográfico por familia (`familias[]`), totales de grupos vulnerables, compromiso de vivienda y daños estimados (homologado con H38/H39, Migración `083`). `NULL` indica modo de estimación aproximada sin desglose familiar. |
 | `creado_por_id` | `UUID` | NO | — | FK a `usuario.id` (ON DELETE RESTRICT). Funcionario que ingresó el registro (Encargado o Administrador). |
@@ -731,7 +733,7 @@ Gestiona operativos y misiones preventivas sobre puntos críticos o sectores vul
 | `sector` | `VARCHAR(150)` | SÍ | `NULL` | Sector o población objetivo en Valdivia. |
 | `direccion_texto` | `VARCHAR(255)` | SÍ | `NULL` | Dirección o punto de referencia. |
 | `punto_critico_id` | `UUID` | SÍ | `NULL` | FK a `prevencion.id` (ON DELETE SET NULL). |
-| `delegacion_id` | `UUID` | NO | — | FK a `delegacion.id` (ON DELETE RESTRICT). |
+| `cuadrante_id` | `UUID` | NO | — | FK a `cuadrante.id` (ON DELETE RESTRICT). |
 | `latitud` | `DECIMAL(10, 7)` | NO | — | Coordenada Y (WGS 84). |
 | `longitud` | `DECIMAL(10, 7)` | NO | — | Coordenada X (WGS 84). |
 | `ubicacion` | `GEOMETRY(Point, 4326)` | SÍ | `NULL` | Geometría espacial PostGIS indexada con GiST. |
@@ -772,7 +774,7 @@ Registra los materiales e instrumentos del inventario logístico despachados hac
 
 ### 3.5 Eventos ATP, Seguridad, Auditoría y Resiliencia (Migraciones `053`–`082`)
 
-#### Entidad: `evento_atp` y `evento_atp_delegacion` (Eventos ATP — Migraciones `053`, `056`, `065`, `078`, `079`)
+#### Entidad: `evento_atp` y `evento_atp_cuadrante` (Eventos ATP — Migraciones `053`, `056`, `065`, `078`, `079`)
 - **Propósito:** Agrupar incidentes, prevenciones, recuperaciones y asistencias sociales bajo un marco oficial de Alerta Temprana Preventiva comunal.
 - **Campos implementados:** `id` (UUID), `codigo` (`ATP-AAAA-####`, único), `nombre`, `descripcion`, `tipo_amenaza`, `nivel_alerta` (`VERDE`, `AMARILLA`, `ROJA`), `fecha_inicio`, `fecha_termino`, `estado` (`ACTIVO`, `FINALIZADO`, `CANCELADO`), `activo`, `eliminado_en`, `eliminado_por_id`, `creado_por_id`, `creado_en`, `actualizado_en`, `actualizado_por_id`.
 
@@ -840,11 +842,11 @@ Para mantener la integridad referencial y permitir pruebas end-to-end homogénea
 - `00000000-0000-4000-8000-000000000003` — `encargado@valdivia.cl` (Encargado de Operaciones Centro de Mando, RUT: `33333333-3`)
 - `00000000-0000-4000-8000-000000000010` — `supervisor@valdivia.cl` (Supervisor Estratégico, RUT: `44444444-4`)
 
-### 5.3 Delegaciones Municipales (`delegacion`)
-- `30000000-0000-4000-8000-000000000001` — `DEL_NORTE` (Delegación Municipal Norte)
-- `30000000-0000-4000-8000-000000000002` — `DEL_SUR` (Delegación Municipal Sur)
-- `30000000-0000-4000-8000-000000000003` — `DEL_COSTA` (Delegación Municipal Costa)
-- `30000000-0000-4000-8000-000000000004` — `DEL_CALLE_CALLE` (Delegación Municipal Calle Calle)
+### 5.3 Cuadrantes Municipales (`cuadrante`)
+- `30000000-0000-4000-8000-000000000001` — `DEL_NORTE` (Cuadrante Municipal Norte)
+- `30000000-0000-4000-8000-000000000002` — `DEL_SUR` (Cuadrante Municipal Sur)
+- `30000000-0000-4000-8000-000000000003` — `DEL_COSTA` (Cuadrante Municipal Costa)
+- `30000000-0000-4000-8000-000000000004` — `DEL_CALLE_CALLE` (Cuadrante Municipal Calle Calle)
 
 ### 5.4 Tipos de Incidente (`tipo_incidente`)
 - `a0000000-0000-4000-8000-000000000001` — `Anegamiento`
@@ -890,9 +892,9 @@ El runner Kysely (`src/lib/db/migrator.ts`) detecta los archivos en `src/lib/db/
 
 La migración `057_evento_prevencion_edicion_auditoria.ts` incorpora `fecha_estimada_fin`, `actualizado_por_id` y el índice de auditoría de edición de eventos de prevención (HU-77). La migración `080_evento_prevencion_cierre.ts` (H78) agrega la auditoría de cierre en `evento_prevencion` (`fecha_cierre`, `observaciones_cierre`, `cerrado_por_id`), la trazabilidad de restitución en `evento_prevencion_recurso` (`cantidad_consumida`, `cantidad_devuelta`, `devuelto_en`), normaliza estados históricos `EN_CURSO` a `EN_EJECUCION`, registra el permiso `prevencion:eventos:cerrar` para Encargado y Administrador, y crea el índice `idx_evento_prevencion_cerrado_por`.
 
-La migración `065_evento_atp_lectura.ts` incorpora el permiso `eventos_atp:leer` para Administrador, Encargado y Supervisor (H62). Las migraciones `072` a `074` registran el permiso `geolocalizacion:mapa:leer`, `delegacion.limite` y la última ubicación persistida en `cuadrilla` (HU-49). La migración `075_cierre_caso_social.ts` agrega `fecha_cierre`, `observaciones_cierre` y el permiso `asistencia_social:fibe:gestionar` para el cierre formal de casos sociales (HU-72). Las migraciones `076_supervisor_permiso_senapred_y_auditoria.ts` y `077_informe_alfa_senapred_oficial.ts` implementan el permiso `reportes:senapred:exportar`, la tabla `auditoria_exportacion_reporte` y el correlativo anual del Informe ALFA (H46). La migración `079_evento_atp_edicion.ts` agrega la auditoría de edición y el permiso `eventos_atp:editar` (H64).
+La migración `065_evento_atp_lectura.ts` incorpora el permiso `eventos_atp:leer` para Administrador, Encargado y Supervisor (H62). Las migraciones `072` a `074` registran el permiso `geolocalizacion:mapa:leer`, `cuadrante.limite` y la última ubicación persistida en `cuadrilla` (HU-49). La migración `075_cierre_caso_social.ts` agrega `fecha_cierre`, `observaciones_cierre` y el permiso `asistencia_social:fibe:gestionar` para el cierre formal de casos sociales (HU-72). Las migraciones `076_supervisor_permiso_senapred_y_auditoria.ts` y `077_informe_alfa_senapred_oficial.ts` implementan el permiso `reportes:senapred:exportar`, la tabla `auditoria_exportacion_reporte` y el correlativo anual del Informe ALFA (H46). La migración `079_evento_atp_edicion.ts` agrega la auditoría de edición y el permiso `eventos_atp:editar` (H64).
 
-> **Índices multicriterio H51 (Migración `070_indices_filtros_homogeneos_supervisor.ts`):** Crea de forma idempotente `idx_incidente_delegacion_estado_creado_en`, `idx_incidente_evento_atp_creado_en` e `idx_mision_estado_creado_en`. Asimismo, la migración `051_permiso_incidentes_leer.ts` registra el permiso de solo lectura `incidentes:leer` para `SUPERVISOR` y `ADMIN`.
+> **Índices multicriterio H51 (Migración `070_indices_filtros_homogeneos_supervisor.ts`):** Crea de forma idempotente `idx_incidente_cuadrante_estado_creado_en`, `idx_incidente_evento_atp_creado_en` e `idx_mision_estado_creado_en`. Asimismo, la migración `051_permiso_incidentes_leer.ts` registra el permiso de solo lectura `incidentes:leer` para `SUPERVISOR` y `ADMIN`.
 
 La migración `078_evento_atp_baja_logica.ts` agrega las columnas `activo`, `eliminado_en` y `eliminado_por_id` a `evento_atp` y crea el permiso `eventos_atp:eliminar` (H63). Las migraciones **`081_seguridad_sesiones_y_auditoria.ts`** y **`082_rate_limit_y_revocacion_compartida.ts`** incorporan `token_version`, `auditoria_seguridad`, `rate_limit_buckets` y `jwt_revocados`.
 
@@ -900,7 +902,7 @@ Para cargar límites territoriales oficiales desde un GeoJSON `FeatureCollection
 ```bash
 npm run db:limites -- <ruta-al-archivo.geojson>
 ```
-Para desarrollo local exclusivamente (`NODE_ENV !== 'production'`), existen polígonos aproximados no oficiales en `scripts/seed/limites-delegaciones-dev.ts` ejecutables con `npm run seed:limites-dev` (o `--only=limites-dev`).
+Para desarrollo local exclusivamente (`NODE_ENV !== 'production'`), existen cuadrantes aproximados no oficiales en `scripts/seed/limites-cuadrantes-dev.ts` ejecutables con `npm run seed:limites-dev` (o `--only=limites-dev`).
 
 ### 7.2 Sembrar Datos de Desarrollo y QA
 ```bash
@@ -946,6 +948,6 @@ npm run seed:legacy -- 5 --promover
 
 La migración **`071_supervisor_permisos_estadisticas.ts`** registra el permiso `dashboard:estadisticas:leer` para el rol `SUPERVISOR` y crea tres índices analíticos para mantener tiempos de respuesta inferiores a 500 ms en `GET /api/dashboard/estadisticas`:
 
-- `idx_recurso_activos_delegacion_estado` sobre `recurso (delegacion_id, estado) WHERE eliminado_en IS NULL`: acelera el cálculo de consumo de inventario y alertas `BAJO_STOCK`.
-- `idx_incidente_creado_en_delegacion_estado` sobre `incidente (creado_en DESC, delegacion_id, estado)`: acelera las agregaciones mensuales por estado y tipología (`LEFT JOIN tipo_incidente`) en zona `America/Santiago`.
-- `idx_mision_incidente_estado_fechas` sobre `mision (incidente_id, estado, fecha_inicio, fecha_cierre) WHERE incidente_id IS NOT NULL`: acelera el cálculo por CTE (`incidente_tiempos`) de tiempos promedio de respuesta y resolución clasificados por delegación municipal.
+- `idx_recurso_activos_cuadrante_estado` sobre `recurso (cuadrante_id, estado) WHERE eliminado_en IS NULL`: acelera el cálculo de consumo de inventario y alertas `BAJO_STOCK`.
+- `idx_incidente_creado_en_cuadrante_estado` sobre `incidente (creado_en DESC, cuadrante_id, estado)`: acelera las agregaciones mensuales por estado y tipología (`LEFT JOIN tipo_incidente`) en zona `America/Santiago`.
+- `idx_mision_incidente_estado_fechas` sobre `mision (incidente_id, estado, fecha_inicio, fecha_cierre) WHERE incidente_id IS NOT NULL`: acelera el cálculo por CTE (`incidente_tiempos`) de tiempos promedio de respuesta y resolución clasificados por cuadrante municipal.

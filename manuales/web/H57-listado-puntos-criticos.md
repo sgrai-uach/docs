@@ -10,7 +10,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al Administrador visualizar, filtrar y monitorear de forma centralizada el catastro comunal de puntos críticos y sectores vulnerables ante amenazas recurrentes (inundaciones, desbordes de humedales, anegamientos viales y remociones en masa), conociendo su nivel de prioridad operativa, coordenadas geográficas exactas, estado y delegación municipal asociada.
+Permitir al Administrador visualizar, filtrar y monitorear de forma centralizada el catastro comunal de puntos críticos y sectores vulnerables ante amenazas recurrentes (inundaciones, desbordes de humedales, anegamientos viales y remociones en masa), conociendo su nivel de prioridad operativa, coordenadas geográficas exactas, estado y cuadrante municipal asociada.
 
 ---
 
@@ -35,11 +35,11 @@ Permitir al Administrador visualizar, filtrar y monitorear de forma centralizada
 ### 3.2. Filtros y Búsqueda Reactiva en Servidor
 La tabla se actualiza de manera automática al aplicar cualquiera de los siguientes criterios:
 1. **Buscador Textual (con Debounce de 350 ms):** Permite filtrar en tiempo real por código (ej. `PC-ANG-01`), nombre del sector, tipo de riesgo o extracto de la descripción.
-2. **Delegación Territorial:** Desplegable con las 4 dependencias operativas de la comuna de Valdivia:
-   * *Delegación Municipal Norte* (Las Ánimas, Cabo Blanco)
-   * *Delegación Municipal Sur* (Angachilla, Guacamayo)
-   * *Delegación Municipal Costa* (Niebla, Los Molinos, Corral)
-   * *Delegación Municipal Calle Calle* (Collico, Corvi)
+2. **Cuadrante Territorial:** Desplegable con las 4 dependencias operativas de la comuna de Valdivia:
+   * *Cuadrante Municipal Norte* (Las Ánimas, Cabo Blanco)
+   * *Cuadrante Municipal Sur* (Angachilla, Guacamayo)
+   * *Cuadrante Municipal Costa* (Niebla, Los Molinos, Corral)
+   * *Cuadrante Municipal Calle Calle* (Collico, Corvi)
 3. **Prioridad Operativa:** Filtro por nivel de gravedad homologado:
    * `CRITICA`
    * `ALTA`
@@ -58,7 +58,7 @@ La tabla se actualiza de manera automática al aplicar cualquiera de los siguien
 | **Tipo de Riesgo** | Tipología de la amenaza recurrente (ej. *"Inundación y anegamiento"*, *"Remoción en masa"*). |
 | **Prioridad** | Badge plano institucional con código de color: Crítica (rojo), Alta (naranja), Media (ámbar) y Baja (verde). |
 | **Coordenadas / Ubicación** | Coordenadas decimales formateadas (`latitud, longitud`), con botón utilitario para **Copiar** al portapapeles y enlace directo para visualizar en **Mapa** (OpenStreetMap). |
-| **Delegación Asociada** | Nombre de la delegación territorial responsable o *"Central Comunal"*. |
+| **Cuadrante Asociada** | Nombre del cuadrante territorial responsable o *"Central Comunal"*. |
 | **Estado** | Badge con punto indicador circular: *"Activo"* (verde) o *"Inactivo"* (gris). |
 
 ### 4.1. Visualización Detallada (Ficha Técnica en Ventana Modal)
@@ -66,7 +66,7 @@ Al hacer clic sobre cualquier fila de la tabla de puntos críticos, se despliega
 * **Cabecera Institucional:** Código del punto crítico, badge de prioridad operativa con semántica de colores, estado y nombre oficial del sector.
 * **Descripción Detallada:** Información extendida sobre la vulnerabilidad, causas de desborde y observaciones preventivas.
 * **Evaluación de Amenaza y Riesgo:** Clasificación de la tipología de riesgo y nivel de prioridad asignado.
-* **Jurisdicción Territorial:** Nombre oficial de la delegación municipal asignada (ej. *"Delegación Municipal Sur"*).
+* **Jurisdicción Territorial:** Nombre oficial del cuadrante municipal asignada (ej. *"Cuadrante Municipal Sur"*).
 * **Coordenadas Espaciales (PostGIS WGS 84):** Desglose numérico de latitud y longitud, botón utilitario para copiar las coordenadas y botón principal para abrir la ubicación directamente en el mapa (OpenStreetMap).
 * **Metadatos:** Fecha y hora exacta en que el punto fue registrado en el catastro municipal.
 

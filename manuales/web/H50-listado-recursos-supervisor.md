@@ -43,7 +43,7 @@ De acuerdo con las reglas arquitectónicas del sistema SGRAI:
    - **Recurso / Identificador:** Nombre formal del activo, patente vehicular (si aplica) y descripción breve.
    - **Tipo:** Clasificación con ícono Lucide (`Truck` para activo físico individual con patente, `Package` para materiales a granel).
    - **Disponibilidad y Stock:** Existencias disponibles libres para despacho, total en inventario, cantidad actualmente en uso en terreno y umbral de alerta mínima.
-   - **Procedencia Territorial:** Delegación municipal a la que está adscrito el recurso (*Delegación Central, Norte, Sur o Costa*).
+   - **Procedencia Territorial:** Cuadrante municipal a la que está adscrito el recurso (*Cuadrante Central, Norte, Sur o Costa*).
    - **Estado:** Badge semántico con texto amigable en lenguaje natural.
 
 ---

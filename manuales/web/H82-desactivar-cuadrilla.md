@@ -56,7 +56,7 @@ Existen dos alternativas para accionar la desactivación:
 
 ### Paso 3: Confirmación en el Modal de Advertencia
 El sistema desplegará el modal institucional **"Confirmar Desactivación de Cuadrilla"**:
-1. El modal detallará el nombre de la unidad y su delegación municipal base.
+1. El modal detallará el nombre de la unidad y su cuadrante municipal base.
 2. Se desplegará el desglose exacto de recursos y trabajadores que serán desvinculados hacia el inventario central.
 3. Para ratificar la baja, haga clic en el botón rojo **"Sí, desactivar cuadrilla"**.  
    Para descartar la operación sin realizar cambios, presione **"Cancelar"**.

@@ -18,7 +18,7 @@ La edición permite modificar:
 - Tipo de amenaza.
 - Nivel de alerta comunal.
 - Fechas de inicio y término estimado.
-- Delegaciones municipales involucradas.
+- Cuadrantes municipales involucradas.
 - Estado: `ACTIVO` o transición explícita a `FINALIZADO`.
 
 El código oficial `ATP-AAAA-####` es **inmutable**.
@@ -74,7 +74,7 @@ La ruta directa es:
 
 ### 4.3 Alcance territorial
 
-- Seleccione una o varias delegaciones.
+- Seleccione una o varias cuadrantes.
 - Si no selecciona ninguna, el evento queda con **alcance comunal centralizado**.
 - Puede usar **Seleccionar todas** o **Limpiar selección**.
 
@@ -162,7 +162,7 @@ El listado, el detalle y los selectores de Eventos ATP se actualizan sin recarga
 | Evento ya finalizado o cancelado | `409` con código `EVENTO_ATP_NO_EDITABLE` |
 | Cierre sin fecha real | Error de validación en el modal |
 | Fecha de término anterior al inicio | Error de validación en el formulario |
-| Delegación inexistente o inactiva | `400` con mensaje del servidor |
+| Cuadrante inexistente o inactiva | `400` con mensaje del servidor |
 | Código enviado en la edición | `400`; el código es inmutable |
 | Error de red o servidor | Toast y aviso en el formulario |
 

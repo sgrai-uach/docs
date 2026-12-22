@@ -11,7 +11,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir al **Administrador Municipal** y al **Encargado de Operaciones** modificar oportunamente los datos de identificación, delegación territorial base, reasignar al delegado responsable y ajustar la dotación de trabajadores operativos (`cuadrilla_personal`) y equipamiento logístico o vehículos (`cuadrilla_recurso`) que componen una cuadrilla.
+Permitir al **Administrador Municipal** y al **Encargado de Operaciones** modificar oportunamente los datos de identificación, cuadrante territorial base, reasignar al delegado responsable y ajustar la dotación de trabajadores operativos (`cuadrilla_personal`) y equipamiento logístico o vehículos (`cuadrilla_recurso`) que componen una cuadrilla.
 
 Esta funcionalidad responde a contingencias habituales del servicio municipal como rotaciones de turnos, licencias médicas, traslados de equipamiento pesado o reestructuración de dotaciones para faenas de despeje y mitigación ante emergencias en la comuna de Valdivia.
 
@@ -32,8 +32,8 @@ Esta funcionalidad responde a contingencias habituales del servicio municipal co
 
 ### Paso 1: Ingreso al Listado de Cuadrillas
 1. En la barra lateral (`AppSidebar`), bajo la categoría **Administración**, haga clic en **"Cuadrillas"** (o navegue a `/gestion/admin/cuadrillas`).
-2. El sistema desplegará la tabla completa con el inventario de cuadrillas operativas registradas, indicando su delegación base, delegado responsable, cantidad de operarios, equipamiento asignado y su badge de estado (`DISPONIBLE`, `EN MISIÓN` o `NO DISPONIBLE`).
-3. Puede utilizar la barra superior de filtros para buscar por nombre de cuadrilla, nombre o RUT del delegado, filtrar por delegación municipal o por estado operativo.
+2. El sistema desplegará la tabla completa con el inventario de cuadrillas operativas registradas, indicando su cuadrante base, delegado responsable, cantidad de operarios, equipamiento asignado y su badge de estado (`DISPONIBLE`, `EN MISIÓN` o `NO DISPONIBLE`).
+3. Puede utilizar la barra superior de filtros para buscar por nombre de cuadrilla, nombre o RUT del delegado, filtrar por cuadrante municipal o por estado operativo.
 
 ---
 
@@ -44,9 +44,9 @@ Esta funcionalidad responde a contingencias habituales del servicio municipal co
 
 ---
 
-### Paso 3: Modificación de Datos Generales y Delegación
+### Paso 3: Modificación de Datos Generales y Cuadrante
 1. **Nombre de la Cuadrilla:** Modifique el nombre formal de la unidad (mínimo 3 caracteres, obligatorio). Debe ser único en todo el sistema.
-2. **Delegación Base:** Si la unidad fue trasladada a otra zona territorial, seleccione la nueva delegación (*Norte, Sur, Costa o Calle Calle*).
+2. **Cuadrante Base:** Si la unidad fue trasladada a otra zona territorial, seleccione la nuevo cuadrante (*Norte, Sur, Costa o Calle Calle*).
 
 ---
 

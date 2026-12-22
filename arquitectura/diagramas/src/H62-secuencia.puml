@@ -32,7 +32,7 @@ alt Sin sesión, sin permiso o query inválida
   service --> view: Muestra error o acceso denegado
 else Autorizado
   listRoute -> svc: listarEventosAtpService(query, usuarioId)
-  svc -> db: SELECT ea.*, ARRAY_AGG(d.nombre) AS delegaciones\nFROM evento_atp ea\nLEFT JOIN evento_atp_delegacion ead / delegacion d\nWHERE ea.activo = true ORDER BY ea.creado_en DESC
+  svc -> db: SELECT ea.*, ARRAY_AGG(d.nombre) AS cuadrantes\nFROM evento_atp ea\nLEFT JOIN evento_atp_cuadrante ead / cuadrante d\nWHERE ea.activo = true ORDER BY ea.creado_en DESC
   db --> svc: eventos + total
   listRoute --> service: 200 OK { data, meta }
   service --> view: Renderiza tabla de Eventos ATP

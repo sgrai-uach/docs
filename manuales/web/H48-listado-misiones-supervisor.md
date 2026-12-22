@@ -33,7 +33,7 @@ Permitir al **Supervisor Estratégico** consultar de forma consolidada y en moda
 ### Paso 2: Filtrar y Buscar Misiones (Estándar H34 + H51)
 1. Utilice la barra homogénea de filtros (`BarraFiltrosSupervisor`, estándar H51) sincronizada con la URL:
    - **Búsqueda libre:** busque por código de misión (`MIS-...`), código de incidente, nombre de evento, unidad asignada o descripción (con *debounce* automático).
-   - **Delegación Municipal:** filtre por delegación territorial (`delegacionId`).
+   - **Cuadrante Municipal:** filtre por cuadrante territorial (`cuadranteId`).
    - **Estado:** `Planificada`, `Despachada`, `En Curso`, `Completada`, `Cancelada` o `Rechazada`.
    - **Rango de fechas (`Desde` / `Hasta`):** acote las misiones por fecha de creación en zona horaria de Chile (`America/Santiago`).
    - **Evento ATP:** filtre por una contingencia de Alerta Temprana Preventiva activa.

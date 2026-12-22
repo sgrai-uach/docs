@@ -44,7 +44,7 @@ El módulo **Seguridad** centraliza la autenticación formal de funcionarios, em
 
 | Código Rol | Nombre | Ámbito de Acción |
 |---|---|---|
-| `ADMIN` | Administrador | Gestión de configuración, usuarios, delegaciones y perfiles |
+| `ADMIN` | Administrador | Gestión de configuración, usuarios, cuadrantes y perfiles |
 | `ENCARGADO` | Encargado Centro de Mando | Gestión operativa de incidentes, despacho de misiones y cuadrillas |
 | `SUPERVISOR` | Supervisor Estratégico | Visualización analítica, tableros, consulta en solo lectura de incidentes/recursos/operativos, reportes SENAPRED (Alfa 37G) |
 | `CALL_CENTER` | Operador Call Center | Recepción telefónica y verificación de avisos ciudadanos |
@@ -117,7 +117,7 @@ Emite la cookie `Set-Cookie: sgrai_auth_token=<jwt>; HttpOnly; SameSite=Lax; Pat
       "rolId": "20000000-0000-4000-8000-000000000001",
       "rolNombre": "Administrador",
       "rolCodigo": "ADMIN",
-      "delegacionId": "30000000-0000-4000-8000-000000000001",
+      "cuadranteId": "30000000-0000-4000-8000-000000000001",
       "permisos": [
         "seguridad:roles:leer",
         "seguridad:roles:gestionar",
@@ -156,7 +156,7 @@ El token generado contiene únicamente claims mínimos sin PII (`rut` ni `email`
 * `rolId`: UUID del rol asignado.
 * `rolCodigo`: Código canónico (`ADMIN`, `CALL_CENTER`, etc.).
 * `rolNombre`: Nombre legible del perfil.
-* `delegacionId`: UUID de la delegación (o `null`).
+* `cuadranteId`: UUID del cuadrante (o `null`).
 * `ver`: Versión de token (`usuario.token_version`) para revocación masiva.
 * `jti`: Identificador único del token para revocación individual en logout.
 * `iss`: Emisor (`"sgrai-api"`).

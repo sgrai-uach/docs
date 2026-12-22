@@ -56,7 +56,7 @@ En la sección **1. Identificación y Clasificación Operativa**, ingrese los si
   * `Media`: Vigilancia regular durante alertas tempranas meteorológicas.
   * `Alta`: Riesgo significativo de interrupción vial o afectación habitacional.
   * `Crítica`: Peligro inminente para la vida humana o colapso de infraestructura básica.
-* **Delegación Territorial Asociada (Opcional):** Asigne la delegación municipal a cargo de la zona geográfica (Norte, Sur, Costa, Calle Calle) o deje en *General Comunal*.
+* **Cuadrante Territorial Asociada (Opcional):** Asigne el cuadrante municipal a cargo de la zona geográfica (Norte, Sur, Costa, Calle Calle) o deje en *General Comunal*.
 * **Descripción y Antecedentes Operativos (Opcional):** Describa el contexto del sector, puntos de referencia, vías de acceso o precauciones para patrullas en terreno (hasta 1.000 caracteres).
 * **Estado Activo (Checkbox):** Manténgalo marcado (por defecto) para que el punto quede inmediatamente habilitado para misiones de prevención.
 
@@ -98,7 +98,7 @@ En la sección **2. Geolocalización Territorial**:
 
 ## 5. Integración con otros Repositorios y Tiempo Real
 
-* **Autogeneración del Código Correlativo (`sgrai-api`):** El frontend no genera el código identificador (`PC-{PREFIJO}-{001}`). Es calculado atómicamente por la API basándose en la delegación y la correlación registrada en la tabla `prevencion`.
+* **Autogeneración del Código Correlativo (`sgrai-api`):** El frontend no genera el código identificador (`PC-{PREFIJO}-{001}`). Es calculado atómicamente por la API basándose en el cuadrante y la correlación registrada en la tabla `prevencion`.
 * **Persistencia Espacial en Base de Datos (PostGIS):** Las coordenadas registradas se guardan en columnas decimales (`latitud`, `longitud`) y en la columna espacial `geom` con proyección estándar WGS84 (`SRID 4326`).
 * **Actualización en Tiempo Real (Socket.io):** Al crear el punto, el backend emite el evento `punto_critico:creado` a las salas autorizadas (`administrador`, `supervisor`, `encargado`). Los usuarios que se encuentren viendo la tabla o el mapa comunal recibirán el nuevo punto sin requerir refresco manual de la página.
 * **Continuidad Operativa (`sgrai-pwa`):** Los puntos críticos creados desde este módulo quedan inmediatamente a disposición del Encargado para la asignación de patrullas verificadoras y cuadrillas territoriales mediante eventos de prevención (HU-30).

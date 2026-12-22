@@ -7,7 +7,7 @@ Este manual documenta el funcionamiento de la vista de **Listado y Detalle de Op
 ## 1. Información General
 
 - **Roles a los que está dirigido:** Encargado de Operaciones, Supervisor Estratégico y Administrador General.
-- **Objetivo de la funcionalidad:** Permitir el seguimiento centralizado, filtrado y paginado de todos los operativos de recuperación post-desastre desplegados en las delegaciones municipales de Valdivia, incluyendo la consulta de insumos asignados y su historial cronológico.
+- **Objetivo de la funcionalidad:** Permitir el seguimiento centralizado, filtrado y paginado de todos los operativos de recuperación post-desastre desplegados en las cuadrantes municipales de Valdivia, incluyendo la consulta de insumos asignados y su historial cronológico.
 - **Ruta de acceso en la plataforma web:** `/gestion/centro-incidentes` (pestaña **Recuperación**, o acceso directo vía `?vista=recuperacion`).
 
 ---
@@ -33,7 +33,7 @@ Este manual documenta el funcionamiento de la vista de **Listado y Detalle de Op
 3. **Filtrar y ordenar el listado:**
    Utilice la barra de filtros para acotar los resultados por:
    - **Búsqueda textual:** Código (`REC-YYYY-XXXX`), nombre del operativo o sector.
-   - **Delegación Municipal:** Filtro territorial por delegación.
+   - **Cuadrante Municipal:** Filtro territorial por cuadrante.
    - **Estado:** `Planificada`, `En Ejecución`, `Completada` o `Cancelada`.
    - **Prioridad:** `Crítica`, `Alta`, `Media` o `Baja`.
    - **Rango de fechas:** Campos **Desde** y **Hasta** (con restricción automática para evitar rangos invertidos).
@@ -44,7 +44,7 @@ Este manual documenta el funcionamiento de la vista de **Listado y Detalle de Op
 5. **Consultar el detalle en el Drawer Lateral:**
    Haga clic sobre cualquier fila de la tabla (o navegue con `Tab` y presione `Enter` / `Espacio`, o use el botón **Detalle**) para abrir el panel lateral derecho con:
    - **Detalles generales:** Código, descripción, estado, prioridad, sector, creador y fechas.
-   - **Delegación y Misión asignada:** Delegación municipal, código/estado de misión y patrulla vinculada.
+   - **Cuadrante y Misión asignada:** Cuadrante municipal, código/estado de misión y patrulla vinculada.
    - **Recursos e insumos asignados:** Tabla con las columnas **Recurso** y **Cantidad asignada**.
    - **Historial del operativo:** Línea de tiempo cronológica de hitos y actualizaciones.
 6. **Registrar un nuevo operativo (Acceso directo):**

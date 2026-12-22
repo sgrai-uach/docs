@@ -46,7 +46,7 @@ La asignación y despacho de patrullas requiere autorización estricta en el sis
 
 ### Paso 3: Selección de Patrulla Disponible
 1. El modal consultará en tiempo real el catálogo de patrullas y filtrará únicamente aquellas que se encuentren en estado **`DISPONIBLE`**.
-2. En el selector dropdown **"Patrulla Verificadora Disponible"**, seleccione la unidad adecuada según la cercanía geográfica o jurisdicción (por ejemplo: *Patrulla Ánimas Norte 1 — Delegación Norte*).
+2. En el selector dropdown **"Patrulla Verificadora Disponible"**, seleccione la unidad adecuada según la cercanía geográfica o jurisdicción (por ejemplo: *Patrulla Ánimas Norte 1 — Cuadrante Norte*).
 3. En la tarjeta de vista previa inferior, revise los datos del líder asignado y el número telefónico de contacto directo.
 
 ### Paso 4: Confirmación y Despacho

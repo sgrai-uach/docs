@@ -22,7 +22,7 @@ end box
 
 == 1. Paginación y filtros ==
 
-user -> ui: Accede al inventario o aplica filtros (tipo, estado, delegación, page)
+user -> ui: Accede al inventario o aplica filtros (tipo, estado, cuadrante, page)
 ui -> hook: actualizarFiltros({ page, limit, tipo, estado })
 hook -> service: listarRecursos(filtros)
 
@@ -52,7 +52,7 @@ else Sesión válida
     else Parámetros válidos
       route -> svc: listarPaginado(filtros)
       svc -> repo: consultarRecursos(filtros)
-      repo -> db: SELECT r.*, d.nombre AS delegacion_nombre\nFROM recurso r LEFT JOIN delegacion d ON r.delegacion_id = d.id\nWHERE r.activo = true\nORDER BY r.creado_en DESC LIMIT $1 OFFSET $2;\nSELECT COUNT(*) FROM recurso WHERE activo = true;
+      repo -> db: SELECT r.*, d.nombre AS cuadrante_nombre\nFROM recurso r LEFT JOIN cuadrante d ON r.cuadrante_id = d.id\nWHERE r.activo = true\nORDER BY r.creado_en DESC LIMIT $1 OFFSET $2;\nSELECT COUNT(*) FROM recurso WHERE activo = true;
       db --> repo: { filas, total }
       repo --> svc: { items, meta }
       svc --> route: PaginatedResultDTO

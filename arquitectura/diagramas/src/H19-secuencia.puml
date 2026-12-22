@@ -9,7 +9,7 @@ participant "geolocalizacionService" as service
 end box
 
 box "Backend (sgrai-api)" #LightGoldenRodYellow
-participant "Endpoints GIS:\nGET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/delegaciones/limites\nGET /api/puntos-criticos/mapa" as route
+participant "Endpoints GIS:\nGET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/cuadrantes/limites\nGET /api/puntos-criticos/mapa" as route
 participant "auth.guard" as guard
 participant "GeolocalizacionService" as svc
 end box
@@ -23,7 +23,7 @@ end box
 
 user -> ui: Abre Visor GIS del Centro de Mando
 ui -> service: cargarCapasMapa()
-service -> route: GET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/delegaciones/limites\nGET /api/puntos-criticos/mapa\n(cookie HttpOnly sgrai_auth_token)
+service -> route: GET /api/incidentes/mapa\nGET /api/geolocalizacion/posiciones\nGET /api/cuadrantes/limites\nGET /api/puntos-criticos/mapa\n(cookie HttpOnly sgrai_auth_token)
 route -> guard: Validar JWT HS256, token_version y activo
 
 alt Sesión inválida o revocada
@@ -40,12 +40,12 @@ else Sesión válida
     ui --> user: Mensaje "Sin permisos para visor GIS"
   else Permiso válido
     route -> svc: obtenerCapasGeoJSON()
-    svc -> db: SELECT id, codigo, estado, prioridad, ST_AsGeoJSON(ubicacion) FROM incidente;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM patrulla_verificadora WHERE activo = true;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM cuadrilla WHERE activo = true;\nSELECT id, nombre, ST_AsGeoJSON(limite) FROM delegacion;\nSELECT id, nombre, nivel_riesgo, ST_AsGeoJSON(ubicacion) FROM prevencion WHERE activo = true;
+    svc -> db: SELECT id, codigo, estado, prioridad, ST_AsGeoJSON(ubicacion) FROM incidente;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM patrulla_verificadora WHERE activo = true;\nSELECT id, codigo, estado, ST_AsGeoJSON(ultima_ubicacion) FROM cuadrilla WHERE activo = true;\nSELECT id, nombre, ST_AsGeoJSON(limite) FROM cuadrante;\nSELECT id, nombre, nivel_riesgo, ST_AsGeoJSON(ubicacion) FROM prevencion WHERE activo = true;
     db --> svc: Capas GeoJSON (PostGIS)
     svc --> route: GeoJSON FeatureCollections
     route --> service: 200 OK
-    service --> ui: Capas de incidentes, unidades, delegaciones y puntos críticos
-    ui --> user: Renderiza mapa Leaflet/OSM con marcadores y polígonos
+    service --> ui: Capas de incidentes, unidades, cuadrantes y puntos críticos
+    ui --> user: Renderiza mapa Leaflet/OSM con marcadores y cuadrantes
   end
 end
 

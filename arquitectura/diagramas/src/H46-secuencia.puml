@@ -29,7 +29,7 @@ borradorRoute -> auth: extraerUsuarioId + verificarPermiso("reportes:senapred:ex
 auth --> borradorRoute: usuario autorizado
 borradorRoute -> svc: generarBorrador(eventoAtpId)
 svc -> repo: recopilarDatosEventoAtp(eventoAtpId)
-repo -> db: SELECT evento_atp, delegacion, incidente,\nreporte_terreno, evento_asistencia_social,\nevento_prevencion, recuperacion, mision, recurso
+repo -> db: SELECT evento_atp, cuadrante, incidente,\nreporte_terreno, evento_asistencia_social,\nevento_prevencion, recuperacion, mision, recurso
 db --> repo: datos consolidados
 borradorRoute --> service: 200 OK (borrador editable)
 service --> ui: Precarga formulario ALFA 37-G

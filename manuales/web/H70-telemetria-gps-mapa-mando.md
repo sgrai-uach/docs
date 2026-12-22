@@ -48,7 +48,7 @@ Bajo la barra de capas cartográficas (Incidentes, Prevención y Recuperación) 
 
 ### Paso 4: Consultar la Ficha de Detalle de una Unidad
 Al hacer clic sobre un marcador de patrulla o cuadrilla, se despliega su ficha técnica con la siguiente información:
-- **Nombre y código de la unidad** (cruzados automáticamente con el catálogo de patrullas y cuadrillas operativas), delegación y código de misión activa si se encuentran disponibles.
+- **Nombre y código de la unidad** (cruzados automáticamente con el catálogo de patrullas y cuadrillas operativas), cuadrante y código de misión activa si se encuentran disponibles.
 - **Tipo de unidad:** `Patrulla Verificadora` o `Cuadrilla Operativa`.
 - **Actualización relativa:** Tiempo transcurrido desde la última captura GPS (ej. `Ahora`, `Hace 15 s`, `Hace 2 min`), actualizado periódicamente en vivo.
 - **Coordenadas GPS:** Latitud y longitud con 5 decimales.

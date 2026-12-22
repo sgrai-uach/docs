@@ -23,7 +23,7 @@ end box
 == 1. Solicitud de disponibilidad de inventario ==
 
 user -> ui: Accede a Logística > Disponibilidad de Recursos
-ui -> hook: cargarDisponibilidad({ delegacionId, estado })
+ui -> hook: cargarDisponibilidad({ cuadranteId, estado })
 hook -> service: listarRecursos(filtros)
 service -> route: GET /api/recursos?incluirAsignaciones=true\n(cookie HttpOnly sgrai_auth_token)
 route -> guard: Validar JWT HS256, token_version y activo

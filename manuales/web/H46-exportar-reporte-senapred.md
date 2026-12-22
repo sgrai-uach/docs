@@ -8,7 +8,7 @@
 
 ## 1. Objetivo
 
-Permitir al Supervisor Estratégico generar, revisar y descargar el **Informe ALFA — Sistema de Evaluación de Daños y Necesidades** en el formato oficial de **SENAPRED**, vinculado directamente a un **Evento ATP** específico (con corte temporal y delegación opcionales), consolidando automáticamente los datos levantados en terreno (`sgrai-pwa`) y en Asistencia Social / Ficha FIBE (`sgrai-web`).
+Permitir al Supervisor Estratégico generar, revisar y descargar el **Informe ALFA — Sistema de Evaluación de Daños y Necesidades** en el formato oficial de **SENAPRED**, vinculado directamente a un **Evento ATP** específico (con corte temporal y cuadrante opcionales), consolidando automáticamente los datos levantados en terreno (`sgrai-pwa`) y en Asistencia Social / Ficha FIBE (`sgrai-web`).
 
 ---
 
@@ -17,7 +17,7 @@ Permitir al Supervisor Estratégico generar, revisar y descargar el **Informe AL
 1. **Ingresar al módulo:**
    - En la barra lateral izquierda, bajo **Estratégico**, selecciona **Reportes SENAPRED**, o bien haz clic en **Generar Informe ALFA** desde el resumen de un Evento ATP.
 2. **Seleccionar el Evento ATP (obligatorio):**
-   - Elige el Evento ATP correspondiente (ej. `ATP-2026-0001`). Opcionalmente puedes acotar por **Delegación municipal** o un **corte de fechas**.
+   - Elige el Evento ATP correspondiente (ej. `ATP-2026-0001`). Opcionalmente puedes acotar por **Cuadrante municipal** o un **corte de fechas**.
    - El sistema consulta `GET /api/reportes/senapred/alfa37g/borrador` y precarga automáticamente las 10 secciones del formulario oficial.
 3. **Revisar y completar las 10 secciones:**
    - **Encabezado (`N°`), 1. Identificación y 2. Ocurrencia:** Verifica el correlativo anual autogenerado (`<N> A/<AÑO>`), tu contacto (`Nombre - Teléfono`) y la fecha/hora de ocurrencia del evento.

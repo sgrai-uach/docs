@@ -12,7 +12,7 @@
 
 Proporcionar al Encargado de Emergencias una vista tabular consolidada y centralizada para la supervisión y monitoreo continuo de las obras de mitigación activa desplegadas en los puntos críticos de la comuna de Valdivia (limpieza de sumideros pluviales, mantención de fajas cortafuego forestales, inspección de colectores y dragado de canales).
 
-Permite verificar el estado de avance de las misiones preventivas, filtrar por delegación territorial municipal y estado operativo, y desplegar un panel lateral interactivo (Drawer) con la información cartográfica y georreferenciada PostGIS (EPSG:4326) del sector intervenido.
+Permite verificar el estado de avance de las misiones preventivas, filtrar por cuadrante territorial municipal y estado operativo, y desplegar un panel lateral interactivo (Drawer) con la información cartográfica y georreferenciada PostGIS (EPSG:4326) del sector intervenido.
 
 ---
 
@@ -37,7 +37,7 @@ La tabla presenta la nómina completa de eventos preventivos con los siguientes 
 |---|---|---|
 | **Código** | Identificador alfanumérico único oficial del evento preventivo (ej. `PREV-2026-0001`) y nombre de la obra. | Texto en negrita en verde petróleo (`#1B6F7D`) con ícono de escudo preventivo. Al hacer clic abre el drawer de detalle. |
 | **Punto Crítico** | Punto crítico preexistente en el inventario municipal asociado a la obra de mitigación. | Nombre oficial y código del punto crítico (ej. `PC-ANG-01`). Si el evento fue registrado con coordenadas libres, se visualiza el badge `"Coordenadas libres"`. |
-| **Delegación** | Delegación municipal territorial correspondiente (*Norte*, *Sur*, *Costa*, *Calle Calle*). | Nombre formal canónico de la delegación. |
+| **Cuadrante** | Cuadrante municipal territorial correspondiente (*Norte*, *Sur*, *Costa*, *Calle Calle*). | Nombre formal canónico del cuadrante. |
 | **Estado** | Condición operativa del evento preventivo en el Sistema de Comando de Incidentes. | Badge rectangular plano: *Planificada* (neutro `#ECEFF3`), *En Ejecución* (ámbar `#E65100`), *Completada* (verde `#2E7D32`), *Cancelada* (rojo `#D32F2F`). |
 | **Unidad a Cargo** | Patrulla verificadora o cuadrilla operativa municipal despachada al terreno. | Nombre de la unidad y su tipo (*Patrulla* o *Cuadrilla*). Si no se ha asignado personal, muestra *"Sin asignar"*. |
 | **Fechas** | Registro temporal de creación del evento y fecha de inicio de la misión en terreno. | Marcas de tiempo formateadas (ej. `19 nov. 2026, 08:30`). |
@@ -56,13 +56,13 @@ La barra superior de herramientas (`EventosPrevencionFiltros`) permite filtrar e
    - El sistema aplica una pausa suave (debounce de 300 ms) para no sobrecargar el servidor mientras tipea.
    - Para limpiar rápidamente el texto, presione el botón `[✕]` dentro del campo.
 
-2. **Filtro por Delegación Territorial:**
+2. **Filtro por Cuadrante Territorial:**
    - Seleccione en el menú desplegable la jurisdicción municipal:
-     - *Todas las delegaciones*
-     - *Delegación Norte* (Las Ánimas, Cabo Blanco, El Arenal)
-     - *Delegación Sur* (Angachilla, Guacamayo, Simpson)
-     - *Delegación Costa* (Niebla, Los Molinos, Corral)
-     - *Delegación Calle Calle* (Collico, Corvi, Picarte Alto)
+     - *Todos los cuadrantes*
+     - *Cuadrante Norte* (Las Ánimas, Cabo Blanco, El Arenal)
+     - *Cuadrante Sur* (Angachilla, Guacamayo, Simpson)
+     - *Cuadrante Costa* (Niebla, Los Molinos, Corral)
+     - *Cuadrante Calle Calle* (Collico, Corvi, Picarte Alto)
 
 3. **Filtro por Estado Operativo:**
    - Seleccione en el menú de estados:
@@ -75,7 +75,7 @@ La barra superior de herramientas (`EventosPrevencionFiltros`) permite filtrar e
 4. **Chips de Filtros Activos y Limpieza Global:**
    - Cada filtro aplicado genera una etiqueta (chip) con botón `[✕]` en la franja inferior.
    - Para restablecer todos los filtros simultáneamente, presione el botón **"Limpiar filtros"**.
-   - Los filtros aplicados se sincronizan de manera reactiva en la URL (`?tab=prevencion&q=...&delegacionId=...&estado=...&page=...&limit=...`).
+   - Los filtros aplicados se sincronizan de manera reactiva en la URL (`?tab=prevencion&q=...&cuadranteId=...&estado=...&page=...&limit=...`).
 
 5. **Paginación H34:**
    - Al pie de la tabla, el paginador indica el rango visible y el total de eventos, permitiendo navegar entre páginas (1..N) o cambiar el límite de registros desplegados (10, 20 o 50 por página).

@@ -31,7 +31,7 @@ par Solicitudes paralelas (Cookie HttpOnly sgrai_auth_token)
   listRoute -> auth: extraerUsuarioId + verificarPermiso("puntos_criticos:leer")
   listRoute -> listRoute: ListarPuntosCriticosQuerySchema.safeParse(query)
   listRoute -> svc: listarPuntosCriticos(query, usuarioId)
-  svc -> db: SELECT p.*, d.nombre, ti.nombre\nFROM prevencion p LEFT JOIN delegacion d / tipo_incidente ti\nWHERE p.activo = true
+  svc -> db: SELECT p.*, d.nombre, ti.nombre\nFROM prevencion p LEFT JOIN cuadrante d / tipo_incidente ti\nWHERE p.activo = true
   db --> svc: registros paginados
   listRoute --> service: 200 OK { data, meta }
 else

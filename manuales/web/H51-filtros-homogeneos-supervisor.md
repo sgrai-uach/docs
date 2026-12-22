@@ -17,7 +17,7 @@ Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible
 ## 2. Criterios de Filtrado Estandarizados
 
 1. **Búsqueda libre (`busqueda`):** Filtra por código, título, dirección, descripción o unidad asignada. Aplica un breve retardo automático (*debounce* de 300 ms) para evitar consultas innecesarias mientras escribe.
-2. **Delegación Municipal (`delegacionId`):** Segmenta los registros según su delegación territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`).
+2. **Cuadrante Municipal (`cuadranteId`):** Segmenta los registros según su cuadrante territorial (`Norte`, `Sur`, `Costa`, `Calle Calle`).
 3. **Estado (`estado`):** Filtra por el estado operativo propio de la entidad consultada (ej. `EN_CURSO` en Misiones, `EN_ATENCION` en Incidentes).
 4. **Rango de fechas (`fechaDesde` / `fechaHasta`):** Acota los registros por fecha de creación en zona horaria de Chile (`America/Santiago`).
 5. **Evento ATP (`eventoAtpId`):** Restringe los resultados a una Alerta Temprana Preventiva específica.
@@ -27,8 +27,8 @@ Proveer al **Supervisor Estratégico** una barra de filtros uniforme, predecible
 ## 3. Pasos para Utilizar y Compartir Filtros
 
 1. **Aplicar filtros en la cabecera:** Seleccione uno o más criterios en la barra **Filtros de Supervisión**. Las tablas y listados se actualizarán automáticamente.
-2. **Compartir o recargar manteniendo el contexto:** Cada cambio se sincroniza de forma inmediata con los parámetros de la URL del navegador (`?delegacionId=...&fechaDesde=...`). Puede copiar el enlace y enviarlo a otro usuario autorizado o recargar la página (`F5`) conservando exactamente la misma búsqueda.
-3. **Navegar entre vistas del módulo:** Al cambiar entre vistas del módulo de supervisión desde la barra lateral, SGRAI preserva automáticamente los filtros transversales activos (`delegacionId`, `fechaDesde`, `fechaHasta`, `eventoAtpId` y `busqueda`).
+2. **Compartir o recargar manteniendo el contexto:** Cada cambio se sincroniza de forma inmediata con los parámetros de la URL del navegador (`?cuadranteId=...&fechaDesde=...`). Puede copiar el enlace y enviarlo a otro usuario autorizado o recargar la página (`F5`) conservando exactamente la misma búsqueda.
+3. **Navegar entre vistas del módulo:** Al cambiar entre vistas del módulo de supervisión desde la barra lateral, SGRAI preserva automáticamente los filtros transversales activos (`cuadranteId`, `fechaDesde`, `fechaHasta`, `eventoAtpId` y `busqueda`).
 4. **Limpiar filtros:** Haga clic en el botón **Limpiar Filtros** (en la cabecera de la barra) para restablecer todos los criterios y limpiar la URL en un solo paso, o cierre un chip individual desde la fila de *Filtros activos*.
 
 ---
