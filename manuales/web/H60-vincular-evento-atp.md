@@ -86,7 +86,7 @@ En el detalle de un incidente aparece el panel **Evento ATP** con:
 
 Si el Evento ATP actual ya no está `ACTIVO` o no aparece en el catálogo cargado, se muestra igualmente como opción actual con su estado (`FINALIZADO` o `CANCELADO`). Nunca se muestra el UUID como etiqueta.
 
-Al cambiar el vínculo se refrescan el detalle del incidente, el tablero Kanban y sus indicadores cuando existe un filtro por Evento ATP activo.
+Al cambiar el vínculo se refrescan el detalle del incidente, el Tablero Incidentes y sus indicadores cuando existe un filtro por Evento ATP activo.
 
 ### 4.2 Detalle de asistencia social
 
@@ -138,7 +138,7 @@ Los filtros activos se muestran como chips removibles, permiten limpiar cada cri
 ## 7. Tiempo Real
 
 - El backend emite `evento_atp:vinculado` a las salas `encargado`, `sala:encargados`, `supervisor` y `mapa` mediante una única emisión multi-sala, evitando notificaciones duplicadas.
-- El tablero Kanban, la bandeja de asistencia social, la vista de prevención y la vista de recuperación escuchan el evento y refrescan sus datos.
+- El Tablero Incidentes, la bandeja de asistencia social, la vista de prevención y la vista de recuperación escuchan el evento y refrescan sus datos.
 - Si el Kanban tiene un filtro por Evento ATP activo, un incidente creado por WebSocket no se inserta localmente: se recarga el tablero filtrado desde la API.
 - El detalle del Evento ATP también puede recargarse al recibir cambios de vinculación.
 

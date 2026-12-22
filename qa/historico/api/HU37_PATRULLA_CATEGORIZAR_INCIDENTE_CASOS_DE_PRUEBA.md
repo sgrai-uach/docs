@@ -93,8 +93,8 @@ Tras ejecutar el ciclo formal de **Re-Test** sobre la rama `feature/h37-patrulla
 
 ---
 
-### `BUG-H37-API-03`: Corrupción Semántica de `verificado` y `reclasificadoEnTerreno` en Tablero Kanban (Contradicción con `VERIFICACION_EN_CURSO` de HU-21) y Mutación de BD en Consulta `GET`
-* **Severidad:** **ALTA** (Inconsistencia Funcional entre Tablero Kanban y Despacho de Cuadrillas HU-21, y Violación de Semántica HTTP `GET`).
+### `BUG-H37-API-03`: Corrupción Semántica de `verificado` y `reclasificadoEnTerreno` en Tablero Incidentes (Contradicción con `VERIFICACION_EN_CURSO` de HU-21) y Mutación de BD en Consulta `GET`
+* **Severidad:** **ALTA** (Inconsistencia Funcional entre Tablero Incidentes y Despacho de Cuadrillas HU-21, y Violación de Semántica HTTP `GET`).
 * **Estado:** 🟢 **`CORREGIDO` (Verificado en Re-Test — 18/11/2026 14:44)**.
 * **Archivos Afectados:**
   * `src/modules/incidentes/incidente-kanban.repository.ts` (Líneas 34-226)
@@ -363,5 +363,5 @@ Concurrencia Promise.all (.forUpdate) -> HTTP 200 / HTTP 200
 | **CA-3:** La patrulla debe poder seleccionar el tipo que mejor describe la situación real constatada en terreno. | `CP-H37-API-03`, `CP-H37-API-04`, `CP-H37-API-05`, `CP-H37-API-16`, `BUG-H37-API-02` | 🟢 **APROBADO** | Valida existencia y vigencia en `tipo_incidente`, misión `VERIFICACION` `EN_CURSO`, patrulla asignada activa, estado `REPORTADO`/`VERIFICANDO` del incidente y pertenencia a la patrulla. |
 | **CA-4:** Al guardar, el sistema debe actualizar el campo `incidente.tipo_incidente_id` en la base de datos. | `CP-H37-API-03`, `CP-H37-API-04`, `CP-H37-API-20`, `BUG-H37-API-02`, `BUG-H37-API-03` | 🟢 **APROBADO** | Actualiza atómicamente `tipo_incidente_id` y `tipo_afectacion` con `.forUpdate()` en la transacción y mantiene separados `verificado` y `reclasificadoEnTerreno` en Kanban. |
 | **CA-5:** Se debe registrar automáticamente un hito en `mision_hito` indicando: `'Tipología reclasificada en terreno a: [Nombre del Tipo]'`. | `CP-H37-API-03`, `CP-H37-API-06` | 🟢 **APROBADO** | Persiste el hito `TIPOLOGIA_RECLASIFICADA` con la descripción `'Tipología reclasificada en terreno a: [Nombre]. Justificación: [Texto]'` y lo expone en `GET /api/misiones/{id}`. |
-| **CA-6:** El sistema debe emitir la notificación WebSocket `incidente:actualizado` al Centro de Mando para actualizar la tarjeta en el tablero Kanban. | `CP-H37-API-07`, `CP-H37-API-19`, `BUG-H37-API-05` | 🟢 **APROBADO** | Emite `incidente:actualizado` únicamente a las salas `sala:encargados`, `encargado` y `mapa` sin broadcast global duplicado ni pérdida de tolerancia a fallos. |
+| **CA-6:** El sistema debe emitir la notificación WebSocket `incidente:actualizado` al Centro de Mando para actualizar la tarjeta en el Tablero Incidentes. | `CP-H37-API-07`, `CP-H37-API-19`, `BUG-H37-API-05` | 🟢 **APROBADO** | Emite `incidente:actualizado` únicamente a las salas `sala:encargados`, `encargado` y `mapa` sin broadcast global duplicado ni pérdida de tolerancia a fallos. |
 | **CA-7:** El endpoint de actualización debe requerir el permiso RBAC `misiones:terreno:verificar`. | `CP-H37-API-08`, `CP-H37-API-09`, `CP-H37-API-10`, `CP-H37-API-11`, `BUG-H37-API-01`, `BUG-H37-API-02`, `BUG-H37-API-04` | 🟢 **APROBADO** | Exige token JWT Bearer válido vía `exigirUsuarioId(request)`, verifica el permiso `misiones:terreno:verificar` y mantiene la secuencia de migraciones Kysely sincronizada con `develop`. |

@@ -105,9 +105,10 @@ Ubicado en `src/components/layout/`, provee la estructura envolvente unificada p
 
 ### 3.1 Arquitectura del Shell
 - **`<AppShell />`:** Maneja el estado contraído/expandido de la barra lateral, renderiza `<AppHeader />`, `<AppSidebar />`, el contenedor principal de ancho acotado (`--container-max-width: 1400px`) y `<AppFooter />`.
-- **`<AppSidebar />`:** Menú lateral institucional estructurado por grupos funcionales (*Operaciones*, *Estratégico*, *Administración*). Soporta colapsado compacto (`64px` a `240px`) y botón de salida al portal principal.
-- **`<AppHeader />`:** Franja superior limpia (Sage institucional `#A9CBA4`) con logo municipal, título del sistema y barra de contexto dinámico según la sección activa.
-- **`<AppFooter />`:** Pie institucional unificado y plano (`#24272B`) con créditos oficiales de la Municipalidad de Valdivia.
+- **`<AppSidebar />`:** Menú lateral institucional (`#24252A`) con logotipo municipal blanco (`<MunicipalBrand />`) en cabecera, estructurado por grupos funcionales (*Operaciones*, *Estratégico*, *Administración*). Soporta colapsado compacto (`64px` a `240px`) y botón de salida al portal principal.
+- **`<AppHeader />`:** Franja superior limpia (`--color-primary-teal-dark: #1F4552` con borde inferior `#A0D0AD`), título dinámico del módulo activo (`getSectionTitle()`) y `<HeaderUserWidget />` a la derecha.
+- **`<MunicipalHeader />` y `<AuthHeader />`:** Cabeceras limpias para portal ciudadano y rutas `(auth)` respectivamente, incorporando `<MunicipalBrand />` con bajada DGRD (Forma 2, pág. 7 del Manual 2021).
+- **`<AppFooter />`:** Pie institucional unificado y plano (`#24252A`) con créditos de la Municipalidad de Valdivia y eslogan oficial en blanco.
 
 ### 3.2 Ejemplo de Uso en Layouts de Ruta
 ```tsx
@@ -214,7 +215,7 @@ import MapaOperativoMando from '@/components/mando/MapaOperativoMando';
 
 ---
 
-## 6. Historial de Misiones Finalizadas (H24)
+## 7. Historial de Misiones Finalizadas (H24)
 
 Ubicado en `src/components/mando/historial/`, compone la pestaña **Historial / Misiones Finalizadas** del Centro de Mando:
 
@@ -224,3 +225,14 @@ Ubicado en `src/components/mando/historial/`, compone la pestaña **Historial / 
 - **`HistorialMisiones.module.css`:** estilos planos, esquinas rectas, tokens institucionales y comportamiento responsive.
 
 El detalle reutiliza `MisionDetalleModal` y `MisionReportesSection`. Cuando el informe final constata damnificados, `requiereApoyoAdicional` o FIBE, `MisionDetalleModal` muestra el banner `bannerAlertaSocial` con acceso directo al drawer del incidente para ejecutar la derivación H25. La galería `MisionEvidenciasGallery` conserva el visor Lightbox para imágenes, videos y PDFs.
+
+---
+
+## 8. Catálogo de Primitivas y Componentes Comunes Adicionales
+
+| Categoría | Componentes | Ubicación | Propósito |
+|---|---|---|---|
+| **Identidad 2021** | `MunicipalBrand`, `AuthHeader`, `MunicipalHeader`, `HeaderUserWidget` | `src/components/common/`, `src/components/layout/` | Logotipos oficiales 2021, bajadas DGRD y cabeceras públicas/auth sin widgets internos indebidos. |
+| **Primitivas UI** | `Chip` (+ `chipVariants.ts`), `Input`, `Select`, `Textarea`, `InlineNotice`, `ToastItem` | `src/components/ui/` | Controles planos (`0px`) sincronizados con `sgrai-pwa`. |
+| **Estructura y Listados** | `PageTitleCard`, `Breadcrumbs`, `EmptyState`, `Pagination`, `Modal`, `AccesoDenegadoState`, `ConnectionStatusBadge`, `SessionContextBar`, `BuscadorRecursosSelect` | `src/components/common/` | Ritmo vertical estándar de 4 bloques, estados vacíos/denegados y feedback de conexión. |
+| **Filtros Estándar** | `FilterBar`, `FilterSearchInput`, `FilterSelect`, `ActiveFilterChips`, `SegmentedButtonGroup` | `src/components/common/filters/` | Barra unificada de filtrado y chips activos removibles. |

@@ -3,7 +3,7 @@
 **Proyecto:** Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) — Dirección de Gestión de Riesgos de Desastres (DGRD), Ilustre Municipalidad de Valdivia  
 **Repositorio Auditado:** `sgrai-pwa` (`web-app`)  
 **Rama Evaluada:** `feature/H86-resolucion-formal-de-incidentes-resueltos`  
-**Historia de Usuario:** HU-[86] — Declarar formalmente un incidente como resuelto en el tablero Kanban una vez atendida la emergencia  
+**Historia de Usuario:** HU-[86] — Declarar formalmente un incidente como resuelto en el Tablero Incidentes una vez atendida la emergencia  
 **Desarrollador Asignado:** `Jonagu1`  
 **Responsable de Auditoría:** QA Lead — Proyecto SGRAI  
 **Fecha y Hora de Ejecución Inicial:** `13/12/2026 20:40 -03:00`  

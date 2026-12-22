@@ -19,10 +19,11 @@ Este documento define la filosofía, principios rectores, tokens de diseño, mat
    - **Zona del Pulgar (*Thumb Zone*):** La navegación principal se ubica en la barra inferior fija (`TerrenoBottomNav`) al alcance directo del pulgar.
    - **Cero desbordamiento horizontal:** Toda vista se diseña en CSS Modules partiendo desde `320px` de ancho (`1 columna` al `100%`), escalando progresivamente en `@media (min-width: 640px)` y `@media (min-width: 1024px)`.
 
-4. **Legibilidad bajo Luz Solar Directa:**
+4. **Legibilidad bajo Luz Solar Directa e Identidad 2021:**
    - Alto contraste verificado (cumplimiento WCAG AAA/AA) entre texto y fondo.
-   - Tipografía corporativa **Noto Sans** cargada institucionalmente vía `next/font/local` (`--font-noto-sans`).
-   - Indicador de foco visible estandarizado (`:focus-visible`) con anillo teal de `2px` y `outline-offset: 2px`.
+   - Tipografía corporativa **Plus Jakarta Sans** (encabezados) y **Noto Sans** (cuerpo/formularios) cargadas institucionalmente vía `next/font/local`.
+   - Indicador de foco visible estandarizado (`:focus-visible`) con anillo petrol de `2px` y `outline-offset: 2px`.
+   - **Favicon e Iconos PWA:** Fondo `#3B3C43` (Pantone Cool Gray 11 CP) con logotipo municipal blanco oficial (idéntico al de `sgrai-web`, sin variantes moradas).
 
 5. **Prohibición Absoluta de Emojis:**
    - Queda estrictamente prohibido utilizar emojis en componentes visuales, botones, alertas o títulos.
@@ -50,14 +51,19 @@ Cuando una decisión de diseño de `sgrai-web` (pensada para monitores de oficin
 
 ## 3. Catálogo de Tokens CSS (`src/styles/tokens.css`)
 
-### 3.1 Paleta Institucional
+### 3.1 Paleta Institucional (Manual de Marca 2021 + WCAG AA/AAA)
 ```css
---color-primary-teal: #1B6F7D;        /* Encabezados, enlaces y acentos principales */
---color-primary-teal-dark: #14505A;   /* Barra superior de cabecera, banner y títulos destacados */
---color-accent-mint: #4FAE9B;         /* Botones de acción principal e indicador activo en navegación */
---color-sage: #A9CBA4;                /* Badge de sincronización exitosa y subtítulos sobre fondo oscuro */
---color-charcoal: #3B3F45;            /* Botones secundarios, tarjetas de misión */
---color-charcoal-dark: #24272B;       /* Fondos oscuros y barra de navegación inferior */
+--color-brand-green: #A0D0AD;         /* Pantone 345 CP */
+--color-brand-gray: #3B3C43;          /* Pantone Cool Gray 11 CP */
+--color-brand-coral: #F39772;         /* Pantone 1635 CP */
+--color-brand-petrol: #2D5E6E;        /* Complementario digital oficial */
+
+--color-primary-teal: #2D5E6E;        /* Encabezados, enlaces y acentos principales */
+--color-primary-teal-dark: #1F4552;   /* Barra superior de cabecera, banner y títulos destacados */
+--color-accent-mint: #2E7D6B;         /* Botones de acción principal e indicador activo */
+--color-sage: #A0D0AD;                /* Badge de sincronización exitosa y rol (con texto #24252A) */
+--color-charcoal: #3B3C43;            /* Botones secundarios, tarjetas de misión */
+--color-charcoal-dark: #24252A;       /* Fondos oscuros y barra de navegación inferior */
 --color-bg-light: #ECEFF3;            /* Fondo general de la app */
 --color-white: #FFFFFF;               /* Fondo de tarjetas, formularios y texto en botones */
 --color-text-dark: #2B2B2B;           /* Texto principal sobre fondo claro */
@@ -111,12 +117,15 @@ Toda vista autenticada de terreno se envuelve en `<TerrenoLayout />` (sin cabece
    - **`TerrenoResumenOperativo`:** Incluye el bloque de **Resumen Operativo** con contadores de misiones (*Pendientes*, *En Curso*, *Finalizadas*) y el bloque **Sincronización fuera de línea** con el texto *"Conexión estable con el servidor."* y el botón **"Sincronizar"**.
    - **`TerrenoModulosGrid`:** Cuadrícula limpia de módulos y operaciones habilitadas filtradas por rol (`PATRULLA_VERIFICADORA` o `DELEGADO_CUADRILLA`) y permisos RBAC, sin anotaciones ni badges internos.
 2. **Barra de Navegación Inferior (`TerrenoBottomNav`):**
-   - Fija en el borde inferior (`min-height: 56px` + `safe-area-inset-bottom`), con 3 pestañas de alto contraste en la zona del pulgar: *Inicio*, *Misiones / Faenas* y *Salir*.
+   - Fija en el borde inferior (`min-height: 56px` + `safe-area-inset-bottom`), con 3 pestañas de alto contraste en la zona del pulgar: *Inicio* (`/`), *Misiones / Faenas / Historial* (`/patrulla/misiones` o `/cuadrilla/misiones`) y *Perfil* (`/perfil`, desde donde se gestiona el cierre seguro de sesión).
 
 3. **Visor Cartográfico de Terreno y Accesibilidad (Cuadrantes + Daltonismo):**
    - El visor `MapaModal` / `MapaLeafletView` renderiza los cuadrantes municipales usando caché local offline (`localStorage`) cuando no hay conectividad.
-   - Incluye botones táctiles planos (`min-height: 44px`, `border-radius: 0px`, iconografía `lucide-react`) para alternar la visibilidad de **Cuadrantes** y activar **Texturas** (patrones SVG + bordes `dashArray` + etiquetas en centroide para usuarios daltónicos), mostrando nombre y código del cuadrante al interactuar sin exponer conteos operativos de incidentes.
+   - Incluye botones táctiles planos (`min-height: 44px`, `border-radius: 0px`, iconografía `lucide-react`) para alternar la visibilidad de **Cuadrantes** y activar **Texturas** (patrones SVG + bordes `dashArray` + etiquetas en centroide para usuarios daltónicos), mostrando el nombre del cuadrante (y el nombre de la textura cuando el modo daltonismo está activo) al interactuar sin exponer códigos enum ni conteos operativos de incidentes.
 
-5. **Formateo Visual e Inputs de RUT y Teléfonos Chilenos en Terreno:**
-   - **RUT:** Los formularios de login y catastro familiar preliminar (`FamiliasTerrenoSection`) aceptan cuerpos desde 1 dígito (`1-9` hasta `99.999.999-X`) validados con Módulo 11, muestran puntos de miles (`formatearRutVisual`) en pantalla y perfil, y encolan/envían el formato canónico `XXXXXXXX-Y`.
+4. **Formateo Visual e Inputs de RUT y Teléfonos Chilenos en Terreno:**
+   - **RUT:** Los formularios de login y catastro familiar preliminar (`FamiliasTerrenoSection`) formatean en vivo con puntos de miles (`formatearRutEnVivo` / `formatearIdentificadorLoginEnVivo`), muestran puntos de miles (`formatearRutVisual`) en pantalla y perfil, y encolan/envían el formato canónico `XXXXXXXX-Y`. En ejemplos o ayudas al usuario **solo usar formatos comunes como `12.345.678-5`** (no mostrar `1-9`).
    - **Teléfonos:** Se validan bajo numeración chilena SUBTEL de 9 dígitos, se encolan/envían en E.164 (`+56XXXXXXXXX`) y se presentan con `formatearTelefonoVisual` (`+56 9 1234 5678`, `+56 63 228 8600`). Placeholders estándar: `Ej: 12.345.678-5` y `Ej: +56 9 1234 5678`.
+
+5. **Prohibición de Enums Crudos en Interfaz de Usuario:**
+   - **Nunca** renderizar valores crudos de enums (ej. `DISPONIBLE`, `EN_MISION`, `REPORTADO`, `cuadrante.codigo`) directamente en JSX, tooltips o alertas. Todo estado o categoría visible debe pasar por formateadores o mapas de etiquetas legibles en español institucional.

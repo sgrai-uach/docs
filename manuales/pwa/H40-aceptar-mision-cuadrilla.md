@@ -58,4 +58,4 @@ Este manual describe el procedimiento operativo mediante el cual el **Delegado d
 ## 5. Relación con Otros Repositorios
 
 - **`sgrai-api`:** Ejecuta la transacción atómica en `POST /api/misiones/{id}/aceptar` (misión `DESPACHADA -> EN_CURSO`, `cuadrilla.estado = EN_MISION`, `incidente.estado = EN_ATENCION`, hito `Asignación Aceptada por Cuadrilla`) y emite los eventos WebSocket `incidente:actualizado`, `mision:actualizada` y `cuadrilla:actualizada`.
-- **`sgrai-web`:** Recibe en tiempo real las actualizaciones de estado en el tablero Kanban del Encargado del Centro de Mando, reflejando el paso del incidente a **En Atención**.
+- **`sgrai-web`:** Recibe en tiempo real las actualizaciones de estado en el Tablero Incidentes del Encargado del Centro de Mando, reflejando el paso del incidente a **En Atención**.

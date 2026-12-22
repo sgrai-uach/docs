@@ -24,7 +24,7 @@ Este documento detalla la arquitectura frontend de las capas geoespaciales integ
 `MapaOperativoMando` mantiene **dos modos de operación compatibles**:
 
 1. **Modo Táctico H19 (`readOnly={false}`, `modoIntegral={false}` — por defecto en `KanbanBoard.tsx`):**
-   - Consume incidentes del tablero Kanban, eventos operativos de prevención/recuperación y `useMapaTelemetria` (posiciones en vivo de Redis).
+   - Consume incidentes del Tablero Incidentes, eventos operativos de prevención/recuperación y `useMapaTelemetria` (posiciones en vivo de Redis).
    - Permite botones de creación (`Crear Prevención`, `Crear Recuperación`) y acciones en popups (`Ver Detalle del Incidente`, `Ficha de Cuadrilla`, enlace a detalle de recuperación).
 2. **Modo Integral Solo Lectura H49 (`readOnly={true}`, `modoIntegral={true}` en `/gestion/supervisor/mapa`):**
    - Bloquea en UI todo botón/enlace de acción táctica, creación o despacho y marca todos los marcadores con `draggable: false`.

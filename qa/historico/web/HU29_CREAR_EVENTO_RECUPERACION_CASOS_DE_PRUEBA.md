@@ -75,7 +75,7 @@ Siguiendo el flujo estándar y las directrices docentes de Aseguramiento de Cali
 | `CP-H29-WEB-08` | Despliegue de banner de conflicto 409 cuando la patrulla pasa a ocupada | Robustez / Manejo 409 | Componente / UI | Alta | Patrulla asignada fue tomada por otra misión concurrentemente | Envío de formulario con patrulla en conflicto (PATRULLA_OCUPADA) | Modal permanece abierto mostrando banner ámbar/rojo con detalle sin perder datos | Se renderiza banner de conflicto con recomendación de seleccionar otra patrulla | APROBADO | 05/10/2026 02:34 | - | feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias |
 | `CP-H29-WEB-09` | Despliegue de banner de conflicto 409 cuando se agota el inventario físico | Robustez / Manejo 409 | Componente / UI | Alta | Stock consumido concurrentemente desde otra dependencia municipal | Envío de formulario con cantidad excedida (STOCK_INSUFICIENTE) | Banner detallando insumo con stock insuficiente y reajuste sugerido | Mensaje descriptivo con stock actual y botón para ajustar cantidad | APROBADO | 05/10/2026 02:36 | - | feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias |
 | `CP-H29-WEB-10` | Manejo de excepción 403 Forbidden por falta de permiso recuperacion:crear | Seguridad (RBAC) | UI / Notificación | Alta | Usuario sin rol Encargado (ej. Call Center o Informante) | Intento forzado de creación de evento | Toast de peligro rojo: "No posee permisos suficientes para crear eventos de recuperación" | Error 403 interceptado con notificación amigable conforme a política RBAC | APROBADO | 05/10/2026 02:38 | - | feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias |
-| `CP-H29-WEB-11` | Conmutación instantánea entre vista "Tablero Kanban" y "Mapa Operativo" | Usabilidad / Nav | Componente / UI | Alta | Pantalla de Centro de Mando cargada | Clic en botón "Mapa Operativo" en KanbanHeader | La vista conmuta de columnas Kanban a mapa Leaflet interactivo a pantalla completa | Conmutación fluida conservando filtros de tiempo y delegación | APROBADO | 05/10/2026 02:40 | - | feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero |
+| `CP-H29-WEB-11` | Conmutación instantánea entre vista "Tablero Incidentes" y "Mapa Operativo" | Usabilidad / Nav | Componente / UI | Alta | Pantalla de Centro de Mando cargada | Clic en botón "Mapa Operativo" en KanbanHeader | La vista conmuta de columnas Kanban a mapa Leaflet interactivo a pantalla completa | Conmutación fluida conservando filtros de tiempo y delegación | APROBADO | 05/10/2026 02:40 | - | feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero |
 | `CP-H29-WEB-12` | Renderizado de marcadores esmeralda de eventos de recuperación en mapa | GIS / Cartografía | Componente / Map | Alta | Mapa Operativo activo con eventos de recuperación registrados | Visualización de la capa cartográfica de Valdivia | Pines distintivos circulares en color esmeralda (#4FAE9B) con icono de paquete logístico | Marcadores esmeralda claramente diferenciables de incidentes regulares | APROBADO | 05/10/2026 02:42 | - | feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero |
 | `CP-H29-WEB-13` | Control interactivo de capas cartográficas (Toggle de visibilidad) | GIS / Usabilidad | Componente / Map | Media | Mapa Operativo con incidentes y eventos desplegados | Desmarcar checkbox "Incidentes" o "Eventos de Recuperación" | El mapa oculta selectivamente los marcadores de la capa desmarcada y ajusta bounds | Capas filtradas dinámicamente según la preferencia del operador | APROBADO | 05/10/2026 02:44 | - | feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero |
 | `CP-H29-WEB-14` | Despliegue de Popup informativo al pulsar un marcador de recuperación | GIS / UX | Componente / Map | Alta | Marcador esmeralda visible en mapa | Clic sobre el pin del evento de recuperación | Popup con folio, nombre, sector, patrulla asignada, familias beneficiadas y botón | Popup abre con tipografía institucional, badges y desglose de recursos | APROBADO | 05/10/2026 02:46 | - | feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero |
@@ -107,7 +107,7 @@ CP-H29-WEB-07	Creación exitosa de evento de recuperación con respuesta 201 Cre
 CP-H29-WEB-08	Despliegue de banner de conflicto 409 cuando la patrulla pasa a ocupada	Robustez / Manejo 409	Componente / UI	Alta	Patrulla asignada fue tomada por otra misión concurrentemente	Envío de formulario con patrulla en conflicto (PATRULLA_OCUPADA)	Modal permanece abierto mostrando banner ámbar/rojo con detalle sin perder datos	Se renderiza banner de conflicto con recomendación de seleccionar otra patrulla	APROBADO	05/10/2026 02:34	-	feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias
 CP-H29-WEB-09	Despliegue de banner de conflicto 409 cuando se agota el inventario físico	Robustez / Manejo 409	Componente / UI	Alta	Stock consumido concurrentemente desde otra dependencia municipal	Envío de formulario con cantidad excedida (STOCK_INSUFICIENTE)	Banner detallando insumo con stock insuficiente y reajuste sugerido	Mensaje descriptivo con stock actual y botón para ajustar cantidad	APROBADO	05/10/2026 02:36	-	feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias
 CP-H29-WEB-10	Manejo de excepción 403 Forbidden por falta de permiso recuperacion:crear	Seguridad (RBAC)	UI / Notificación	Alta	Usuario sin rol Encargado (ej. Call Center o Informante)	Intento forzado de creación de evento	Toast de peligro rojo: "No posee permisos suficientes para crear eventos de recuperación"	Error 403 interceptado con notificación amigable conforme a política RBAC	APROBADO	05/10/2026 02:38	-	feat(servicios): implementar servicio dal de recuperacion con manejo de conflictos 409 y pruebas unitarias
-CP-H29-WEB-11	Conmutación instantánea entre vista "Tablero Kanban" y "Mapa Operativo"	Usabilidad / Nav	Componente / UI	Alta	Pantalla de Centro de Mando cargada	Clic en botón "Mapa Operativo" en KanbanHeader	La vista conmuta de columnas Kanban a mapa Leaflet interactivo a pantalla completa	Conmutación fluida conservando filtros de tiempo y delegación	APROBADO	05/10/2026 02:40	-	feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero
+CP-H29-WEB-11	Conmutación instantánea entre vista "Tablero Incidentes" y "Mapa Operativo"	Usabilidad / Nav	Componente / UI	Alta	Pantalla de Centro de Mando cargada	Clic en botón "Mapa Operativo" en KanbanHeader	La vista conmuta de columnas Kanban a mapa Leaflet interactivo a pantalla completa	Conmutación fluida conservando filtros de tiempo y delegación	APROBADO	05/10/2026 02:40	-	feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero
 CP-H29-WEB-12	Renderizado de marcadores esmeralda de eventos de recuperación en mapa	GIS / Cartografía	Componente / Map	Alta	Mapa Operativo activo con eventos de recuperación registrados	Visualización de la capa cartográfica de Valdivia	Pines distintivos circulares en color esmeralda (#4FAE9B) con icono de paquete logístico	Marcadores esmeralda claramente diferenciables de incidentes regulares	APROBADO	05/10/2026 02:42	-	feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero
 CP-H29-WEB-13	Control interactivo de capas cartográficas (Toggle de visibilidad)	GIS / Usabilidad	Componente / Map	Media	Mapa Operativo con incidentes y eventos desplegados	Desmarcar checkbox "Incidentes" o "Eventos de Recuperación"	El mapa oculta selectivamente los marcadores de la capa desmarcada y ajusta bounds	Capas filtradas dinámicamente según la preferencia del operador	APROBADO	05/10/2026 02:44	-	feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero
 CP-H29-WEB-14	Despliegue de Popup informativo al pulsar un marcador de recuperación	GIS / UX	Componente / Map	Alta	Marcador esmeralda visible en mapa	Clic sobre el pin del evento de recuperación	Popup con folio, nombre, sector, patrulla asignada, familias beneficiadas y botón	Popup abre con tipografía institucional, badges y desglose de recursos	APROBADO	05/10/2026 02:46	-	feat(mando): integrar vista cartografica operativa, marcadores de recuperacion y conmutador en tablero
@@ -145,7 +145,7 @@ Para garantizar la auditoría técnica y total reproducibilidad por parte del eq
 
 ---
 
-#### `BUG-H29-WEB-02`: Importación de `useMemo` en Tablero Kanban
+#### `BUG-H29-WEB-02`: Importación de `useMemo` en Tablero Incidentes
 * **Objetivo:** Asegurar que TypeScript resuelva la referencia a `useMemo` en `KanbanBoard.tsx`.
 * **Comando de Tipado Estático:**
   ```bash
@@ -199,12 +199,12 @@ Para garantizar la auditoría técnica y total reproducibilidad por parte del eq
 * **Objetivo:** Evitar acumulación de pines esmeralda al alternar conmutador de vista.
 * **Comando Vitest de Re-Test:**
   ```bash
-  npm test -- src/components/mando/__tests__/KanbanHeader.test.tsx -t "debe permitir conmutar entre Tablero Kanban y Mapa Operativo"
+  npm test -- src/components/mando/__tests__/KanbanHeader.test.tsx -t "debe permitir conmutar entre Tablero Incidentes y Mapa Operativo"
   ```
 * **Salida Obtenida:**
   ```text
    ✓ src/components/mando/__tests__/KanbanHeader.test.tsx (1 test | 4 skipped) 14ms
-     ✓ KanbanHeader (HU-30) > debe permitir conmutar entre Tablero Kanban y Mapa Operativo 14ms
+     ✓ KanbanHeader (HU-30) > debe permitir conmutar entre Tablero Incidentes y Mapa Operativo 14ms
 
    Test Files  1 passed (1)
         Tests  1 passed | 4 skipped (5)
@@ -328,10 +328,10 @@ Para garantizar la auditoría técnica y total reproducibilidad por parte del eq
 
 ---
 
-#### `CP-H29-WEB-11`: Conmutación instantánea entre Tablero Kanban y Mapa Operativo
+#### `CP-H29-WEB-11`: Conmutación instantánea entre Tablero Incidentes y Mapa Operativo
 * **Comando Vitest:**
   ```bash
-  npm test -- src/components/mando/__tests__/KanbanHeader.test.tsx -t "debe permitir conmutar entre Tablero Kanban y Mapa Operativo"
+  npm test -- src/components/mando/__tests__/KanbanHeader.test.tsx -t "debe permitir conmutar entre Tablero Incidentes y Mapa Operativo"
   ```
 * **Salida Obtenida:**
   ```text

@@ -9,7 +9,7 @@ Este manual documenta el procedimiento operativo y visual para el **Centro de Ma
 - **Rol al que está dirigido:** Encargado de Centro de Mando / Operaciones (DGRD) y Administrador Municipal.
 - **Objetivo de la funcionalidad:** Informar oportunamente al Centro de Mando mediante notificaciones flotantes en tiempo real cuando una patrulla en terreno rechaza una misión por fuerza mayor (desperfecto mecánico, corte de ruta, emergencia prioritaria), registrando la justificación obligatoria y permitiendo la reasignación inmediata del incidente.
 - **Vistas involucradas:**
-  - Tablero Kanban del Centro de Mando (`/gestion/centro-incidentes`).
+  - Tablero Incidentes del Centro de Mando (`/gestion/centro-incidentes`).
   - Drawer Lateral de Detalle del Incidente (*Misiones y Equipos en Terreno*).
   - Métricas de la jornada (*Panorama del Día*).
 
@@ -25,7 +25,7 @@ Al estar conectado al Centro de Mando, la interfaz web reacciona de la siguiente
    - Se despliega una alerta flotante en la esquina superior derecha indicando el rechazo:
      - **Título:** *"Misión Rechazada por Patrulla"*
      - **Contenido:** Identifica el nombre de la unidad patrullera, el código de la misión, el código del incidente y el motivo de rechazo ingresado en terreno (mínimo 5 caracteres).
-2. **Reversión de Estado en el Tablero Kanban:**
+2. **Reversión de Estado en el Tablero Incidentes:**
    - La tarjeta del incidente afectado se traslada automáticamente desde la columna **"En Verificación"** de regreso a la columna **"Reportado"**.
 3. **Actualización Automática de Métricas ("Panorama del Día"):**
    - El contador de *Reportados* se incrementa y el contador de *En Verificación* disminuye de forma reactiva sin requerir recargar la página.
@@ -59,7 +59,7 @@ La sección presenta una interfaz técnica y limpia sin enums internos, traducie
 1. **Recepción del Aviso:**
    - Observe la notificación flotante que avisa sobre el rechazo de la misión.
 2. **Localización del Incidente:**
-   - Diríjase a la columna **"Reportado"** del tablero Kanban e identifique el incidente reportado.
+   - Diríjase a la columna **"Reportado"** del Tablero Incidentes e identifique el incidente reportado.
 3. **Apertura y Revisión de Motivo:**
    - Abra el drawer del incidente y revise en el *Historial de Asignaciones y Rechazos* el motivo indicado por la patrulla (ej. *"Ruta cortada por socavón en km 12"*).
 4. **Reasignación:**

@@ -88,7 +88,7 @@ El formulario está estructurado en 4 secciones lógicas:
 
 El Centro de Mando incorpora un conmutador de vistas en su cabecera:
 
-- **Tablero Kanban:** Monitoreo tradicional en 5 columnas de incidentes.
+- **Tablero Incidentes:** Monitoreo tradicional en 5 columnas de incidentes.
 - **Mapa Operativo:** Visualización cartográfica georreferenciada integral.
 
 Al seleccionar **"Mapa Operativo"**:

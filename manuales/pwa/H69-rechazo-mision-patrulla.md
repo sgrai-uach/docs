@@ -79,7 +79,7 @@ Al registrarse el rechazo (de forma inmediata online o al sincronizarse la cola 
 
 - **Misión:** Actualizada a `RECHAZADA` con la justificación persistida en bitácora.
 - **Patrulla:** Mantenida o transicionada a `DISPONIBLE` para recibir nuevas asignaciones.
-- **Incidente:** Revertido a `REPORTADO` en el tablero Kanban del Centro de Mando.
+- **Incidente:** Revertido a `REPORTADO` en el Tablero Incidentes del Centro de Mando.
 - **WebSockets emitidos a salas de monitoreo:**
   - `mision:rechazada` hacia la sala de encargados y supervisores.
   - `incidente:actualizado` para mover la tarjeta en vivo de vuelta a triage de despacho.

@@ -1,15 +1,15 @@
-# Manual de Usuario: H37 - Reclasificación de Tipología en Terreno y Actualización Reactiva en Tablero Kanban
+# Manual de Usuario: H37 - Reclasificación de Tipología en Terreno y Actualización Reactiva en Tablero Incidentes
 
-Este manual documenta la integración de la reclasificación presencial de tipología de incidentes y su reflejo inmediato en el **Centro de Mando / Tablero Kanban** (`/gestion/centro-incidentes`) de la plataforma web del Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Municipalidad de Valdivia.
+Este manual documenta la integración de la reclasificación presencial de tipología de incidentes y su reflejo inmediato en el **Centro de Mando / Tablero Incidentes** (`/gestion/centro-incidentes`) de la plataforma web del Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Municipalidad de Valdivia.
 
 ---
 
 ## 1. Información General
 
 - **Rol al que está dirigido:**
-  - **Encargado de Operaciones / Jefe de Centro de Mando:** Monitorea y toma decisiones tácticas en el tablero Kanban y panel de detalle.
+  - **Encargado de Operaciones / Jefe de Centro de Mando:** Monitorea y toma decisiones tácticas en el Tablero Incidentes y panel de detalle.
   - **Patrulla Verificadora (Terreno - PWA):** Constata la naturaleza real de la emergencia y reclasifica la tipología con justificación técnica.
-- **Objetivo de la funcionalidad:** Asegurar un registro técnico fidedigno de la naturaleza real de las emergencias en Valdivia, corrigiendo en terreno clasificaciones inexactas efectuadas por informantes ciudadanos y reflejando de forma inmediata en el tablero Kanban la nueva tipología, la prioridad ajustada y la justificación técnica sin requerir recargar la pantalla.
+- **Objetivo de la funcionalidad:** Asegurar un registro técnico fidedigno de la naturaleza real de las emergencias en Valdivia, corrigiendo en terreno clasificaciones inexactas efectuadas por informantes ciudadanos y reflejando de forma inmediata en el Tablero Incidentes la nueva tipología, la prioridad ajustada y la justificación técnica sin requerir recargar la pantalla.
 - **Ruta de acceso en la plataforma web:** `/gestion/centro-incidentes` (o `/mando`).
 
 ---

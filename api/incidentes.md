@@ -1,4 +1,4 @@
-# Módulo: Incidentes (Avisos, Ingreso Manual, Verificación Call Center y Tablero Kanban)
+# Módulo: Incidentes (Avisos, Ingreso Manual, Verificación Call Center y Tablero Incidentes)
 
 Documentación técnica de los endpoints, eventos en tiempo real y lógica de negocio del módulo de **Incidentes**, dirigida a desarrolladores de `sgrai-web` (Call Center, Encargado) y `sgrai-pwa` (Patrullas y Cuadrillas). Los formatos de RUT y teléfonos de informantes se rigen por [estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md).
 
@@ -57,7 +57,7 @@ Documentación técnica de los endpoints, eventos en tiempo real y lógica de ne
   - **Reenvío y Versionado de Reportes:** Si las condiciones cambian en terreno, la patrulla puede modificar y reenviar el reporte; cada envío inserta un nuevo registro en `reporte_terreno` con correlativo `version_reporte` (`1`, `2`, `3`...) y `es_rectificacion` (`true` para envíos $\ge 2$), quedando registro explícito en el Centro de Mando de que se trata un reporte distinto (`PRIORIDAD_ASIGNADA` en el envío #1 y `PRIORIDAD_RECTIFICADA` en envíos posteriores).
 
 - **Resolución Formal del Incidente (HU-86):**
-  - El cierre definitivo del ciclo operativo es una acción explícita del Encargado sobre el tablero Kanban (`PATCH /api/incidentes/{id}` con body `{ "estado": "RESUELTO" }`).
+  - El cierre definitivo del ciclo operativo es una acción explícita del Encargado sobre el Tablero Incidentes (`PATCH /api/incidentes/{id}` con body `{ "estado": "RESUELTO" }`).
   - **Precondición de estado:** el incidente debe encontrarse en `EN_ATENCION`.
   - **Precondición de existencia:** el incidente debe tener al menos una misión táctica registrada. Un incidente sin misiones no ha sido atendido y la API lo rechaza con `409 Conflict` (`codigo: 'INCIDENTE_SIN_MISIONES'`).
   - **Precondición operativa:** todas las misiones tácticas asignadas (patrullas y cuadrillas) deben estar en estado `COMPLETADA` o `CANCELADA`. Si existe una misión `PLANIFICADA`, `DESPACHADA`, `EN_CURSO` o `RECHAZADA`, la API rechaza la operación con `409 Conflict` y detalla las misiones abiertas en `details.misionesAbiertas`.
@@ -127,8 +127,8 @@ Documentación técnica de los endpoints, eventos en tiempo real y lógica de ne
   - `aviso:verificado`: Notifica promoción a incidente formal `{ avisoId, incidenteId, folio }`.
   - `aviso:descartado`: Notifica descarte del aviso `{ avisoId, motivoDescarte }`.
 - **`sala:encargados`:**
-  - `incidente:creado`: Nueva tarjeta para la columna "Reportado" en el tablero Kanban. Invalida la caché del dashboard y gatilla el refresco automático de `GET /api/incidentes/kpis`.
-  - `incidente:actualizado`: Notifica cambio de estado, despacho/cierre/rechazo multi-cuadrilla, resolución formal o reclasificación tipológica en tiempo real (`REPORTADO`, `VERIFICANDO`, `EN_ATENCION`, `RESUELTO`, etc.). Incluye `{ id, codigo, nuevoEstado, prioridad, cuadrillaAceptada, tieneMisionEnCurso, faenasCuadrillaCompletadas, apoyoSolicitado, requiereCuadrillaAdicional, detalleApoyoRequerido, tipoIncidenteId, tipoAfectacion, justificacion, actualizadoEn }` para actualizar reactivamente la tarjeta en el tablero Kanban. En la resolución formal HU-86 se emite con `nuevoEstado: 'RESUELTO'` y `fechaCierre` en formato ISO 8601 hacia las salas `sala:encargados`, `encargado`, `mapa` y las salas `patrulla:{id}` / `cuadrilla:{id}` de las unidades asociadas al incidente.
+  - `incidente:creado`: Nueva tarjeta para la columna "Reportado" en el Tablero Incidentes. Invalida la caché del dashboard y gatilla el refresco automático de `GET /api/incidentes/kpis`.
+  - `incidente:actualizado`: Notifica cambio de estado, despacho/cierre/rechazo multi-cuadrilla, resolución formal o reclasificación tipológica en tiempo real (`REPORTADO`, `VERIFICANDO`, `EN_ATENCION`, `RESUELTO`, etc.). Incluye `{ id, codigo, nuevoEstado, prioridad, cuadrillaAceptada, tieneMisionEnCurso, faenasCuadrillaCompletadas, apoyoSolicitado, requiereCuadrillaAdicional, detalleApoyoRequerido, tipoIncidenteId, tipoAfectacion, justificacion, actualizadoEn }` para actualizar reactivamente la tarjeta en el Tablero Incidentes. En la resolución formal HU-86 se emite con `nuevoEstado: 'RESUELTO'` y `fechaCierre` en formato ISO 8601 hacia las salas `sala:encargados`, `encargado`, `mapa` y las salas `patrulla:{id}` / `cuadrilla:{id}` de las unidades asociadas al incidente.
   - `mision:apoyo_solicitado`: Alerta prioritaria emitida hacia `encargado`, `sala:encargados` y `supervisor` cuando una cuadrilla en terreno solicita apoyo adicional (`apoyoSolicitado: true`, `requiereCuadrillaAdicional`, `detalleApoyoRequerido`, `prioridadAlerta: "ALTA"` - HU-44).
 - **Campos enriquecidos en `GET /api/incidentes/{id}` y `GET /api/incidentes`:**
   - `personasAfectadas`: Cantidad consolidada de personas damnificadas constatadas en terreno (`reporte_terreno`) o en asistencia social vinculada (HU-25).

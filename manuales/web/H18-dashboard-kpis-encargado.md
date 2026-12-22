@@ -61,7 +61,7 @@ Al cambiar de cuadrante, los contadores numéricos y las columnas del Kanban se 
 
 ## 5. Navegación e Interactividad (Enfoque de Columnas)
 
-El panel superior está sincronizado bidireccionalmente con el tablero Kanban:
+El panel superior está sincronizado bidireccionalmente con el Tablero Incidentes:
 
 1. **Clic en una Tarjeta de Estado:**
    * Al pulsar cualquiera de las 5 tarjetas (ej. *"En Atención"*), el sistema activa automáticamente el filtro **"Solo hoy"** en la barra de filtros tácticos.

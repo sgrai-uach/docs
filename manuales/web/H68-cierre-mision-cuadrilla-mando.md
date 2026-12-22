@@ -27,7 +27,7 @@ Cuando el **Delegado de Cuadrilla** completa y envía el formulario **"Finalizar
    - Si el estado final del terreno es `Controlado`, `Estable` o `Finalizado` (y no requiere apoyo adicional), aparece una notificación verde **`Informe Final de Cuadrilla Recibido`** con el estado del terreno, horas hombre, resumen de materiales consumidos y el botón **`Ver incidente`**.
    - Si el estado final del terreno es `Crítico` o `Inaccesible`, o la cuadrilla solicitó apoyo adicional, aparece una notificación de advertencia **`Cierre de Cuadrilla — Atención Requerida`**.
    - Si el consumo de insumos provoca que algún recurso baje de su stock mínimo o agote su disponibilidad, aparece además la alerta **`Alerta de Bajo Stock`** o **`Recurso Sin Disponibilidad`**.
-2. **Estado en el Tablero Kanban y Mapa Operativo:**
+2. **Estado en el Tablero Incidentes y Mapa Operativo:**
    - La tarjeta del incidente **permanece en la columna `En Atención` (`EN_ATENCION`)** (no se cierra automáticamente a `Resuelto`).
    - Se activa el distintivo **`Faenas finalizadas`** en la tarjeta del incidente; si el terreno quedó en condición `Crítico`, `Inaccesible` o `Requiere seguimiento`, se agrega un chip semántico de alerta.
    - En el **Mapa Operativo**, el marcador del incidente deja de mostrar a la cuadrilla como desplegada en terreno.
@@ -35,7 +35,7 @@ Cuando el **Delegado de Cuadrilla** completa y envía el formulario **"Finalizar
    - La cuadrilla transiciona automáticamente a **`Disponible`** tanto en `/gestion/admin/cuadrillas` (y su drawer técnico) como en el selector de despacho del modal **`Despachar Cuadrilla`**, quedando lista para nuevas asignaciones sin recargar la pantalla.
 
 ### Paso 2: Revisión en el Panel Lateral del Incidente (Drawer)
-Al hacer clic sobre la tarjeta del incidente en el Tablero Kanban:
+Al hacer clic sobre la tarjeta del incidente en el Tablero Incidentes:
 
 1. **Banner de Cierre de Faenas:**
    - En la cabecera del cuerpo del drawer aparece el aviso **`Faenas de cuadrilla finalizadas — Cuadrilla liberada`**, confirmando que la cuadrilla volvió a estado `Disponible`, mostrando la fecha de cierre de faena, el chip de estado final del terreno, las horas hombre y recordando que el caso permanece **`En Atención`** para resolución final del Encargado (H86).

@@ -1,5 +1,5 @@
 @startuml
-title H15 - Tablero Kanban de Incidentes (Encargado)
+title H15 - Tablero Incidentes de Incidentes (Encargado)
 skinparam maxMessageSize 250
 
 box "Frontend (sgrai-web)" #White
@@ -23,7 +23,7 @@ end box
 
 == 1. Carga inicial del tablero ==
 
-user -> ui: Abre Tablero Kanban de Incidentes
+user -> ui: Abre Tablero Incidentes de Incidentes
 ui -> hook: cargarTablero()
 hook -> service: listarIncidentes()
 service -> route: GET /api/incidentes\n(cookie HttpOnly sgrai_auth_token)

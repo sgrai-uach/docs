@@ -14,8 +14,13 @@ Este documento define la filosofía, principios rectores, tokens de diseño y es
    - **Esquinas rectas (`borderRadius: 0`):** Prohibido el uso de bordes redondeados (`border-radius` curvo o estilo "pill") en botones, tarjetas, inputs o modales.
    - El contraste y la jerarquía se logran a través de bloques de color sólido, no de elevaciones o degradados pronunciados.
 
-3. **Tipografía Institucional Única:**
-   - **Noto Sans** como tipografía universal para títulos, subtítulos, tablas y textos de formulario, cargada de forma optimizada mediante `next/font/local`.
+3. **Tipografía Institucional:**
+   - **Plus Jakarta Sans** para encabezados, títulos y bajadas de dirección (`--font-family-heading`), combinada con **Noto Sans** para cuerpo, tablas y formularios (`--font-family-base`), ambas cargadas localmente vía `next/font/local`. **Prohibido `next/font/google`.**
+
+4. **Identidad Visual Oficial (Manual de Marca 2021):**
+   - Adopta la paleta oficial de la I. Municipalidad de Valdivia (*Manual de Marca 2021*, Pantone Color Bridge Coated + rango digital): Verde Institucional (`#A0D0AD`, Pantone 345 CP), Gris Oscuro Corporativo (`#3B3C43`, Pantone Cool Gray 11 CP), Terracota (`#F39772`, Pantone 1635 CP) y Azul Petróleo (`#2D5E6E`).
+   - Los logotipos oficiales residen en `public/branding/` y se renderizan exclusivamente mediante `<MunicipalBrand />`, respetando la zona de seguridad del Manual (pág. 6), la bajada de dirección Forma 2 (`| Dirección de Gestión de Riesgos de Desastres`, pág. 7) y las variantes autorizadas sobre fondo claro/oscuro (págs. 25–31).
+   - **Favicon e Iconos PWA unificados:** Fondo plano `#3B3C43` (Cool Gray 11 CP) con logotipo municipal blanco oficial (`logo-valdivia-blanco.png`), compartido de forma idéntica entre `sgrai-web` y `sgrai-pwa` (sin variantes moradas prohibidas).
 
 4. **Accesibilidad Universal (a11y):**
    - Indicador de foco visible estandarizado (`:focus-visible`) en todos los elementos interactivos con anillo de foco teal de 2px y offset de 2px.
@@ -31,20 +36,31 @@ Este documento define la filosofía, principios rectores, tokens de diseño y es
 
 Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/styles/globals.css`.
 
-### 2.1 Paleta Institucional
+### 2.1 Paleta Institucional (Manual de Marca 2021 + WCAG AA/AAA)
 ```css
---color-primary-teal: #1B6F7D;        /* Encabezados, enlaces y acentos principales */
---color-primary-teal-dark: #14505A;   /* Barra institucional superior y títulos destacados */
---color-accent-mint: #4FAE9B;         /* Botones de acción principal (CTAs, crear, confirmar) */
---color-sage: #A9CBA4;                /* Franjas utilitarias institucionales */
---color-charcoal: #3B3F45;            /* Botones secundarios, etiquetas de panel */
---color-charcoal-dark: #24272B;       /* Fondos oscuros de footer */
+/* Marca Oficial 2021 */
+--color-brand-green: #A0D0AD;         /* Pantone 345 CP */
+--color-brand-gray: #3B3C43;          /* Pantone Cool Gray 11 CP */
+--color-brand-coral: #F39772;         /* Pantone 1635 CP */
+--color-brand-petrol: #2D5E6E;        /* Complementario digital oficial */
+
+/* Primarios y Acento (WCAG AA/AAA con texto blanco) */
+--color-primary-teal: #2D5E6E;        /* Encabezados, enlaces y acentos principales */
+--color-primary-teal-dark: #1F4552;   /* Barra institucional superior y títulos destacados */
+--color-accent-mint: #2E7D6B;         /* Botones de acción principal (CTAs, crear, confirmar) */
+--color-sage: #A0D0AD;                /* Franjas utilitarias institucionales (siempre con texto #3B3C43) */
+
+/* Neutros y Texto */
+--color-charcoal: #3B3C43;            /* Cool Gray 11 CP: headers públicos, botones secundarios */
+--color-charcoal-dark: #24252A;       /* Fondos oscuros de sidebar y footer */
 --color-bg-light: #ECEFF3;            /* Fondo de páginas y contenedores neutros */
 --color-white: #FFFFFF;               /* Fondo de tarjetas y texto sobre fondos oscuros */
 --color-text-dark: #2B2B2B;           /* Texto principal sobre fondos claros */
 --color-text-light: #FFFFFF;          /* Texto sobre fondos oscuros */
 --color-text-muted: #5F676E;          /* Texto secundario y leyendas */
 ```
+
+> **Regla de contraste WCAG AA:** Nunca renderizar texto blanco pequeño sobre `--color-brand-green` (`#A0D0AD`, contraste 1.8:1). Sobre `#A0D0AD` usar siempre `--color-charcoal` (`#3B3C43`, contraste 6.3:1).
 
 ### 2.2 Estados Semánticos (Alertas y Feedback)
 ```css
@@ -92,12 +108,16 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
 --z-toast: 9999;
 ```
 
-### 2.6 Tokens de Layout
+### 2.6 Tokens de Layout y Arquitectura de Cabeceras
 ```css
 --container-max-width: 1400px;
 --sidebar-width: 240px;
 --sidebar-collapsed-width: 64px;
 ```
+
+- **Vistas internas (`(admin)`, `(callcenter)`, `(mando)`, `(gestion)`, `(asistente-social)`, `(dashboard)`):** Envueltas en `<AppShell />` (`<AppHeader />` + `<AppSidebar />` + `<AppFooter />`).
+- **Portal público (`/`, `(ciudadania)`, `(informante)`):** Sin `AppShell`; usa `<MunicipalHeader />` (o hero institucional en `/`) + `<AppFooter />`.
+- **Autenticación (`(auth)`):** Envuelta en `src/app/(auth)/layout.tsx` con `<AuthHeader />` (sin `AppSidebar` ni `HeaderUserWidget`) + `<AppFooter />`.
 
 ---
 
@@ -132,6 +152,10 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
    - El tooltip al posicionar el cursor muestra el nombre del cuadrante y, únicamente en mapas operativos de mando (`MapaOperativoMando`), la cantidad de incidentes activos asociados.
 
 7. **Formateo Visual e Inputs de RUT y Teléfonos Chilenos:**
-   - **RUT:** Los inputs aceptan ingreso libre (con o sin puntos/guion) desde 1 dígito de cuerpo (`1-9`, `12.345.678-5`), aplican formateo con puntos de miles (`XX.XXX.XXX-Y`) y envían la forma canónica sin puntos (`XXXXXXXX-Y`) a la API. En tablas, drawers y modales se despliega con `formatearRutVisual` preservando enmascarados PII (`***-9`, `12.***.***-5`).
+   - **RUT:** Los inputs aceptan ingreso libre y aplican formateo en vivo con puntos de miles (`12.345.678-5`) mediante `formatearRutEnVivo` / `formatearIdentificadorLoginEnVivo`, enviando la forma canónica sin puntos (`XXXXXXXX-Y`) a la API. En ejemplos, placeholders y textos de ayuda al usuario **solo usar ejemplos comunes como `12.345.678-5`** (no mostrar ejemplos como `1-9`). En tablas, drawers y modales se despliega con `formatearRutVisual` preservando enmascarados PII (`***-9`, `12.***.***-5`).
    - **Teléfonos:** Se validan bajo numeración chilena SUBTEL de 9 dígitos, se envían en formato E.164 (`+56XXXXXXXXX`) y se renderizan con `formatearTelefonoVisual` (`+56 9 1234 5678`, `+56 2 2123 4567`, `+56 63 228 8600`), manteniendo `tel:+56XXXXXXXXX` en enlaces `href`. Placeholders estándar: `Ej. 12.345.678-5` y `Ej. +56 9 1234 5678`.
+
+8. **Prohibición de Enums Crudos en Interfaz de Usuario:**
+   - **Nunca** renderizar valores crudos de enums de base de datos o API (ej. `WEB`, `SIN_ATENDER`, `REPORTADO`, `EN_MISION`, `DISPONIBLE`, `DERIVADO_CUADRANTE`, `ALTA`) directamente en JSX, toasts, tooltips ni mensajes visibles al usuario.
+   - Todo enum debe transformarse mediante los formateadores centralizados en `src/lib/utils/estadoUtils.ts` (`formatearEstado`, `formatearFuenteOrigen`, `formatearPrioridad`, `formatearTipoMision`, `formatearCompromisoVivienda`, etc.) o diccionarios de etiquetas legibles en español institucional.
 

@@ -23,7 +23,7 @@ La plataforma web `sgrai-web` reacciona automáticamente:
 1. **Alerta Prioritaria Flotante (Toast de Advertencia):**
    - Se despliega una notificación en la esquina superior derecha con el título **"Misión Rechazada por Cuadrilla"**.
    - Muestra el nombre de la cuadrilla operativa, el código de la misión (`MIS-...`), el código del incidente (`INC-...`) y el motivo técnico ingresado en terreno.
-2. **Reversión de Estado en el Tablero Kanban:**
+2. **Reversión de Estado en el Tablero Incidentes:**
    - La tarjeta del incidente sale de la columna **"En Atención"** y retorna automáticamente a:
      - **"En Verificación"** (`VERIFICANDO`), si el incidente ya contaba con una verificación previa completada por patrulla (manteniendo la marca de verificado).
      - **"Pendiente / Reportado"** (`REPORTADO`), si el incidente había sido despachado directamente a la cuadrilla sin verificación previa.
@@ -35,7 +35,7 @@ La plataforma web `sgrai-web` reacciona automáticamente:
 
 ## 3. Visualización en el Drawer de Detalle del Incidente
 
-Al abrir la tarjeta del incidente en el tablero Kanban (o si el Encargado ya tenía el panel lateral abierto al momento del rechazo):
+Al abrir la tarjeta del incidente en el Tablero Incidentes (o si el Encargado ya tenía el panel lateral abierto al momento del rechazo):
 
 1. **Aviso de Reasignación Pendiente:**
    - En la sección **"Misiones y Equipos en Terreno"**, se despliega un banner de advertencia indicando que la cuadrilla asignada previamente rechazó la misión y que se puede utilizar **"Despachar Cuadrilla"** para reasignar la emergencia de inmediato.
@@ -64,7 +64,7 @@ Al abrir la tarjeta del incidente en el tablero Kanban (o si el Encargado ya ten
 
 | Situación | Causa | Acción Recomendada |
 |---|---|---|
-| **La cuadrilla sigue figurando como no disponible temporalmente** | Retardo puntual de red al sincronizar el mapa o listado. | Presione **"Actualizar"** en el tablero Kanban o cierre y reabra el modal de despacho; la API ya liberó la cuadrilla a `DISPONIBLE`. |
+| **La cuadrilla sigue figurando como no disponible temporalmente** | Retardo puntual de red al sincronizar el mapa o listado. | Presione **"Actualizar"** en el Tablero Incidentes o cierre y reabra el modal de despacho; la API ya liberó la cuadrilla a `DISPONIBLE`. |
 | **No hay otras cuadrillas en estado `DISPONIBLE`** | Todas las demás dotaciones se encuentran `EN_MISION` o `NO_DISPONIBLE`. | Monitoree el módulo de cuadrillas o coordine la reasignación cuando otra faena concluya. |
 | **No aparece el botón "Despachar Cuadrilla"** | El usuario no posee el permiso RBAC `misiones:asignar`. | Solicite al Administrador Municipal la asignación del permiso correspondiente. |
 

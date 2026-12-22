@@ -1,7 +1,7 @@
 # Manual de Usuario: H86 — Resolución Formal de Incidentes como Resueltos
 
 **Código Historia de Usuario:** HU-86  
-**Módulo:** Centro de Mando / Tablero Kanban de Incidentes  
+**Módulo:** Centro de Mando / Tablero Incidentes de Incidentes  
 **Roles Destinatarios:** Encargado de Centro de Mando / Operaciones (DGRD), Administrador Municipal  
 **Permiso RBAC Requerido:** `incidentes:kanban`  
 **Ruta del Módulo:** `/gestion/centro-incidentes`
@@ -184,7 +184,7 @@ Otras sesiones del Centro de Mando verán la tarjeta moverse a **Resuelto** sin 
 | **HU-39** | El informe de verificación y cierre puede declarar el caso `NO_ABORDABLE` o solicitar cuadrilla. Si solicita cuadrilla, el caso avanza a `EN_ATENCION`. |
 | **HU-41** | El rechazo de una misión devuelve el incidente a `VERIFICANDO` o `REPORTADO`, por lo que no debe estar en `EN_ATENCION` al momento de resolver. |
 | **HU-18** | Los contadores de KPIs reflejan el paso de `EN_ATENCION` a `RESUELTO`. |
-| **HU-15** | El tablero Kanban muestra la tarjeta en la columna **Resuelto** tras la confirmación. |
+| **HU-15** | El Tablero Incidentes muestra la tarjeta en la columna **Resuelto** tras la confirmación. |
 
 ---
 

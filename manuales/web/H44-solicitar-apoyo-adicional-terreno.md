@@ -8,7 +8,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Alertar de forma inmediata y prioritaria al **Centro de Mando** cuando un **Delegado de Cuadrilla** solicita refuerzos materiales o humanos desde terreno sin interrumpir la faena en curso, mostrando tanto en el **Tablero Kanban** como en el **Drawer del Incidente** y el **Detalle de Misión** el requerimiento específico (`detalle_apoyo_requerido`) para agilizar la gestión logística.
+Alertar de forma inmediata y prioritaria al **Centro de Mando** cuando un **Delegado de Cuadrilla** solicita refuerzos materiales o humanos desde terreno sin interrumpir la faena en curso, mostrando tanto en el **Tablero Incidentes** como en el **Drawer del Incidente** y el **Detalle de Misión** el requerimiento específico (`detalle_apoyo_requerido`) para agilizar la gestión logística.
 
 ---
 
@@ -25,9 +25,9 @@ Cuando el Delegado de Cuadrilla marca la casilla **"Requiere apoyo adicional"** 
 
 ---
 
-## 3. Identificación en el Tablero Kanban, Drawer, Despacho de Cuadrilla y Detalle de Misión
+## 3. Identificación en el Tablero Incidentes, Drawer, Despacho de Cuadrilla y Detalle de Misión
 
-### Paso 1: Identificar la tarjeta en el Tablero Kanban
+### Paso 1: Identificar la tarjeta en el Tablero Incidentes
 - La tarjeta del incidente (`IncidenteCard`) exhibe un borde izquierdo rojo y el badge **"Cuadrilla adicional solicitada"** cuando `requiereCuadrillaAdicional` es verdadero, o borde ámbar cuando solo se solicita apoyo logístico/material sin cuadrilla adicional.
 - En la columna **En Atención** (`EN_ATENCION`), los incidentes con `requiereCuadrillaAdicional` se ordenan primero en la parte superior, seguidos por los de apoyo simple y luego el resto.
 

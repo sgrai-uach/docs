@@ -1,8 +1,8 @@
-# Informe y Matriz de Casos de Prueba (QA): HU-15 — Visualización de Incidentes para Encargado (Tablero Kanban Backend API)
+# Informe y Matriz de Casos de Prueba (QA): HU-15 — Visualización de Incidentes para Encargado (Tablero Incidentes Backend API)
 
 > **Documento Oficial de Aseguramiento de Calidad (QA) — Backend**  
 > **Proyecto:** Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) — Dirección de Gestión de Riesgos de Desastres, Municipalidad de Valdivia.  
-> **Módulo:** Incidentes (Centro de Mando Operativo, Tablero Kanban, Paginación Kysely, WebSocket en Tiempo Real y Control de Acceso RBAC).  
+> **Módulo:** Incidentes (Centro de Mando Operativo, Tablero Incidentes, Paginación Kysely, WebSocket en Tiempo Real y Control de Acceso RBAC).  
 > **Historia de Usuario:** HU-15 — *"Como Encargado Quiero visualizar los incidentes pendientes, asignados y finalizados Para acceder a información de cada caso."*  
 > **Servicio API:** `sgrai-api` (Next.js 16 Route Handlers + TypeScript + Kysely + PostgreSQL 16 + PostGIS + Socket.io + Vitest).  
 > **Rama Git Evaluada:** `feature/H15-tablero-kanban-encargado` (mergeada en `develop` mediante Pull Request #8, commit `be6d0dc`).  
@@ -47,8 +47,8 @@ Siguiendo el flujo estándar de Aseguramiento de Calidad (*detección de defecto
 
 | ID Defecto | Descripción del Defecto Encontrado | Severidad | Módulo / Componente | Fecha Hallazgo | Commit del Fix (Sin Hash) | Fecha Re-Test | Dictamen Re-Test |
 |---|---|:---:|---|:---:|---|:---:|:---:|
-| `BUG-H15-API-01` | Desincronización de estado canónico de incidente: al verificar avisos se guardaban como `Reportado` en vez de `REPORTADO`, provocando que el filtro exacto Kysely `where incidente.estado = 'REPORTADO'` omitiera registros en el tablero Kanban. | Crítica | `src/modules/incidentes/incidente-kanban.repository.ts` | 28/09/2026 19:30 | fix(incidentes): sincronizar estado canonico REPORTADO y eventos websocket para visualizacion en tablero kanban | 30/09/2026 01:15 | 🟢 CORREGIDO (Consulta Kysely adaptada con `sql<string>upper(incidente.estado)` y normalización a mayúsculas en el servicio) |
-| `BUG-H15-API-02` | Omisión de emisión WebSocket `incidente:creado` a Encargados al verificar aviso: al verificarse un aviso solo se emitía a la sala `call-center`, impidiendo que el tablero Kanban del Encargado se hidratara reactivamente en tiempo real. | Alta | `src/modules/incidentes/service.ts` | 28/09/2026 19:35 | fix(incidentes): sincronizar estado canonico REPORTADO y eventos websocket para visualizacion en tablero kanban | 30/09/2026 01:20 | 🟢 CORREGIDO (Integración de `notificarIncidenteCreado` emitiendo a sala `encargados` al promover aviso a incidente) |
+| `BUG-H15-API-01` | Desincronización de estado canónico de incidente: al verificar avisos se guardaban como `Reportado` en vez de `REPORTADO`, provocando que el filtro exacto Kysely `where incidente.estado = 'REPORTADO'` omitiera registros en el Tablero Incidentes. | Crítica | `src/modules/incidentes/incidente-kanban.repository.ts` | 28/09/2026 19:30 | fix(incidentes): sincronizar estado canonico REPORTADO y eventos websocket para visualizacion en tablero kanban | 30/09/2026 01:15 | 🟢 CORREGIDO (Consulta Kysely adaptada con `sql<string>upper(incidente.estado)` y normalización a mayúsculas en el servicio) |
+| `BUG-H15-API-02` | Omisión de emisión WebSocket `incidente:creado` a Encargados al verificar aviso: al verificarse un aviso solo se emitía a la sala `call-center`, impidiendo que el Tablero Incidentes del Encargado se hidratara reactivamente en tiempo real. | Alta | `src/modules/incidentes/service.ts` | 28/09/2026 19:35 | fix(incidentes): sincronizar estado canonico REPORTADO y eventos websocket para visualizacion en tablero kanban | 30/09/2026 01:20 | 🟢 CORREGIDO (Integración de `notificarIncidenteCreado` emitiendo a sala `encargados` al promover aviso a incidente) |
 | `BUG-H15-API-03` | Incompatibilidad de canal Socket.io para suscripción con verbos en español (`unirse` / `salir`): el servidor solo escuchaba `join` y `leave` en inglés, dejando a clientes frontend en español sin suscripción a las salas operativas. | Alta | `src/server.ts` / `src/lib/socket/types.ts` | 28/09/2026 19:40 | fix(incidentes): sincronizar estado canonico REPORTADO y eventos websocket para visualizacion en tablero kanban | 30/09/2026 01:22 | 🟢 CORREGIDO (Listeners `unirse` y `salir` agregados en servidor Socket.io con interfaces tipadas) |
 | `BUG-H15-API-04` | Excepción 500 no controlada ante parámetro de ruta `id` no-UUID en `GET /api/incidentes/:id`: PostgreSQL arrojaba error de sintaxis de tipo UUID al no validar previamente el parámetro en la capa de Route Handler. | Media | `src/app/api/incidentes/[id]/route.ts` | 28/09/2026 19:45 | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac | 29/09/2026 15:10 | 🟢 CORREGIDO (Validación defensiva con `z.string().uuid()` retornando HTTP 400 Bad Request estructurado) |
 | `BUG-H15-API-05` | Advertencia de linting y tipado inseguro con `any` en payload de prioridad en `notificarIncidenteCreado`: provocaba observaciones de linter en CI/CD por discordancia con el enum oficial de prioridades. | Media | `src/modules/incidentes/service.ts` | 28/09/2026 19:50 | fix(incidentes): tipar prioridad en notificarIncidenteCreado para corregir linter | 30/09/2026 01:25 | 🟢 CORREGIDO (Tipado estricto con `PrioridadIncidente` eliminando casting inseguro) |
@@ -81,7 +81,7 @@ Siguiendo el flujo estándar de Aseguramiento de Calidad (*detección de defecto
 | `CP-H15-API-13` | Manejo de incidente no encontrado por UUID inexistente (CA-4) | Robustez | API / Route | Media | UUID sintácticamente válido sin registro en BD | `GET /api/incidentes/00000000-0000-4000-8000-000000000999` con token de Encargado | HTTP 404 Not Found con mensaje `"No se encontró ningún incidente con el identificador proporcionado."` | HTTP 404 Not Found con mensaje claro sin exponer detalles internos | APROBADO | 30/09/2026 02:24 | - | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac |
 | `CP-H15-API-14` | Bloqueo por omisión de cabecera de autenticación (CA-5) | Seguridad | API / Guard | Crítica | Petición enviada sin cabecera de autorización | `GET /api/incidentes` y `GET /api/incidentes/{id}` sin cabecera `Authorization` | HTTP 401 Unauthorized indicando requerimiento de `Authorization: Bearer <token>` | HTTP 401 interceptado de inmediato por el guard de seguridad | APROBADO | 30/09/2026 02:26 | - | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac |
 | `CP-H15-API-15` | Bloqueo de acceso por control RBAC ante rol sin permiso `incidentes:kanban` (CA-5) | Seguridad (RBAC) | API / Guard | Crítica | Usuario autenticado con rol Call Center u Operador | `GET /api/incidentes` con token de Call Center | HTTP 403 Forbidden indicando `"No cuenta con el permiso requerido: incidentes:kanban"` | HTTP 403 Forbidden rechazando la consulta de incidentes | APROBADO | 30/09/2026 02:28 | - | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac |
-| `CP-H15-API-16` | Acceso administrativo supervisado con rol Administrador (CA-5) | Seguridad (RBAC) | API / Guard | Alta | Usuario con rol Administrador (posee todos los permisos) | `GET /api/incidentes` con token de Administrador | HTTP 200 OK permitiendo supervisión y auditoría del tablero Kanban | HTTP 200 OK retornando la lista de incidentes autorizada para administración | APROBADO | 30/09/2026 02:30 | - | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac |
+| `CP-H15-API-16` | Acceso administrativo supervisado con rol Administrador (CA-5) | Seguridad (RBAC) | API / Guard | Alta | Usuario con rol Administrador (posee todos los permisos) | `GET /api/incidentes` con token de Administrador | HTTP 200 OK permitiendo supervisión y auditoría del Tablero Incidentes | HTTP 200 OK retornando la lista de incidentes autorizada para administración | APROBADO | 30/09/2026 02:30 | - | feat(api): implementar endpoints GET /api/incidentes y GET /api/incidentes/:id con control rbac |
 | `CP-H15-API-17` | Publicación formal en contrato OpenAPI 3.1 para derivación de tipos frontend | Contrato | API / OpenAPI | Alta | Servidor API en ejecución | `GET /openapi.json` | Especificación OpenAPI incluye rutas `/api/incidentes` y `/api/incidentes/{id}` con esquemas Zod | Rutas registradas con métodos GET, parámetros de consulta, cabeceras y respuestas completas | APROBADO | 30/09/2026 02:32 | - | feat(openapi): registrar endpoints de kanban y actualizar version semver a 0.6.0 |
 | `CP-H15-API-18` | Filtro multicriterio por prioridad, delegación y búsqueda textual | Funcional | DB / Kysely | Media | Incidentes con distintas prioridades y direcciones en Valdivia | `GET /api/incidentes?prioridad=CRITICA&busqueda=Niebla` con token de Encargado | HTTP 200 OK retornando únicamente incidentes críticos coincidentes con el sector | HTTP 200 OK filtrando con conjunción AND sobre prioridad y texto de dirección | APROBADO | 30/09/2026 02:34 | - | feat(incidentes): implementar esquemas, repositorio kysely y servicio para tablero kanban y detalle |
 
@@ -100,7 +100,7 @@ npm test -- src/modules/incidentes/__tests__/incidente-kanban.service.test.ts -t
 **Salida Obtenida:**
 ```text
  ✓ src/modules/incidentes/__tests__/incidente-kanban.service.test.ts (5 tests | 4 skipped) 3ms
-   ✓ Servicio de Tablero Kanban e Incidentes > listarIncidentesKanbanService > debe calcular correctamente los metadatos de paginación y mapear las filas 3ms
+   ✓ Servicio de Tablero Incidentes e Incidentes > listarIncidentesKanbanService > debe calcular correctamente los metadatos de paginación y mapear las filas 3ms
  Tests: 1 passed | 4 skipped (5)
 ```
 
@@ -142,7 +142,7 @@ Exit code: 0 (0 errores de compilación TypeScript)
 
 ---
 
-### 4.2. Ejecución Automatizada de la Suite de Tablero Kanban (Vitest)
+### 4.2. Ejecución Automatizada de la Suite de Tablero Incidentes (Vitest)
 
 Ejecuta la totalidad de suites vinculadas a la historia de usuario HU-15:
 
@@ -385,7 +385,7 @@ curl -s http://localhost:3001/openapi.json | jq '.paths | {incidentes: .["/api/i
 **Salida Obtenida:**
 ```json
 {
-  "incidentes": "Listar incidentes para tablero Kanban (Encargado)",
+  "incidentes": "Listar incidentes para Tablero Incidentes (Encargado)",
   "detalle": "Consultar detalle completo de un incidente"
 }
 ```

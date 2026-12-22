@@ -5,7 +5,7 @@
 | Rol | Código | Ámbito | Descripción Operativa |
 |---|---|---|---|
 | **Administrador** | `ADMIN` | Global / Mando | Administración integral de personal, roles, permisos, cuadrantes, catálogos y configuración. |
-| **Encargado** | `ENCARGADO` | Mando / Despacho | Gestión de tablero Kanban, verificación de avisos, despacho de misiones, ATP, prevención y recuperación. |
+| **Encargado** | `ENCARGADO` | Mando / Despacho | Gestión de Tablero Incidentes, verificación de avisos, despacho de misiones, ATP, prevención y recuperación. |
 | **Supervisor Estratégico** | `SUPERVISOR` | Supervisión (Solo Lectura + Reportería) | Visualización estratégica de incidentes, mapa, misiones, estadísticas y exportación de informes SENAPRED Alfa 37-G. |
 | **Call Center** | `CALL_CENTER` | Recepción | Registro y seguimiento de avisos e incidentes ciudadanos. |
 | **Asistente Social** | `ASISTENTE_SOCIAL` | Asistencia Social | Gestión de eventos de asistencia social, fichas FIBE y entrega de ayuda. |

@@ -9,7 +9,7 @@ Este manual documenta el procedimiento operativo para el despacho escalonado de 
 - **Rol al que está dirigido:** Encargado de Centro de Mando / Operaciones (DGRD) y Administrador Municipal.
 - **Objetivo de la funcionalidad:** Desplegar de inmediato personal técnico calificado en terreno para evaluar y diagnosticar la gravedad real de un incidente reportado, antes de movilizar cuadrillas operativas, maquinarias o recursos pesados.
 - **Vista de acceso:** `/gestion/centro-incidentes` (Centro de Mando).
-- **Ruta de invocación:** Drawer de detalle de cualquier incidente que se encuentre en estado **`REPORTADO`**.
+- **Ruta de invocación:** Drawer de detalle de cualquier incidente que se encuentre en estado **`DERIVADO_CUADRANTE`**.
 
 ---
 
@@ -31,17 +31,17 @@ La asignación y despacho de patrullas requiere autorización estricta en el sis
 
 ## 3. Flujo Operativo Paso a Paso
 
-### Paso 1: Localización del Incidente en el Tablero Kanban
+### Paso 1: Localización del Incidente en el Tablero Incidentes
 1. Inicie sesión con su cuenta institucional con rol Encargado o Administrador.
 2. Ingrese al **Centro de Mando** (`/gestion/centro-incidentes`).
-3. En la columna **"Reportado"**, identifique la tarjeta del incidente ciudadano que requiere inspección física en terreno.
+3. En la columna **"Derivado a Cuadrante"**, identifique la tarjeta del incidente ciudadano que requiere inspección física en terreno.
 4. Haga clic sobre la tarjeta del incidente para abrir el **Drawer Lateral de Detalle**.
 
 ### Paso 2: Apertura del Modal de Asignación
 1. Dentro del drawer, verifique los datos del caso (tipo de afectación, código de seguimiento, dirección y relato del informante).
 2. Observe el botón destacado **`[ 🛡 Asignar Patrulla ]`** ubicado tanto en la cabecera del drawer como en la sección de *Misiones y Equipos en Terreno*.
    > [!IMPORTANT]
-   > El botón de asignación únicamente se encuentra visible y habilitado si el incidente está en estado **`REPORTADO`**. Si el incidente ya fue derivado a evaluación o se encuentra en atención, el botón no se mostrará.
+   > El botón de asignación únicamente se encuentra visible y habilitado si el incidente está en estado **`DERIVADO_CUADRANTE`**. Si el incidente ya fue derivado a evaluación o se encuentra en atención, el botón no se mostrará.
 3. Presione el botón **"Asignar Patrulla"** o **"Despachar Patrulla Verificadora"**. Se desplegará el modal táctico de asignación rápida sin recargar la página ni perder el contexto del tablero.
 
 ### Paso 3: Selección de Patrulla Disponible

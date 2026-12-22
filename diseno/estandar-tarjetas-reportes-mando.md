@@ -2,7 +2,7 @@
 
 **Repositorio:** `sgrai-web`  
 **Módulos:** Centro de Mando (`/mando`), Modal de Detalle de Misión (`MisionDetalleModal.tsx`, `MisionReportesSection.tsx`), Panel Lateral de Incidente (`IncidenteMisionesSection.tsx`, `IncidenteUltimoReporteSection.tsx`).  
-**Referencia arquitectónica:** `GEMINI.md` §3 (Flat UI, bordes rectangulares `0px`, paleta institucional de la Municipalidad de Valdivia).
+**Referencia arquitectónica:** `AGENTS.md` §3 (Flat UI, bordes rectangulares `0px`, paleta oficial de la Municipalidad de Valdivia 2021).
 
 ---
 

@@ -4,7 +4,7 @@
 
 SGRAI opera como un ecosistema desacoplado de **tres aplicaciones Next.js 16.5.3 (Node 24.11.1)** publicadas bajo un único dominio mediante **Caddy** (same-origin TLS 1.2/1.3) sobre una red interna aislada (`sgrai_internal`):
 
-1. **`sgrai-web` (`:3000`):** Centro de Mando, Call Center, Tablero Kanban, Asistencia Social, Prevención/Recuperación, Supervisión y Portal Ciudadano (`/ciudadania`).
+1. **`sgrai-web` (`:3000`):** Centro de Mando, Call Center, Tablero Incidentes, Asistencia Social, Prevención/Recuperación, Supervisión y Portal Ciudadano (`/ciudadania`).
 2. **`sgrai-pwa` (`:3002`, `basePath: /terreno`):** Aplicación móvil progresiva para **Patrulla Verificadora** y **Cuadrillas**, con cola offline en IndexedDB y sincronización automática.
 3. **`sgrai-api` (`:3001` dev / `:4001` Docker):** Servidor personalizado Node + Next.js + Socket.IO que expone 77 rutas REST, Swagger/OpenAPI (`/openapi.json`) y salas WebSocket autenticadas.
 
