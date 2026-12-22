@@ -1,6 +1,6 @@
 # Módulo: Incidentes (Avisos, Ingreso Manual, Verificación Call Center y Tablero Kanban)
 
-Documentación técnica de los endpoints, eventos en tiempo real y lógica de negocio del módulo de **Incidentes**, dirigida a desarrolladores de `sgrai-web` (Call Center, Encargado) y `sgrai-pwa` (Patrullas y Cuadrillas).
+Documentación técnica de los endpoints, eventos en tiempo real y lógica de negocio del módulo de **Incidentes**, dirigida a desarrolladores de `sgrai-web` (Call Center, Encargado) y `sgrai-pwa` (Patrullas y Cuadrillas). Los formatos de RUT y teléfonos de informantes se rigen por [estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md).
 
 ---
 

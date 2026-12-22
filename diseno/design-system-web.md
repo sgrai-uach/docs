@@ -131,3 +131,7 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
    - Cada mapa integra controles para **ocultar/mostrar cuadrantes** y activar el **Modo Daltonismo (Texturas)**, el cual aplica patrones `<pattern>` SVG (`SOLIDO`, `DIAGONAL_DER`, `DIAGONAL_IZQ`, `CUADRICULA`, `PUNTOS`, `HORIZONTAL`, `VERTICAL`, `ROMBOS`), bordes con `dashArray` diferenciado y etiquetas permanentes en el centroide del cuadrante.
    - El tooltip al posicionar el cursor muestra el nombre del cuadrante y, únicamente en mapas operativos de mando (`MapaOperativoMando`), la cantidad de incidentes activos asociados.
 
+7. **Formateo Visual e Inputs de RUT y Teléfonos Chilenos:**
+   - **RUT:** Los inputs aceptan ingreso libre (con o sin puntos/guion) desde 1 dígito de cuerpo (`1-9`, `12.345.678-5`), aplican formateo con puntos de miles (`XX.XXX.XXX-Y`) y envían la forma canónica sin puntos (`XXXXXXXX-Y`) a la API. En tablas, drawers y modales se despliega con `formatearRutVisual` preservando enmascarados PII (`***-9`, `12.***.***-5`).
+   - **Teléfonos:** Se validan bajo numeración chilena SUBTEL de 9 dígitos, se envían en formato E.164 (`+56XXXXXXXXX`) y se renderizan con `formatearTelefonoVisual` (`+56 9 1234 5678`, `+56 2 2123 4567`, `+56 63 228 8600`), manteniendo `tel:+56XXXXXXXXX` en enlaces `href`. Placeholders estándar: `Ej. 12.345.678-5` y `Ej. +56 9 1234 5678`.
+

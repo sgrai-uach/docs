@@ -2,7 +2,7 @@
 
 Este documento detalla los contratos HTTP y WebSocket consumidos por la aplicación de terreno (`sgrai-pwa`) desde el backend `sgrai-api`.
 
-Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/types/api-generated.d.ts`](../../src/types/api-generated.d.ts).
+Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/types/api-generated.d.ts`](../../src/types/api-generated.d.ts). Los formatos de RUT (`XXXXXXXX-Y`, Módulo 11 desde 1 dígito) y teléfonos chilenos (`+56XXXXXXXXX`) se rigen por [estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md).
 
 ---
 

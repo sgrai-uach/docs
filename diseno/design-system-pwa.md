@@ -116,3 +116,7 @@ Toda vista autenticada de terreno se envuelve en `<TerrenoLayout />` (sin cabece
 3. **Visor Cartográfico de Terreno y Accesibilidad (Cuadrantes + Daltonismo):**
    - El visor `MapaModal` / `MapaLeafletView` renderiza los cuadrantes municipales usando caché local offline (`localStorage`) cuando no hay conectividad.
    - Incluye botones táctiles planos (`min-height: 44px`, `border-radius: 0px`, iconografía `lucide-react`) para alternar la visibilidad de **Cuadrantes** y activar **Texturas** (patrones SVG + bordes `dashArray` + etiquetas en centroide para usuarios daltónicos), mostrando nombre y código del cuadrante al interactuar sin exponer conteos operativos de incidentes.
+
+5. **Formateo Visual e Inputs de RUT y Teléfonos Chilenos en Terreno:**
+   - **RUT:** Los formularios de login y catastro familiar preliminar (`FamiliasTerrenoSection`) aceptan cuerpos desde 1 dígito (`1-9` hasta `99.999.999-X`) validados con Módulo 11, muestran puntos de miles (`formatearRutVisual`) en pantalla y perfil, y encolan/envían el formato canónico `XXXXXXXX-Y`.
+   - **Teléfonos:** Se validan bajo numeración chilena SUBTEL de 9 dígitos, se encolan/envían en E.164 (`+56XXXXXXXXX`) y se presentan con `formatearTelefonoVisual` (`+56 9 1234 5678`, `+56 63 228 8600`). Placeholders estándar: `Ej: 12.345.678-5` y `Ej: +56 9 1234 5678`.

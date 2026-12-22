@@ -14,3 +14,4 @@ Esta sección reúne el inventario completo de rutas y los contratos de integrac
 - **[recursos-y-personal.md](recursos-y-personal.md)** — Inventario, personal, patrullas y cuadrillas.
 - **[reporteria-y-analitica.md](reporteria-y-analitica.md)** — Dashboard estadístico e Informe Alfa 37-G SENAPRED.
 - **[estandar-filtros-listados.md](estandar-filtros-listados.md)** — Convención homogénea de paginación y filtros.
+- **[estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md)** — Estándar canónico de validación, normalización, visualización y enmascaramiento para RUT y teléfonos chilenos.

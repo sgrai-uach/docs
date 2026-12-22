@@ -1,6 +1,6 @@
 # Módulo de Seguridad, Autenticación, Roles y Permisos — Documentación Técnica de API
 
-Este documento describe la operativa técnica del módulo de **Seguridad, Autenticación (H59) y Control de Acceso (RBAC - HU-4 / HU-5)** en `sgrai-api`, dirigido a los desarrolladores de `sgrai-web` (específicamente la interfaz de Administración y Login) y `sgrai-pwa`.
+Este documento describe la operativa técnica del módulo de **Seguridad, Autenticación (H59) y Control de Acceso (RBAC - HU-4 / HU-5)** en `sgrai-api`, dirigido a los desarrolladores de `sgrai-web` (específicamente la interfaz de Administración y Login) y `sgrai-pwa`. Para la validación y normalización de identificadores por RUT, ver [estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md).
 
 ---
 

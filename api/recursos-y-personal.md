@@ -3,7 +3,7 @@
 > **Módulo:** Recursos y Personal Logístico  
 > **Historia de Usuario:** HU-85 / H85 — Desactivar Patrulla Verificadora (Baja Lógica y Liberación de Recursos)  
 > **Repositorio:** `sgrai-api` / `sgrai-web`  
-> **Normativa:** Regla de Negocio Crítica §3.7 Borrado Lógico, Liberación Inmediata de Recursos y Auditoría Inmutable SENAPRED.
+> **Normativa:** Regla de Negocio Crítica §3.7 Borrado Lógico, Liberación Inmediata de Recursos, Auditoría Inmutable SENAPRED y [estandar-formatos-rut-telefono.md](estandar-formatos-rut-telefono.md).
 
 ---
 
