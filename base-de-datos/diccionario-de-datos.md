@@ -109,7 +109,7 @@ A diferencia de un sistema administrativo tradicional, el SGRAI fue modelado des
 | **Disponibilidad (enum)** | `estado_operativo` | Migración 002 / 025 | Operaciones | Enum de disponibilidad del funcionario (`disponible`, `en_mision`, `en_patrulla`, `descanso`, `licencia`, `inactivo`), normalizado a `usuario.estado_operativo` (H11). |
 | **Permisos de Personal** | `permiso` / `rol_permiso` | Migración 029 | Seguridad | `personal:leer`, `personal:crear`, `personal:gestionar` (H11). |
 | **Evento ATP** | `evento_atp` / `evento_atp_cuadrante` | Migración 053 / 056 / 065 / 078 / 079 | Eventos ATP | Agrupación macro de incidentes / eventos climáticos mayores y alertas comunales (H60–H64). |
-| **Auditoría de Seguridad** | `auditoria_seguridad` | Migración 081 | Seguridad (PCG-09) | Registro persistente de eventos de autenticación, RBAC, CSRF, Socket.IO y bajas sin PII ni secretos. |
+| **Auditoría de Seguridad** | `auditoria_seguridad` | Migración 081 / 090 | Seguridad / Sistema (PCG-09) | Registro persistente e inmutable de eventos de autenticación, RBAC, cambios de configuración, personal, recursos, unidades, operaciones, reportes y alertas técnicas sin PII ni secretos. |
 | **Rate-Limit Compartido** | `rate_limit_buckets` | Migración 082 | Seguridad (PCG-02) | Contadores atómicos compartidos multi-instancia ante indisponibilidad de Redis. |
 | **Revocación JWT** | `jwt_revocados` | Migración 082 | Seguridad (PCG-02) | Lista de revocación por `jti` compartida entre instancias cuando Redis no está disponible. |
 
@@ -778,10 +778,10 @@ Registra los materiales e instrumentos del inventario logístico despachados hac
 - **Propósito:** Agrupar incidentes, prevenciones, recuperaciones y asistencias sociales bajo un marco oficial de Alerta Temprana Preventiva comunal.
 - **Campos implementados:** `id` (UUID), `codigo` (`ATP-AAAA-####`, único), `nombre`, `descripcion`, `tipo_amenaza`, `nivel_alerta` (`VERDE`, `AMARILLA`, `ROJA`), `fecha_inicio`, `fecha_termino`, `estado` (`ACTIVO`, `FINALIZADO`, `CANCELADO`), `activo`, `eliminado_en`, `eliminado_por_id`, `creado_por_id`, `creado_en`, `actualizado_en`, `actualizado_por_id`.
 
-#### Tabla: `auditoria_seguridad` (Migración `081`)
-- **Propósito:** Trazabilidad inmutable de eventos de seguridad (PCG-09) sin almacenar contraseñas, tokens ni PII.
-- **Columnas:** `id` (UUID PK), `evento` (VARCHAR(80)), `severidad` (`INFO`, `WARN`, `HIGH`, `CRITICAL`), `usuario_id` (FK `usuario`), `ip`, `user_agent`, `ruta`, `metodo`, `codigo_http`, `detalle_json` (JSONB sanitizado), `creado_en` (TIMESTAMPTZ).
-- **Índices:** `idx_auditoria_seguridad_creado_en`, `idx_auditoria_seguridad_evento`, `idx_auditoria_seguridad_usuario_id`.
+#### Tabla: `auditoria_seguridad` (Migración `081` y `090`)
+- **Propósito:** Trazabilidad inmutable de eventos de seguridad y cambios administrativos del sistema (PCG-09) sin almacenar contraseñas, tokens ni PII.
+- **Columnas:** `id` (UUID PK), `evento` (VARCHAR(80)), `severidad` (`INFO`, `WARN`, `HIGH`, `CRITICAL`), `modulo` (`AUTENTICACION`, `ROLES_PERMISOS`, `CONFIGURACION`, `PERSONAL`, `RECURSOS`, `UNIDADES`, `OPERACIONES`, `REPORTES`, `SEGURIDAD`), `accion` (`LOGIN`, `LOGOUT`, `CREAR`, `ACTUALIZAR`, `ELIMINAR`, `DESACTIVAR`, `CAMBIAR_PERMISOS`, `BLOQUEO`, `DENEGADO`, `RESTABLECER_PASSWORD`, `EXPORTAR`, `ALERTA`, `EVENTO`), `entidad_tipo` (VARCHAR(60)), `entidad_id` (VARCHAR(80)), `entidad_nombre` (VARCHAR(180)), `resumen` (VARCHAR(500)), `usuario_id` (FK `usuario`), `ip`, `user_agent`, `ruta`, `metodo`, `codigo_http`, `detalle_json` (JSONB sanitizado), `creado_en` (TIMESTAMPTZ).
+- **Índices:** `idx_auditoria_seguridad_creado_en`, `idx_auditoria_seguridad_evento`, `idx_auditoria_seguridad_usuario_id`, `idx_auditoria_seguridad_creado_en_desc`, `idx_auditoria_seguridad_modulo_creado_en`, `idx_auditoria_seguridad_severidad_creado_en`, `idx_auditoria_seguridad_accion_creado_en`, `idx_auditoria_seguridad_entidad`.
 
 #### Tabla: `rate_limit_buckets` (Migración `082`)
 - **Propósito:** Almacenamiento compartido multi-instancia de contadores de rate-limit por IP, cuenta seudonimizada (SHA-256) y par cuenta+IP cuando Redis no está disponible (Obs. 03 Informe PCG 2).
@@ -896,7 +896,7 @@ La migración `065_evento_atp_lectura.ts` incorpora el permiso `eventos_atp:leer
 
 > **Índices multicriterio H51 (Migración `070_indices_filtros_homogeneos_supervisor.ts`):** Crea de forma idempotente `idx_incidente_cuadrante_estado_creado_en`, `idx_incidente_evento_atp_creado_en` e `idx_mision_estado_creado_en`. Asimismo, la migración `051_permiso_incidentes_leer.ts` registra el permiso de solo lectura `incidentes:leer` para `SUPERVISOR` y `ADMIN`.
 
-La migración `078_evento_atp_baja_logica.ts` agrega las columnas `activo`, `eliminado_en` y `eliminado_por_id` a `evento_atp` y crea el permiso `eventos_atp:eliminar` (H63). Las migraciones **`081_seguridad_sesiones_y_auditoria.ts`** y **`082_rate_limit_y_revocacion_compartida.ts`** incorporan `token_version`, `auditoria_seguridad`, `rate_limit_buckets` y `jwt_revocados`.
+La migración `078_evento_atp_baja_logica.ts` agrega las columnas `activo`, `eliminado_en` y `eliminado_por_id` a `evento_atp` y crea el permiso `eventos_atp:eliminar` (H63). Las migraciones **`081_seguridad_sesiones_y_auditoria.ts`** y **`082_rate_limit_y_revocacion_compartida.ts`** incorporan `token_version`, `auditoria_seguridad`, `rate_limit_buckets` y `jwt_revocados`. La migración **`090_auditoria_sistema_estructurada.ts`** añade columnas estructuradas (`modulo`, `accion`, `entidad_tipo`, `entidad_id`, `entidad_nombre`, `resumen`) e índices a `auditoria_seguridad`, registra el permiso `sistema:auditoria:leer` y asigna `sistema:auditoria:leer` y `dashboard:estadisticas:leer` al rol `Administrador`.
 
 Para cargar límites territoriales oficiales desde un GeoJSON `FeatureCollection` (EPSG:4326):
 ```bash

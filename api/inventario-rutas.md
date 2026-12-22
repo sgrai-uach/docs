@@ -89,4 +89,7 @@
 | 80 | `/api/sistema/tipos-afectacion/[id]` | `PATCH, DELETE` | Edición y eliminación de tipo de afectación |
 | 81 | `/api/sistema/cuadrantes` | `GET, POST` | Listado y creación de cuadrantes territoriales con polígono, color y textura |
 | 82 | `/api/sistema/cuadrantes/[id]` | `PATCH, DELETE` | Edición y eliminación de cuadrante territorial |
-| 83 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial |
+| 83 | `/api/sistema/auditoria` | `GET` | Listado paginado y filtrable del registro inmutable de auditoría del sistema |
+| 84 | `/api/sistema/auditoria/filtros` | `GET` | Opciones de módulos, acciones, severidades, eventos y usuarios para filtros de auditoría |
+| 85 | `/api/sistema/auditoria/exportar` | `GET` | Exportación CSV (máx. 5.000 registros) de eventos de auditoría filtrados |
+| 86 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial |

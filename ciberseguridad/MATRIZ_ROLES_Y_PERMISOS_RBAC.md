@@ -39,5 +39,7 @@
    - Todo rechazo se audita en `auditoria_seguridad` (`SOCKET_SALA_DENEGADA`).
 3. **Enmascaramiento de PII para Solo Lectura:**
    - En `GET /api/incidentes` y `GET /api/incidentes/[id]`, cuando el actor posee `incidentes:leer` sin `incidentes:kanban` ni rol `ADMIN`, se enmascaran `informanteNombre`, RUT y teléfono del informante.
-4. **Auditoría de Denegaciones RBAC:**
+4. **Auditoría de Denegaciones RBAC y Cambios del Sistema (PCG-09):**
    - Todo rechazo `403` en `validarAccesoRoles()` registra el evento `ACCESO_DENEGADO_RBAC` en `auditoria_seguridad`.
+   - La migración `090_auditoria_sistema_estructurada.ts` registra el permiso granular `sistema:auditoria:leer` (para consulta y exportación CSV de `/api/sistema/auditoria*` en solo lectura) y asigna tanto `sistema:auditoria:leer` como `dashboard:estadisticas:leer` al perfil `Administrador`.
+   - La bitácora `auditoria_seguridad` consolida eventos de autenticación, roles y permisos (con diff de permisos agregados/revocados), configuración, personal, recursos, unidades, operaciones, reportes y seguridad técnica.
