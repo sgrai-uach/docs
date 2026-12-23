@@ -44,14 +44,14 @@ El módulo **Seguridad** centraliza la autenticación formal de funcionarios, em
 
 | Código Rol | Nombre | Ámbito de Acción |
 |---|---|---|
-| `ADMIN` | Administrador | Gestión de configuración, usuarios, cuadrantes y perfiles |
-| `ENCARGADO` | Encargado Centro de Mando | Gestión operativa de incidentes, despacho de misiones y cuadrillas |
-| `SUPERVISOR` | Supervisor Estratégico | Visualización analítica, tableros, consulta en solo lectura de incidentes/recursos/operativos, reportes SENAPRED (Alfa 37G) |
-| `CALL_CENTER` | Operador Call Center | Recepción telefónica y verificación de avisos ciudadanos |
-| `ASISTENTE_SOCIAL` | Asistente Social | Atención de vulnerabilidad social y levantamiento de ficha FIBE |
-| `PATRULLA_VERIFICADORA`| Patrulla Verificadora | Personal de terreno asignado a verificar incidentes reportados vía PWA |
-| `DELEGADO_CUADRILLA` | Delegado de Cuadrilla | Jefe operativo en terreno que coordina la cuadrilla y misión |
-| `BRIGADISTA` | Personal Operativo Terreno | Miembro ejecutor de cuadrilla en labores en terreno |
+| `ADMIN` | Administrador | **Global (`es_global = true`)** — Gestión de configuración, usuarios, cuadrantes y perfiles |
+| `ENCARGADO` | Encargado Centro de Mando | **Global (`es_global = true`)** — Gestión operativa de incidentes, despacho de misiones y cuadrillas |
+| `SUPERVISOR` | Supervisor Estratégico | **Global (`es_global = true`)** — Visualización analítica, tableros, consulta en solo lectura de incidentes/recursos/operativos, reportes SENAPRED (Alfa 37G) |
+| `CALL_CENTER` | Operador Call Center | **Global (`es_global = true`)** — Recepción telefónica y verificación de avisos ciudadanos |
+| `ASISTENTE_SOCIAL` | Asistente Social | Por cuadrante (`es_global = false`) — Atención de vulnerabilidad social y levantamiento de ficha FIBE |
+| `PATRULLA_VERIFICADORA`| Patrulla Verificadora | Por cuadrante (`es_global = false`) — Personal de terreno asignado a verificar incidentes reportados vía PWA |
+| `DELEGADO_CUADRILLA` | Delegado de Cuadrilla | Por cuadrante (`es_global = false`) — Jefe operativo en terreno que coordina la cuadrilla y misión |
+| `BRIGADISTA` | Personal Operativo Terreno | Por cuadrante (`es_global = false`) — Miembro ejecutor de cuadrilla en labores en terreno |
 
 ### 2.1 Matriz RBAC de solo lectura del rol `SUPERVISOR` (H47 / H48)
 
@@ -82,8 +82,10 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 | `POST` | `/api/seguridad/recuperar-contrasena` | Solicitar restablecimiento de contraseña mediante correo o RUT. Responde 200 OK genérico anti-enumeración. | **Pública** |
 | `POST` | `/api/seguridad/restablecer-contrasena` | Restablecer contraseña con token efímero, invalidándolo, incrementando `token_version` y desbloqueando la cuenta atómicamente. | **Pública** |
 | `GET` | `/api/seguridad/usuario-activo` | Obtener datos del usuario autenticado, su rol y la lista de todos sus permisos dinámicos en tiempo real. | `Cookie HttpOnly o Bearer <JWT>` |
-| `GET` | `/api/seguridad/roles` | Listar todos los perfiles registrados con sus permisos asignados y metadatos de auditoría. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
-| `GET` | `/api/seguridad/roles/{id}` | Obtener el detalle interactivo de un rol específico con la lista completa de sus acciones autorizadas. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `GET` | `/api/seguridad/roles` | Listar todos los perfiles registrados con sus permisos asignados, `esGlobal` y metadatos de auditoría. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `POST` | `/api/seguridad/roles` | Crear un rol personalizado (`es_sistema = false`), definiendo `esGlobal` y permisos iniciales. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `GET` | `/api/seguridad/roles/{id}` | Obtener el detalle interactivo de un rol específico con la lista completa de sus acciones autorizadas y `esGlobal`. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
+| `PATCH` | `/api/seguridad/roles/{id}` | Actualizar el alcance territorial (`esGlobal`) de un rol personalizado (`es_sistema = false`). Retorna `403` en roles de sistema y `409` (`usuariosSinCuadrante`) si pasa a no global sin `cuadranteIdPorDefecto` cuando existen usuarios asignados sin cuadrante. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
 | `GET` | `/api/seguridad/permisos` | Listar el catálogo completo de permisos disponibles clasificados por módulo funcional. | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
 | `PUT` | `/api/seguridad/roles/{id}/permisos` | Actualizar atómica y masivamente los permisos asociados a un rol específico (`{ "permisoIds": string[] }`). | `Cookie HttpOnly o Bearer <JWT>` (Admin) |
 
@@ -117,7 +119,8 @@ Emite la cookie aislada según ámbito (`Set-Cookie: sgrai_auth_token=<jwt>; Htt
       "rolId": "20000000-0000-4000-8000-000000000001",
       "rolNombre": "Administrador",
       "rolCodigo": "ADMIN",
-      "cuadranteId": "30000000-0000-4000-8000-000000000001",
+      "rolEsGlobal": true,
+      "cuadranteId": null,
       "permisos": [
         "seguridad:roles:leer",
         "seguridad:roles:gestionar",

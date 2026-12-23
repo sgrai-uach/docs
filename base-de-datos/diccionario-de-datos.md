@@ -187,8 +187,9 @@ Almacena los roles del sistema de control de acceso basado en roles (RBAC).
 | `nombre` | `VARCHAR(100)` | NO | — | Nombre legible (ej. `Administrador`, `Call Center`). Unique. |
 | `descripcion` | `TEXT` | SÍ | `NULL` | Detalle de responsabilidades del rol. |
 | `activo` | `BOOLEAN` | NO | `true` | Estado activo/inactivo. |
-| `es_sistema` | `BOOLEAN` | NO | `false` | Indica si es un rol inmutable de fábrica del sistema. |
-| `creado_en` | `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de creación. |
+| `es_sistema` | `BOOLEAN` | `NO` | `false` | Indica si es un rol inmutable de fábrica del sistema. |
+| `es_global` | `BOOLEAN` | `NO` | `false` | Indica si el rol tiene alcance comunal global (`ADMIN`, `SUPERVISOR`, `CALL_CENTER`, `ENCARGADO`): no admite `cuadrante_id` asignado y visualiza todos los cuadrantes por defecto. |
+| `creado_en` | `TIMESTAMPTZ` | `NO` | `CURRENT_TIMESTAMP` | Fecha de creación. |
 | `actualizado_en`| `TIMESTAMPTZ` | NO | `CURRENT_TIMESTAMP` | Fecha de última modificación. |
 
 #### Tabla: `permiso`
@@ -272,7 +273,7 @@ administrativo **no** posee ficha de terreno.
 |---|---|---|---|---|
 | `id` | `UUID` | NO | `gen_random_uuid()` | Identificador de la ficha de personal. |
 | `usuario_id` | `UUID` | NO | — | FK a `usuario.id` (ON DELETE CASCADE). Unique 1:0..1. |
-| `cuadrante_id`| `UUID` | NO | — | FK a `cuadrante.id` (ON DELETE RESTRICT). |
+| `cuadrante_id`| `UUID` | SÍ | `NULL` | FK a `cuadrante.id` (ON DELETE RESTRICT). `NULL` obligatorio para funcionarios con rol global (`rol.es_global = true`). |
 | `especialidad` | `VARCHAR(100)`| SÍ | `NULL` | Oficio/especialidad (motosierrista, electricista, etc.). |
 | `cargo` | `VARCHAR(100)`| SÍ | `NULL` | Cargo funcional en la cuadrilla o cuadrante. |
 | `disponible_terreno`| `BOOLEAN`| NO | `true` | **Capacidad/aptitud** para salir a emergencias. `NULL` en la API cuando el usuario no posee ficha de terreno. |
@@ -902,7 +903,7 @@ La migración `065_evento_atp_lectura.ts` incorpora el permiso `eventos_atp:leer
 
 > **Índices multicriterio H51 (Migración `070_indices_filtros_homogeneos_supervisor.ts`):** Crea de forma idempotente `idx_incidente_cuadrante_estado_creado_en`, `idx_incidente_evento_atp_creado_en` e `idx_mision_estado_creado_en`. Asimismo, la migración `051_permiso_incidentes_leer.ts` registra el permiso de solo lectura `incidentes:leer` para `SUPERVISOR` y `ADMIN`.
 
-La migración `078_evento_atp_baja_logica.ts` agrega las columnas `activo`, `eliminado_en` y `eliminado_por_id` a `evento_atp` y crea el permiso `eventos_atp:eliminar` (H63). Las migraciones **`081_seguridad_sesiones_y_auditoria.ts`** y **`082_rate_limit_y_revocacion_compartida.ts`** incorporan `token_version`, `auditoria_seguridad`, `rate_limit_buckets` y `jwt_revocados`. La migración **`090_auditoria_sistema_estructurada.ts`** añade columnas estructuradas (`modulo`, `accion`, `entidad_tipo`, `entidad_id`, `entidad_nombre`, `resumen`) e índices a `auditoria_seguridad`, registra el permiso `sistema:auditoria:leer` y asigna `sistema:auditoria:leer` y `dashboard:estadisticas:leer` al rol `Administrador`.
+La migración `078_evento_atp_baja_logica.ts` agrega las columnas `activo`, `eliminado_en` y `eliminado_por_id` a `evento_atp` y crea el permiso `eventos_atp:eliminar` (H63). Las migraciones **`081_seguridad_sesiones_y_auditoria.ts`** y **`082_rate_limit_y_revocacion_compartida.ts`** incorporan `token_version`, `auditoria_seguridad`, `rate_limit_buckets` y `jwt_revocados`. La migración **`090_auditoria_sistema_estructurada.ts`** añade columnas estructuradas (`modulo`, `accion`, `entidad_tipo`, `entidad_id`, `entidad_nombre`, `resumen`) e índices a `auditoria_seguridad`, registra el permiso `sistema:auditoria:leer` y asigna `sistema:auditoria:leer` y `dashboard:estadisticas:leer` al rol `Administrador`. La migración **`093_rol_es_global_y_limpieza_cuadrante.ts`** agrega `rol.es_global` (marcando `true` para `ADMIN`, `SUPERVISOR`, `CALL_CENTER` y `ENCARGADO`), vuelve nullable `personal.cuadrante_id`, limpia `cuadrante_id = NULL` en `usuario` y `personal` de roles globales y recrea la vista compatible `roles`.
 
 Para cargar límites territoriales oficiales desde un GeoJSON `FeatureCollection` (EPSG:4326):
 ```bash

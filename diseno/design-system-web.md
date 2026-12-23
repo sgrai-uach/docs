@@ -134,7 +134,7 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
      1. *Migas de pan (Breadcrumbs) y Barra de Contexto/RBAC*.
      2. *Título de Módulo (Heading variant="h1" con barra Teal y acción principal a la derecha)*.
      3. *Tarjetas de Métricas/KPI a ancho completo (100% flush)*.
-     4. *Filtros, Tabla/Grid de contenido y Paginación*.
+     4. *Filtros (`<FilterBar />` siempre colapsado al inicio con chips activos en `pinnedContent`), Tabla/Grid de contenido y Paginación*.
 
 3. **Notificaciones y Feedback Flotante:**
    - Cualquier error de conectividad, validación o aviso operativo debe mostrarse a través del sistema de toasts flotantes (`--z-toast: 9999`), nunca mediante banners inline estáticos que desplacen el contenido o modifiquen el ancho de la página.

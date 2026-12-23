@@ -21,6 +21,7 @@ Este documento respalda técnicamente la remediación de las observaciones **02*
   }
   ```
 - Todas las peticiones desde `sgrai-web` (`:3000` local / `:3001` servidor) y `sgrai-pwa` (`:7001`) viajan en modo `same-origin` vía rewrites / Caddy con `credentials: 'include'`, cabecera `X-Auth-Client` (`web` | `terreno`) y Socket.IO en `/api/socket.io/` con `withCredentials: true` y `auth.client` (`web` | `terreno`).
+- El perfil retornado en `data.usuario` (`POST /api/seguridad/login` y `GET /api/seguridad/usuario-activo`) incluye el alcance territorial del rol (`rolEsGlobal` / `rol.esGlobal`); todo usuario con rol global posee `cuadranteId = null`.
 
 ### Flujo explícito para clientes no-navegador / integraciones PCG
 - Un cliente CLI, script o servicio backend-to-backend que requiera `Bearer` en JSON debe enviar la cabecera `X-Auth-Mode: bearer` **sin** cabeceras de navegador (`Origin` ni `Sec-Fetch-Mode`).

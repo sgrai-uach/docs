@@ -29,6 +29,12 @@
 
 ---
 
+## 3. Alcance Territorial de Roles (`rol.es_global`)
+
+- **Roles Globales (`es_global = true`):** `ADMIN`, `SUPERVISOR`, `CALL_CENTER` y `ENCARGADO`. Los funcionarios asignados a un rol global **no** pueden tener `cuadrante_id` asignado (`NULL`) y visualizan todos los cuadrantes por defecto.
+- **Roles por Cuadrante (`es_global = false`):** `LIDER_CUADRANTE`, `PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA`, `BRIGADISTA`, `ASISTENTE_SOCIAL` y roles personalizados no globales. Los funcionarios con cuadrante asignado inician sus listados operativos, de monitoreo y administración filtrados por su cuadrante por defecto, pudiendo cambiar o limpiar el filtro manualmente para consultar otros cuadrantes.
+- **Configuración y edición:** Al crear un rol (`POST /api/seguridad/roles`) se define `esGlobal`. En roles personalizados (`es_sistema = false`) puede modificarse mediante `PATCH /api/seguridad/roles/{id}` (los roles de sistema retornan `403`). Si un usuario cambia de rol global a no global, debe seleccionarse obligatoriamente un cuadrante.
+
 ## 3. Controles de Aislamiento Horizontal (Anti-IDOR) y Enmascaramiento
 
 1. **Aislamiento de Terreno (`terreno-scope.service.ts`):**

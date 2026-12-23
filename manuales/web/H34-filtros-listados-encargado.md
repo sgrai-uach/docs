@@ -77,10 +77,10 @@ El Centro de Mando cuenta con una barra de filtrado estandarizada con diseño h�
      - Si el tablero está filtrado por una columna distinta (ej: está filtrado en "Resuelto" y pulsa "Reportados"), el sistema **sincroniza automáticamente el filtro de estado a "Reportado"**, evitando dejar al usuario frente a una vista vacía e iluminando de inmediato la columna deseada.
      - Si el tablero muestra todas las columnas (`TODOS`), el sistema preserva la visualización global y simplemente realiza un desplazamiento suave (*smooth scroll*) para enfocar visualmente la categoría seleccionada.
 
-7. **Minimización Persistente de Filtros con Chevron Integrado:**
-   - Al costado del nombre de cada componente de filtro (ej: *Filtros del Tablero*, *Filtros de Personal y Cuadrillas*) se dispone de un ícono de **chevron (flecha hacia arriba/abajo)**. Al hacer clic sobre el título o el chevron, el panel se contrae o expande discretamente sin sobrecargar la interfaz con botones de texto grandes.
-   - Su preferencia se **guarda automáticamente en el navegador (`localStorage`)**, por lo que permanecerá minimizada o expandida incluso al recargar la página o volver desde otra vista.
-   - Cuando la barra está minimizada, el encabezado conserva el badge verde de **"X ACTIVOS"** para advertirle si existen filtros operando en ese momento.
+7. **Minimización Inicial de Filtros con Chevron Integrado:**
+   - Al costado del nombre de cada componente de filtro (ej: *Filtros del Tablero*, *Filtros de Personal y Cuadrillas*) se dispone de un ícono de **chevron (flecha hacia arriba/abajo)**. Al hacer clic sobre el título o el chevron, el panel se contrae o expande discretamente sin sobrecargar la interfaz.
+   - **Inicio colapsado por defecto:** Todos los paneles de filtro inician colapsados al cargar cada vista para maximizar el espacio útil de pantalla; los criterios activos permanecen visibles como chips removibles en la barra fija (`pinnedContent`).
+   - Los perfiles globales (`ENCARGADO`, `SUPERVISOR`, `ADMIN`, `CALL_CENTER`) visualizan todos los cuadrantes por defecto; los funcionarios con rol por cuadrante (`LIDER_CUADRANTE` u otros roles no globales con cuadrante asignado) inician filtrados por su cuadrante, pudiendo modificar o limpiar el filtro manualmente en cualquier momento.
 
 8. **Indicadores de Filtros Activos y Limpieza Global:**
    - Cada criterio activo genera un chip en la franja inferior con su etiqueta correspondiente.

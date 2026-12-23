@@ -126,7 +126,7 @@ export const ListarCuadrillasQuerySchema = PaginationQuerySchema.extend({
 Para poblar dinámicamente los menús desplegables de filtrado en el frontend (`sgrai-web` y `sgrai-pwa`), se debe consumir:
 - `GET /api/catalogos`
   - `cuadrantes`: Retorna lista `{ id: UUID, codigo: string, nombre: string }`.
-  - `roles`: Retorna lista `{ id: UUID, codigo: string, nombre: string }`.
+  - `roles`: Retorna lista `{ id: UUID, codigo: string, nombre: string, esGlobal: boolean }`.
   - `cargos`: Lista de cadenas de cargos operativos existentes.
   - `especialidades`: Lista de cadenas de especialidades técnicas.
 - Los enums de estado (`EstadoIncidente`, `EstadoMision`, `EstadoRecurso`, `EstadoOperativoPersonal`) son definiciones fijas del negocio modeladas en los contratos OpenAPI.
@@ -147,3 +147,10 @@ A partir de la historia **H51 (Filtros homogéneos en vistas del Supervisor)** y
 | `busqueda` | `string` (máx. 120 chars) | Búsqueda textual libre sanitizada (`sanitizarPatronBusquedaIlike`) escapando `\`, `%` y `_` para `ILIKE`. |
 
 Las consultas multicriterio están respaldadas por índices compuestos en PostgreSQL (`093_permiso_misiones_leer_supervisor_e_indices.ts`, `094_indices_filtros_homogeneos_supervisor.ts` y `095_supervisor_permisos_estadisticas.ts`).
+
+---
+
+## 6. Comportamiento de Carga Inicial en UI (`sgrai-web`)
+
+- **Filtros siempre colapsados al inicio:** El componente `<FilterBar />` inicia colapsado (`defaultCollapsed = true`) en cada carga de página, sin persistir el estado expandido en `localStorage`, mostrando los chips activos en `pinnedContent`.
+- **Preselección de cuadrante según rol:** Los usuarios con rol global (`rolEsGlobal = true`: `ADMIN`, `SUPERVISOR`, `CALL_CENTER`, `ENCARGADO`) ven todos los cuadrantes por defecto. Los usuarios con rol no global y `cuadranteId` asignado (ej. `LIDER_CUADRANTE`) inician sus listados filtrados por su cuadrante asignado, manteniendo la posibilidad de cambiar o limpiar el filtro manualmente.

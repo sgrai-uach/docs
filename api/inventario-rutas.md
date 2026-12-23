@@ -16,11 +16,11 @@
 | 7 | `/api/seguridad/restablecer-contrasena` | `POST` | Restablecimiento de contraseña mediante token de un solo uso (H65) |
 | 8 | `/api/seguridad/usuario-activo` | `GET` | Perfil, unidad operativa y permisos dinámicos del usuario autenticado (H66) |
 | 9 | `/api/seguridad/permisos` | `GET` | Listado completo de permisos granulares (H5) |
-| 10 | `/api/seguridad/roles` | `GET` | Listado de roles institucionales y sus permisos (H5) |
-| 11 | `/api/seguridad/roles/[id]` | `GET` | Detalle de rol específico (H5) |
+| 10 | `/api/seguridad/roles` | `GET, POST` | Listado y creación de roles institucionales con alcance `esGlobal` (H5) |
+| 11 | `/api/seguridad/roles/[id]` | `GET, PATCH` | Detalle y actualización de alcance territorial `esGlobal` en roles personalizados (H5) |
 | 12 | `/api/seguridad/roles/[id]/permisos` | `PUT` | Actualización atómica de permisos de un rol (H5) |
-| 13 | `/api/personal` | `GET, POST` | Directorio y alta de funcionarios municipales (H11, H12) |
-| 14 | `/api/personal/[id]` | `GET, PATCH, DELETE` | Detalle, edición y baja lógica con revocación `token_version` (H13) |
+| 13 | `/api/personal` | `GET, POST` | Directorio y alta de funcionarios municipales con validación `es_global` vs `cuadranteId` (H11, H12) |
+| 14 | `/api/personal/[id]` | `GET, PATCH, DELETE` | Detalle, edición (validando cambio de rol global a no global) y baja lógica con revocación `token_version` (H13) |
 | 15 | `/api/personal/ubicacion` | `PATCH` | Actualización de ubicación operativa de personal |
 | 16 | `/api/patrullas` | `GET, POST` | Listado y creación de patrullas verificadoras (H80, H81) |
 | 17 | `/api/patrullas/[id]` | `GET, PATCH, PUT, DELETE` | Detalle, edición y baja lógica de patrulla (H81–H85) |
