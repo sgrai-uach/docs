@@ -54,15 +54,15 @@ Todos los servicios y sus dependencias se orquestan en contenedores Docker comun
 +-------------------------------+  +-----------------------------+  +-----------------------------+
    |            |             |             (rewrite /terreno/* -> grupo1_pwa:7001)
    v            v             v
-+------------+ +------------+ +----------------+ +----------------+
-| postgres   | | redis      | | mailpit (dev)  | | clamav         |
-| (:5432)    | | (:6379)    | | (:8025/:1025)  | | (:3310)        |
-+------------+ +------------+ +----------------+ +----------------+
++------------------+ +------------------+ +------------------------+ +--------------------+
+| grupo1_postgres  | | grupo1_redis     | | grupo1_mailpit (dev)   | | grupo1_clamav      |
+| (:5001 -> :5432) | | (:6001 -> :6379) | | (:9001 / :9101)        | | (:8001 -> :3310)   |
++------------------+ +------------------+ +------------------------+ +--------------------+
 =================================================================================================
 ```
 
-- **Punto de Entrada Institucional:** En producción, Caddy enruta exclusivamente `/api/*` (incluyendo `/api/socket.io/*`) hacia `grupo1_backend:4001` y `/` hacia `grupo1_frontend:3001`. A su vez, `grupo1_frontend` reescribe internamente `/terreno*` hacia `grupo1_pwa:7001` y `/uploads/*` hacia `grupo1_backend:4001`. Todos los puertos del Grupo 1 en servidor terminan en `01` (`3001`, `4001`, `7001`).
-- **Aislamiento Interno:** En producción (`docker-compose.server.yml`), `grupo1_postgres`, `grupo1_redis` y `grupo1_clamav` operan exclusivamente en la red `sgrai_internal`, inaccesibles desde el exterior. En desarrollo local (`docker-compose.yml`), exponen puertos en `127.0.0.1` para herramientas de depuración.
+- **Punto de Entrada Institucional:** En producción, Caddy enruta exclusivamente `/api/*` (incluyendo `/api/socket.io/*`) hacia `grupo1_backend:4001` y `/` hacia `grupo1_frontend:3001`. A su vez, `grupo1_frontend` reescribe internamente `/terreno*` hacia `grupo1_pwa:7001` y `/uploads/*` hacia `grupo1_backend:4001`. Todos los puertos del Grupo 1 en servidor terminan en `01` (`3001`, `4001`, `5001`, `6001`, `7001`, `8001`).
+- **Aislamiento por Prefijo y Puertos `*01` en Red Compartida:** En producción (`docker-compose.server.yml`) y desarrollo (`docker-compose.yml`), todos los servicios operan sobre `red_taller_software` con prefijo único `grupo1_*` (`grupo1_postgres`, `grupo1_redis`, `grupo1_clamav`) evitando colisiones DNS con otros grupos, y exponen sus puertos en loopback `127.0.0.1` usando exclusivamente puertos `*01` (`5001` Postgres, `6001` Redis, `8001` ClamAV; y `9001`/`9101` Mailpit en dev).
 
 ---
 
@@ -77,10 +77,10 @@ Toda la configuración se gestiona mediante variables de entorno bajo los princi
 ### 2.1 Variables del Backend (`sgrai-api`)
 
 ```bash
-# Conexión a Base de Datos en host (docker-compose.yml local sobreescribe a postgres:5432)
+# Conexión a Base de Datos en host (docker-compose.yml local sobreescribe a grupo1_postgres:5432)
 DATABASE_URL=postgresql://sgrai:sgrai_dev@localhost:5001/sgrai
 
-# Memoria Caché y Mensajería Redis en host (docker-compose.yml local sobreescribe a redis:6379)
+# Memoria Caché y Mensajería Redis en host (docker-compose.yml local sobreescribe a grupo1_redis:6379)
 REDIS_URL=redis://:sgrai_redis_dev@localhost:6001
 REDIS_PASSWORD=sgrai_redis_dev
 
@@ -98,14 +98,14 @@ COOKIE_SECURE=false # Solo para desarrollo local sobre HTTP; omitir o usar true 
 # CORS / CSRF (lista blanca explícita; en producción: ALLOWED_ORIGINS=https://sgrai.inf.uach.cl y APP_WEB_URL=https://sgrai.inf.uach.cl)
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:7001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:7001
 
-# Correo local (docker-compose.yml local sobreescribe a SMTP_HOST=mailpit:1025)
+# Correo local (docker-compose.yml local sobreescribe a SMTP_HOST=grupo1_mailpit y SMTP_PORT=1025)
 MAIL_TRANSPORT=smtp
 SMTP_HOST=localhost
-SMTP_PORT=1025
+SMTP_PORT=9101
 
-# Antivirus ClamAV (docker-compose.yml local sobreescribe a CLAMAV_HOST=clamav y ANTIVIRUS_ENABLED=true)
+# Antivirus ClamAV (docker-compose.yml local sobreescribe a CLAMAV_HOST=grupo1_clamav, CLAMAV_PORT=3310 y ANTIVIRUS_ENABLED=true)
 CLAMAV_HOST=127.0.0.1
-CLAMAV_PORT=3310
+CLAMAV_PORT=8001
 ANTIVIRUS_ENABLED=false
 ANTIVIRUS_FAIL_OPEN=true
 
@@ -178,7 +178,7 @@ El despliegue se organiza en dos configuraciones según el entorno operativo:
    ```
    Pegar el **mismo valor generado** en la línea `JWT_SECRET=` de `api/.env`, `web/.env` y `web-app/.env`.
    - **Qué requiere edición obligatoria:** únicamente `JWT_SECRET` (si falta, `docker compose` falla inmediatamente).
-   - **Qué ya viene listo / sobreescrito por Docker:** `api/docker-compose.yml`, `web/docker-compose.yml` y `web-app/docker-compose.yml` sobreescriben automáticamente las URLs internas (`postgres:5432`, `redis:6379`, `mailpit:1025`, `clamav:3310`, `http://grupo1_backend:4001`, `http://grupo1_pwa:7001`), `MAIL_TRANSPORT=smtp`, `ANTIVIRUS_ENABLED=true` y `COOKIE_SECURE=false`, manteniendo intactos los `.env` para que también funcionen si ejecutas `npm run dev`, `npm run db:migrate` o `npm run db:seed` directamente en el host.
+   - **Qué ya viene listo / sobreescrito por Docker:** `api/docker-compose.yml`, `web/docker-compose.yml` y `web-app/docker-compose.yml` sobreescriben automáticamente las URLs internas (`grupo1_postgres:5432`, `grupo1_redis:6379`, `grupo1_mailpit:1025`, `grupo1_clamav:3310`, `http://grupo1_backend:4001`, `http://grupo1_pwa:7001`), `MAIL_TRANSPORT=smtp`, `ANTIVIRUS_ENABLED=true` y `COOKIE_SECURE=false`, manteniendo intactos los `.env` para que también funcionen si ejecutas `npm run dev`, `npm run db:migrate` o `npm run db:seed` directamente en el host.
 
 #### Secuencia de arranque completo (`sgrai-api` + `sgrai-web` + `sgrai-pwa`)
 
@@ -202,10 +202,10 @@ wait
   - `grupo1_frontend` (`sgrai-web`): `http://localhost:3000` (y proxy a PWA en `http://localhost:3000/terreno`)
   - `grupo1_pwa` (`sgrai-pwa`): `http://localhost:7001/terreno`
   - `grupo1_backend` (`sgrai-api`): `http://127.0.0.1:4001` (`GET /api/health`)
-  - `grupo1_mailpit` (bandeja de correos): `http://127.0.0.1:8025` (UI) / `127.0.0.1:1025` (SMTP)
+  - `grupo1_mailpit` (bandeja de correos): `http://127.0.0.1:9001` (UI) / `127.0.0.1:9101` (SMTP)
   - `grupo1_postgres`: `127.0.0.1:5001` (`sgrai` / `sgrai_dev`)
   - `grupo1_redis`: `127.0.0.1:6001` (`sgrai_redis_dev`)
-  - `grupo1_clamav`: `127.0.0.1:3310`
+  - `grupo1_clamav`: `127.0.0.1:8001`
 
 ### 4.2 Servidor de Producción On-Premise (`docker-compose.server.yml`)
 En producción, los servicios consumen imágenes inmutables publicadas en GitHub Container Registry (GHCR) sin publicar puertos al host:
@@ -408,14 +408,14 @@ docker stats --no-stream
 ### 9.1 Matriz de Variables de Entorno (API + Web + PWA)
 | Variable | Ámbito | Valor por Defecto / Ejemplo | Propósito Técnico |
 |---|---|---|---|
-| `DATABASE_URL` | `sgrai-api` | `postgresql://sgrai_app:<clave>@postgres:5432/sgrai` | Conexión Kysely (`sgrai_app` en prod; `sgrai:sgrai_dev` en dev). |
-| `REDIS_URL` | `sgrai-api` | `redis://:<clave>@redis:6379` | Instancia Redis autenticada para caché y mensajería. |
+| `DATABASE_URL` | `sgrai-api` | `postgresql://sgrai_app:<clave>@grupo1_postgres:5432/sgrai` | Conexión Kysely (`sgrai_app` en prod; `sgrai:sgrai_dev` en dev). |
+| `REDIS_URL` | `sgrai-api` | `redis://:<clave>@grupo1_redis:6379` | Instancia Redis autenticada para caché y mensajería. |
 | `PORT` | `sgrai-api` | `4001` | Puerto TCP de escucha del servidor HTTP/Socket.io. |
 | `JWT_SECRET` | `api/web/web-app` | `<secreto_min_32_bytes>` | Clave criptográfica HMAC-SHA256 compartida para firma y verificación en proxy. |
 | `JWT_EXPIRES_IN` | `sgrai-api` | `8h` | Duración de sesión de funcionarios. |
 | `COOKIE_SECURE` | `sgrai-api` | `false` (dev HTTP) / omitido o `true` (prod HTTPS) | Control explícito del atributo `Secure` en `sgrai_auth_token` y `sgrai_terreno_auth_token`. |
-| `MAIL_TRANSPORT` / `SMTP_HOST` | `sgrai-api` | `smtp` / `mailpit` (dev Docker) | Transporte SMTP obligatorio en `NODE_ENV=production` (en dev apunta a Mailpit `:1025`). |
-| `ANTIVIRUS_ENABLED` | `sgrai-api` | `true` (Docker/Prod) | Activa escaneo ClamAV (`clamav:3310` en dev / `grupo1_clamav:3310` en prod). |
+| `MAIL_TRANSPORT` / `SMTP_HOST` | `sgrai-api` | `smtp` / `grupo1_mailpit` (dev Docker) | Transporte SMTP obligatorio en `NODE_ENV=production` (en dev apunta a `grupo1_mailpit:1025` interno / `9101` host). |
+| `ANTIVIRUS_ENABLED` | `sgrai-api` | `true` (Docker/Prod) | Activa escaneo ClamAV (`grupo1_clamav:3310` interno / `127.0.0.1:8001` host). |
 | `INTERNAL_API_URL` | `web` / `web-app` | `http://grupo1_backend:4001` | Destino interno de rewrites `/api/*` y `/uploads/*` en Docker. |
 | `INTERNAL_PWA_URL` | `web` | `http://grupo1_pwa:7001` | Destino interno de rewrites `/terreno*` desde `sgrai-web`. |
 | `NEXT_PUBLIC_API_URL` | `web` / `web-app` | `http://localhost:4001` (dev) / `""` (prod) | Endpoint público de la API consumido por el navegador. |
@@ -427,13 +427,13 @@ docker stats --no-stream
 ### 9.2 Matriz de Servicios, Respaldos y Puertos en Docker
 | Contenedor | Repositorio | Puerto Interno | Puerto Host (Dev / Prod) | Red Docker | Propósito |
 |---|---|---|---|---|---|
-| `grupo1_backend` | `sgrai-api` | `4001/TCP` | `127.0.0.1:4001:4001` | `red_taller_software`, `sgrai_internal` (prod) | API REST y WebSockets (`/api/socket.io/`) |
+| `grupo1_backend` | `sgrai-api` | `4001/TCP` | `127.0.0.1:4001:4001` | `red_taller_software` | API REST y WebSockets (`/api/socket.io/`) |
 | `grupo1_frontend` | `sgrai-web` | `3000` (dev) / `3001` (prod) | `3000:3000` (dev) / `127.0.0.1:3001:3001` (prod) | `red_taller_software` | UI Web y SSR Next.js |
 | `grupo1_pwa` | `sgrai-pwa` | `7001/TCP` | `7001:7001` (dev) / `127.0.0.1:7001:7001` (prod) | `red_taller_software` | PWA Terreno |
-| `grupo1_postgres` | `sgrai-api` | `5432/TCP` | `127.0.0.1:5001:5432` (dev) | `red_taller_software` (dev) / `sgrai_internal` (prod) | PostgreSQL 16 + PostGIS 3.4 |
-| `grupo1_redis` | `sgrai-api` | `6379/TCP` | `127.0.0.1:6001:6379` (dev) | `red_taller_software` (dev) / `sgrai_internal` (prod) | Memoria caché autenticada |
-| `grupo1_mailpit` | `sgrai-api` | `8025, 1025/TCP` | `127.0.0.1:8025`, `127.0.0.1:1025` (dev) | `red_taller_software` | Captura SMTP local |
-| `grupo1_clamav` | `sgrai-api` | `3310/TCP` | `127.0.0.1:3310:3310` (dev) | `red_taller_software` (dev) / `sgrai_internal` (prod) | Antivirus de adjuntos |
+| `grupo1_postgres` | `sgrai-api` | `5432/TCP` | `127.0.0.1:5001:5432` (dev y prod) | `red_taller_software` | PostgreSQL 16 + PostGIS 3.4 |
+| `grupo1_redis` | `sgrai-api` | `6379/TCP` | `127.0.0.1:6001:6379` (dev y prod) | `red_taller_software` | Memoria caché autenticada |
+| `grupo1_mailpit` | `sgrai-api` | `8025, 1025/TCP` | `127.0.0.1:9001:8025`, `127.0.0.1:9101:1025` (dev) | `red_taller_software` | Captura SMTP local |
+| `grupo1_clamav` | `sgrai-api` | `3310/TCP` | `127.0.0.1:8001:3310` (dev y prod) | `red_taller_software` | Antivirus de adjuntos |
 
 > **Respaldos y retención (PCG-06 / PCG-07):** Utilizar `api/scripts/ops/backup-db.sh` (respaldo diario con `docker exec -i`, hash SHA-256 y cifrado GPG obligatorio por defecto vía `REQUIRE_GPG_ENCRYPTION=true`), `api/scripts/ops/verify-restore.sh` (prueba aislada de restauración) y `api/scripts/ops/purge-retention.sql` (purga de `rate_limit_buckets`, `jwt_revocados`, tokens vencidos y `auditoria_seguridad` > 180 días). Variables adicionales en `sgrai-api`: `ALLOWED_ORIGINS`, `TRUSTED_PROXY_HOPS=1`, `SECURITY_ALERT_WEBHOOK_URL`.
 

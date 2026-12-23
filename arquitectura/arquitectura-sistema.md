@@ -2,7 +2,7 @@
 
 ## 1. Visión General
 
-SGRAI opera como un ecosistema desacoplado de **tres aplicaciones Next.js 16.5.3 (Node 24.11.1)** publicadas bajo un único dominio mediante **Caddy** (same-origin TLS 1.2/1.3) sobre una red interna aislada (`sgrai_internal`):
+SGRAI opera como un ecosistema desacoplado de **tres aplicaciones Next.js 16.5.3 (Node 24.11.1)** publicadas bajo un único dominio mediante **Caddy** (same-origin TLS 1.2/1.3) sobre la red Docker `red_taller_software` con servicios prefijados `grupo1_*`:
 
 1. **`sgrai-web` (`:3000` local / `:3001` servidor):** Centro de Mando, Call Center, Tablero Incidentes, Asistencia Social, Prevención/Recuperación, Supervisión y Portal Ciudadano (`/ciudadania`). Además reescribe `/terreno*` hacia `grupo1_pwa:7001` y `/uploads/*` hacia `grupo1_backend:4001`.
 2. **`sgrai-pwa` (`:7001`, `basePath: /terreno`):** Aplicación móvil progresiva para **Patrulla Verificadora** y **Cuadrillas**, con cola offline en IndexedDB y sincronización automática.
