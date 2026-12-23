@@ -10,7 +10,7 @@ El módulo **Seguridad** centraliza la autenticación formal de funcionarios, em
 
 1. **Autenticación Unificada y Sesiones con Revocación (`H59` / `PCG-CIB-001 v4.2`):**
    - El endpoint `POST /api/seguridad/login` es la puerta de entrada oficial al sistema.
-   - Para navegadores (`sgrai-web` y `sgrai-pwa`), la sesión se transporta mediante la cookie `HttpOnly` `sgrai_auth_token` (`SameSite=Lax`, `Secure` en producción), omitiendo el JWT del cuerpo JSON.
+   - Para navegadores (`sgrai-web` y `sgrai-pwa`), la sesión se transporta mediante cookies `HttpOnly` separadas por ámbito (`sgrai_auth_token` para `X-Auth-Client: web` y `sgrai_terreno_auth_token` para `X-Auth-Client: terreno`; `SameSite=Lax`, `Secure` en producción), omitiendo el JWT del cuerpo JSON y permitiendo operar ambos portales en el mismo navegador sin colisiones. Si `X-Auth-Client: terreno` intenta iniciar sesión con un rol de oficina, el endpoint responde `403 Forbidden`.
    - Para clientes no-navegador (CLI, scripts o integraciones), se admite la cabecera `X-Auth-Mode: bearer` (sin `Origin` ni `Sec-Fetch-Mode`) para recibir el token en JSON y autenticarse con `Authorization: Bearer <token_jwt>`. El paso de UUIDs planos en Bearer está completamente eliminado.
    - El token es un JSON Web Token (JWT) firmado criptográficamente (algoritmo HMAC-SHA256 / `HS256`, `iss: "sgrai-api"`, `aud: "sgrai-clients"`) con una clave secreta institucional (`JWT_SECRET`), `jti` único, `ver` (`token_version`) para revocación inmediata (en Redis y PostgreSQL `jwt_revocados`) y vigencia definida (`JWT_EXPIRES_IN`, por defecto 8 horas correspondientes a un turno operativo).
 2. **Validación Criptográfica y Contraseña Estándar:**
@@ -78,7 +78,7 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 | Método | Ruta | Propósito | Autenticación Requerida |
 |---|---|---|---|
 | `POST` | `/api/seguridad/login` | Iniciar sesión institucional mediante correo o RUT y contraseña. Emite cookie `HttpOnly` (navegadores) o JWT en JSON (`X-Auth-Mode: bearer` en no-navegadores). | **Pública** |
-| `POST` | `/api/seguridad/logout` | Cerrar sesión revocando el `jti` en Redis y PostgreSQL (`jwt_revocados`) y limpiando la cookie `sgrai_auth_token`. | `Cookie HttpOnly o Bearer <JWT>` |
+| `POST` | `/api/seguridad/logout` | Cerrar sesión revocando el `jti` en Redis y PostgreSQL (`jwt_revocados`) y limpiando únicamente la cookie del ámbito indicado en `X-Auth-Client` (`sgrai_auth_token` o `sgrai_terreno_auth_token`). | `Cookie HttpOnly o Bearer <JWT>` |
 | `POST` | `/api/seguridad/recuperar-contrasena` | Solicitar restablecimiento de contraseña mediante correo o RUT. Responde 200 OK genérico anti-enumeración. | **Pública** |
 | `POST` | `/api/seguridad/restablecer-contrasena` | Restablecer contraseña con token efímero, invalidándolo, incrementando `token_version` y desbloqueando la cuenta atómicamente. | **Pública** |
 | `GET` | `/api/seguridad/usuario-activo` | Obtener datos del usuario autenticado, su rol y la lista de todos sus permisos dinámicos en tiempo real. | `Cookie HttpOnly o Bearer <JWT>` |
@@ -103,7 +103,7 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 *(También admite `"identificador": "11.111.111-1"` o `"11111111-1"`)*.
 
 ### Response `200 OK` por defecto (Navegadores — Cookie `HttpOnly`)
-Emite la cookie `Set-Cookie: sgrai_auth_token=<jwt>; HttpOnly; SameSite=Lax; Path=/` (`Secure` en producción) y omite `token` y `tipoToken` del cuerpo JSON:
+Emite la cookie aislada según ámbito (`Set-Cookie: sgrai_auth_token=<jwt>; HttpOnly; SameSite=Lax; Path=/` para Web, o `sgrai_terreno_auth_token=<jwt>` para Terreno; `Secure` en producción) y omite `token` y `tipoToken` del cuerpo JSON:
 ```json
 {
   "data": {

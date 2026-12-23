@@ -1,5 +1,5 @@
 # Ejemplo de configuración Caddy para producción SGRAI (TLS 1.2/1.3 + cabeceras)
-sgrai.ejemplo.cl {
+sgrai.inf.uach.cl {
     encode gzip zstd
 
     header {
@@ -10,23 +10,13 @@ sgrai.ejemplo.cl {
         -Server
     }
 
+    # Incluye /api/* y /api/socket.io/* (WebSockets y polling)
     handle /api/* {
-        reverse_proxy 127.0.0.1:4001
+        reverse_proxy grupo1_backend:4001
     }
 
-    handle /uploads/* {
-        reverse_proxy 127.0.0.1:4001
-    }
-
-    handle /socket.io/* {
-        reverse_proxy 127.0.0.1:4001
-    }
-
-    handle /terreno* {
-        reverse_proxy 127.0.0.1:3002
-    }
-
+    # Sirve la plataforma web y reescribe internamente /terreno* -> grupo1_pwa:7001 y /uploads/* -> grupo1_backend:4001
     handle {
-        reverse_proxy 127.0.0.1:3000
+        reverse_proxy grupo1_frontend:3001
     }
 }

@@ -41,8 +41,9 @@ Proporcionar a los funcionarios municipales y operadores del SGRAI una vía de a
                  ▼                                       ▼
          [Fallo HTTP 401/403]                    [Éxito HTTP 200]
          - 401: Credenciales inválidas           - Emisión de Token JWT
-         - 403: Inactivo / Bloqueo               - Cookie sgrai_auth_token
-           (mensaje ofuscado por seguridad)      - Hidratación en AuthContext
+         - 403: Inactivo / Bloqueo               - Cookie aislada (sgrai_auth_token
+           (mensaje ofuscado por seguridad)        para web o sgrai_terreno_auth_token
+                                                   para terreno) + AuthContext
                                                          │
                                                          ▼
                                              [Redirección Inteligente]

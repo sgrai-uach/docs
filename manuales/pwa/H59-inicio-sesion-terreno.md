@@ -35,7 +35,7 @@ Para operar la aplicación de terreno de forma óptima, el dispositivo móvil de
 3. En el campo **"Identificador"** (placeholder: *Correo o RUT con dígito verificador*), ingrese su RUT chileno (con o sin puntos, ej. `11.111.111-1` o `11111111-1`) o su correo institucional (`nombre@valdivia.cl`).
 4. En el campo **"Contraseña"**, ingrese su clave secreta. Puede pulsar el botón del icono de ojo a la derecha para mostrar u ocultar los caracteres ingresados, o pulsar el enlace **"¿Olvidaste tu contraseña?"** si requiere recuperarla (H65).
 5. Presione el botón principal **"Ingresar al Sistema"**.
-6. Una vez autenticado, el sistema emitirá la credencial segura (`sgrai_auth_token`) compartida en todo el dominio y lo redirigirá automáticamente a su bandeja operativa en la PWA:
+6. Una vez autenticado, el sistema emitirá la credencial segura aislada para terreno (`sgrai_terreno_auth_token`, independiente de `sgrai_auth_token` en `/gestion`) y lo redirigirá automáticamente a su bandeja operativa en la PWA:
    - **Patrulla Verificadora** $\rightarrow$ `/terreno/patrulla/misiones`
    - **Delegado de Cuadrilla** $\rightarrow$ `/terreno/cuadrilla/misiones`
 7. Si su unidad se encuentra temporalmente desactivada (baja lógica H82 / H85), ingresará en **Modo Histórico de Solo Lectura**, visualizando el banner de advertencia y el historial de misiones previas sin recibir nuevos despachos.
@@ -47,7 +47,7 @@ Para operar la aplicación de terreno de forma óptima, el dispositivo móvil de
 - **Primer Inicio de Sesión:**
   - Requiere conexión a Internet activa (datos móviles 4G/5G o WiFi) para validar credenciales en `/login` contra el servidor central (`sgrai-api`).
 - **Sesión Previa Iniciada (Persistencia en Terreno):**
-  - Una vez autenticado, si el operador pierde cobertura celular durante el traslado o en el sitio del incidente, la cookie `sgrai_auth_token` y los datos almacenados localmente en IndexedDB permiten continuar operando en `/terreno`.
+  - Una vez autenticado, si el operador pierde cobertura celular durante el traslado o en el sitio del incidente, la cookie `sgrai_terreno_auth_token` y los datos almacenados localmente en IndexedDB permiten continuar operando en `/terreno`.
   - La barra superior de la PWA mostrará el estado en el componente **`ConnectionStatusBadge`** (*"Sin conexión / Trabajando offline"*).
 - **Restablecimiento de Conectividad:**
   - Al recuperar señal de red, el distintivo cambiará automáticamente a **"Sincronizado"** y se procesará la cola local de envíos pendientes.

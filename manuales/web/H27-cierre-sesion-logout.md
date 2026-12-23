@@ -9,7 +9,7 @@
 
 ## 1. Objetivo de la Funcionalidad
 
-Permitir a los funcionarios municipales y operadores de emergencias cerrar su sesión activa de manera explícita, inmediata y segura desde cualquier vista del sistema de gestión, garantizando la eliminación de cookies de sesión criptográficas (`sgrai_auth_token`), la revocación de suscripciones en tiempo real a canales protegidos (WebSocket/Socket.io), la limpieza del estado de seguridad en memoria y la redirección inmediata a la pantalla de acceso (`/login`), impidiendo el uso no autorizado de terminales operativas desatendidas.
+Permitir a los funcionarios municipales y operadores de emergencias cerrar su sesión activa de manera explícita, inmediata y segura desde cualquier vista del sistema de gestión, garantizando la eliminación de la cookie de sesión web (`sgrai_auth_token`) sin afectar una eventual sesión paralela de terreno (`sgrai_terreno_auth_token`), la revocación de suscripciones en tiempo real a canales protegidos (WebSocket/Socket.io), la limpieza del estado de seguridad en memoria y la redirección inmediata a la pantalla de acceso (`/login`), impidiendo el uso no autorizado de terminales operativas desatendidas.
 
 ---
 

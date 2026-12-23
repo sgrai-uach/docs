@@ -7,7 +7,9 @@ Este documento respalda técnicamente la remediación de las observaciones **02*
 ## 1. Entrega del Token de Sesión (Observación 02)
 
 ### Flujo por defecto (Navegadores: `sgrai-web` y `sgrai-pwa`)
-- `POST /api/seguridad/login` valida credenciales y establece la cookie `sgrai_auth_token` en la cabecera `Set-Cookie`.
+- `POST /api/seguridad/login` valida credenciales y establece una cookie `HttpOnly` aislada por portal en la cabecera `Set-Cookie`:
+  - `sgrai-web` (`X-Auth-Client: web` o roles de oficina): cookie `sgrai_auth_token`.
+  - `sgrai-pwa` (`X-Auth-Client: terreno` o roles de terreno): cookie `sgrai_terreno_auth_token`.
 - **El cuerpo JSON de respuesta omite `token` y `tipoToken`**, retornando únicamente:
   ```json
   {
@@ -18,7 +20,7 @@ Este documento respalda técnicamente la remediación de las observaciones **02*
     }
   }
   ```
-- Todas las peticiones desde `sgrai-web` (`:3000`) y `sgrai-pwa` (`:3002`) viajan en modo `same-origin` vía rewrites / Caddy con `credentials: 'include'` y `withCredentials: true` (Socket.IO).
+- Todas las peticiones desde `sgrai-web` (`:3000` local / `:3001` servidor) y `sgrai-pwa` (`:7001`) viajan en modo `same-origin` vía rewrites / Caddy con `credentials: 'include'`, cabecera `X-Auth-Client` (`web` | `terreno`) y Socket.IO en `/api/socket.io/` con `withCredentials: true` y `auth.client` (`web` | `terreno`).
 
 ### Flujo explícito para clientes no-navegador / integraciones PCG
 - Un cliente CLI, script o servicio backend-to-backend que requiera `Bearer` en JSON debe enviar la cabecera `X-Auth-Mode: bearer` **sin** cabeceras de navegador (`Origin` ni `Sec-Fetch-Mode`).
@@ -26,9 +28,10 @@ Este documento respalda técnicamente la remediación de las observaciones **02*
 - Cuando es válido, el servidor retorna `token` y `tipoToken: "Bearer"` (`tipoSesion: "bearer"`) en el JSON y **no** emite cookie `Set-Cookie`.
 
 ### Atributos de Cookie de Sesión (sin valores)
-| Cookie | `HttpOnly` | `Secure` | `SameSite` | `Path` | `Max-Age` |
-|---|---|---|---|---|---|
-| `sgrai_auth_token` | `true` | `true` en producción (`NODE_ENV=production` o `COOKIE_SECURE=true`) | `Lax` | `/` | Derivado de `expiraEn` (default `8h`) |
+| Cookie | Portal / Ámbito | `HttpOnly` | `Secure` | `SameSite` | `Path` | `Max-Age` |
+|---|---|---|---|---|---|---|
+| `sgrai_auth_token` | `sgrai-web` (`X-Auth-Client: web`) | `true` | `true` en producción (`NODE_ENV=production` o `COOKIE_SECURE=true`) | `Lax` | `/` | Derivado de `expiraEn` (default `8h`) |
+| `sgrai_terreno_auth_token` | `sgrai-pwa` (`X-Auth-Client: terreno`) | `true` | `true` en producción (`NODE_ENV=production` o `COOKIE_SECURE=true`) | `Lax` | `/` | Derivado de `expiraEn` (default `8h`) |
 
 ---
 
@@ -54,5 +57,5 @@ Este documento respalda técnicamente la remediación de las observaciones **02*
   - Ante baja lógica (`eliminar-empleado.service.ts`), cambio de permisos o recuperación de contraseña, se incrementa `usuario.token_version`.
   - Tanto `auth.guard.ts` como el handshake de Socket.IO (`telemetria.handler.ts`) validan `jti`, `token_version` y `usuario.activo === true` (en modo *fail-closed* si falla la BD en producción).
   - En `web/src/proxy.ts`, `/login?motivo=sesion_expirada` limpia la cookie para evitar bucles de redirección ante tokens revocados en servidor.
-- **Guarda CSRF (`api/src/proxy.ts`):** Toda petición mutable (`POST`, `PUT`, `PATCH`, `DELETE`) sobre `/api/*` con cookie `sgrai_auth_token` y sin `Authorization: Bearer` valida `Sec-Fetch-Site !== "cross-site"` y origen (`Origin`/`Referer`) contra `ALLOWED_ORIGINS` / `Host`, rechazando con `403` y registrando `CSRF_RECHAZADO`.
-- **Purga offline en terreno (`web-app`):** Ante cualquier `401` o `logout()`, se ejecuta `limpiarAlmacenamientoOffline()` (IndexedDB) junto con `purgarAlmacenamientoSensiblePwa()` (`sessionStorage`, `localStorage`, caché SW).
+- **Guarda CSRF (`api/src/proxy.ts`):** Toda petición mutable (`POST`, `PUT`, `PATCH`, `DELETE`) sobre `/api/*` con cookie de sesión (`sgrai_auth_token` o `sgrai_terreno_auth_token`) y sin `Authorization: Bearer` valida `Sec-Fetch-Site !== "cross-site"` y origen (`Origin`/`Referer`) contra `ALLOWED_ORIGINS`, `Host` y `X-Forwarded-Host`, rechazando con `403` y registrando `CSRF_RECHAZADO`. Las rutas públicas de entrada (`login`, `recuperar-contrasena`, `restablecer-contrasena`, `POST /api/incidentes/avisos`) están exentas de bloqueo por cookie previa.
+- **Purga offline en terreno (`web-app`):** Ante cualquier `401` en rutas protegidas o `logout()`, se ejecuta `limpiarAlmacenamientoOffline()` (IndexedDB) junto con `purgarAlmacenamientoSensiblePwa()` (`sessionStorage`, `localStorage`, caché SW).

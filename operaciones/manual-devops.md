@@ -45,14 +45,14 @@ Todos los servicios y sus dependencias se orquestan en contenedores Docker comun
 
 ```text
 ======================== [ RED DOCKER COMPARTIDA: red_taller_software ] =========================
-         |                                    |                                    |
-         | /api/* y /socket.io/*              | /* (Vistas Web)                    | /terreno/* (PWA)
-         v                                    v                                    v
+         |                                    |
+         | /api/* y /api/socket.io/*          | /*, /terreno/* y /uploads/*
+         v                                    v
 +-------------------------------+  +-----------------------------+  +-----------------------------+
 |  grupo1_backend               |  |  grupo1_frontend            |  |  grupo1_pwa                 |
-|  Next.js + Socket.io (:4001)  |  |  Next.js Standalone (:3000) |  |  Next.js Standalone (:3002) |
+|  Next.js + Socket.io (:4001)  |  |  Next.js (:3000 dev / :3001)|  |  Next.js Standalone (:7001) |
 +-------------------------------+  +-----------------------------+  +-----------------------------+
-   |            |             |
+   |            |             |             (rewrite /terreno/* -> grupo1_pwa:7001)
    v            v             v
 +------------+ +------------+ +----------------+ +----------------+
 | postgres   | | redis      | | mailpit (dev)  | | clamav         |
@@ -61,7 +61,7 @@ Todos los servicios y sus dependencias se orquestan en contenedores Docker comun
 =================================================================================================
 ```
 
-- **Punto de Entrada Institucional:** En producción, Caddy enruta el tráfico hacia la red Docker: `/api/*` y `/socket.io/*` a `grupo1_backend:4001`, `/terreno*` a `grupo1_pwa:3002` y el resto de rutas web `/*` a `grupo1_frontend:3000`.
+- **Punto de Entrada Institucional:** En producción, Caddy enruta exclusivamente `/api/*` (incluyendo `/api/socket.io/*`) hacia `grupo1_backend:4001` y `/` hacia `grupo1_frontend:3001`. A su vez, `grupo1_frontend` reescribe internamente `/terreno*` hacia `grupo1_pwa:7001` y `/uploads/*` hacia `grupo1_backend:4001`. Todos los puertos del Grupo 1 en servidor terminan en `01` (`3001`, `4001`, `7001`).
 - **Aislamiento Interno:** En producción (`docker-compose.server.yml`), `grupo1_postgres`, `grupo1_redis` y `grupo1_clamav` operan exclusivamente en la red `sgrai_internal`, inaccesibles desde el exterior. En desarrollo local (`docker-compose.yml`), exponen puertos en `127.0.0.1` para herramientas de depuración.
 
 ---
@@ -95,8 +95,8 @@ AUTH_MAX_FAILED_ATTEMPTS=5
 AUTH_LOCKOUT_MINUTES=15
 COOKIE_SECURE=false # Solo para desarrollo local sobre HTTP; omitir o usar true en producción HTTPS
 
-# CORS / CSRF (lista blanca explícita)
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002,http://127.0.0.1:3000,http://127.0.0.1:3002
+# CORS / CSRF (lista blanca explícita; en producción: ALLOWED_ORIGINS=https://sgrai.inf.uach.cl y APP_WEB_URL=https://sgrai.inf.uach.cl)
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:7001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:7001
 
 # Correo local (docker-compose.yml local sobreescribe a SMTP_HOST=mailpit:1025)
 MAIL_TRANSPORT=smtp
@@ -124,9 +124,9 @@ NEXT_PUBLIC_API_URL=http://localhost:4001
 # URL del servidor Socket.io consumida por el navegador (local: http://localhost:4001; servidor: vacío same-origin)
 NEXT_PUBLIC_SOCKET_URL=http://localhost:4001
 
-# URLs internas para rewrites Next.js y SSR en host (docker-compose.yml sobreescribe a http://grupo1_backend:4001 y http://grupo1_pwa:3002)
+# URLs internas para rewrites Next.js y SSR en host (docker-compose.yml sobreescribe a http://grupo1_backend:4001 y http://grupo1_pwa:7001)
 INTERNAL_API_URL=http://localhost:4001
-INTERNAL_PWA_URL=http://localhost:3002
+INTERNAL_PWA_URL=http://localhost:7001
 
 # Secreto compartido en servidor (proxy.ts) — DEBE ser idéntico al de api/.env
 JWT_SECRET=<mismo-secreto-que-api/.env>
@@ -148,7 +148,7 @@ Ambos repositorios implementan compilación multi-etapa sobre `node:24-alpine` p
 | **Imagen Base** | `node:24-alpine` | `node:24-alpine` | `node:24-alpine` |
 | **Etapas de Build** | `deps` &rarr; `prod-deps` &rarr; `builder` &rarr; `runner` | `deps` &rarr; `builder` &rarr; `runner` | `deps` &rarr; `builder` &rarr; `runner` |
 | **Punto de Arranque** | Bundle CJS compilado: `node dist/server.cjs` | Servidor standalone: `node server.js` | Servidor standalone: `node server.js` |
-| **Puerto Expuesto** | `4001` (HTTP REST + Socket.io unificados) | `3000` (local y servidor) | `3002` (local y servidor, `basePath: /terreno`) |
+| **Puerto Expuesto** | `4001` (HTTP REST + Socket.io unificados) | `3000` (local) / `3001` (servidor) | `7001` (local y servidor, `basePath: /terreno`) |
 | **Build Arguments** | Ninguno (100% en runtime) | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `INTERNAL_API_URL`, `INTERNAL_PWA_URL` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `INTERNAL_API_URL` |
 | **Usuario de Ejecución**| `nextjs:nodejs` (UID/GID 1001) | `nextjs:nodejs` (UID/GID 1001) | `nextjs:nodejs` (UID/GID 1001) |
 
@@ -178,7 +178,7 @@ El despliegue se organiza en dos configuraciones según el entorno operativo:
    ```
    Pegar el **mismo valor generado** en la línea `JWT_SECRET=` de `api/.env`, `web/.env` y `web-app/.env`.
    - **Qué requiere edición obligatoria:** únicamente `JWT_SECRET` (si falta, `docker compose` falla inmediatamente).
-   - **Qué ya viene listo / sobreescrito por Docker:** `api/docker-compose.yml`, `web/docker-compose.yml` y `web-app/docker-compose.yml` sobreescriben automáticamente las URLs internas (`postgres:5432`, `redis:6379`, `mailpit:1025`, `clamav:3310`, `http://grupo1_backend:4001`, `http://grupo1_pwa:3002`), `MAIL_TRANSPORT=smtp`, `ANTIVIRUS_ENABLED=true` y `COOKIE_SECURE=false`, manteniendo intactos los `.env` para que también funcionen si ejecutas `npm run dev`, `npm run db:migrate` o `npm run db:seed` directamente en el host.
+   - **Qué ya viene listo / sobreescrito por Docker:** `api/docker-compose.yml`, `web/docker-compose.yml` y `web-app/docker-compose.yml` sobreescriben automáticamente las URLs internas (`postgres:5432`, `redis:6379`, `mailpit:1025`, `clamav:3310`, `http://grupo1_backend:4001`, `http://grupo1_pwa:7001`), `MAIL_TRANSPORT=smtp`, `ANTIVIRUS_ENABLED=true` y `COOKIE_SECURE=false`, manteniendo intactos los `.env` para que también funcionen si ejecutas `npm run dev`, `npm run db:migrate` o `npm run db:seed` directamente en el host.
 
 #### Secuencia de arranque completo (`sgrai-api` + `sgrai-web` + `sgrai-pwa`)
 
@@ -200,7 +200,7 @@ wait
 
 - **Puertos y URLs locales:**
   - `grupo1_frontend` (`sgrai-web`): `http://localhost:3000` (y proxy a PWA en `http://localhost:3000/terreno`)
-  - `grupo1_pwa` (`sgrai-pwa`): `http://localhost:3002/terreno`
+  - `grupo1_pwa` (`sgrai-pwa`): `http://localhost:7001/terreno`
   - `grupo1_backend` (`sgrai-api`): `http://127.0.0.1:4001` (`GET /api/health`)
   - `grupo1_mailpit` (bandeja de correos): `http://127.0.0.1:8025` (UI) / `127.0.0.1:1025` (SMTP)
   - `grupo1_postgres`: `127.0.0.1:5001` (`sgrai` / `sgrai_dev`)
@@ -413,23 +413,23 @@ docker stats --no-stream
 | `PORT` | `sgrai-api` | `4001` | Puerto TCP de escucha del servidor HTTP/Socket.io. |
 | `JWT_SECRET` | `api/web/web-app` | `<secreto_min_32_bytes>` | Clave criptográfica HMAC-SHA256 compartida para firma y verificación en proxy. |
 | `JWT_EXPIRES_IN` | `sgrai-api` | `8h` | Duración de sesión de funcionarios. |
-| `COOKIE_SECURE` | `sgrai-api` | `false` (dev HTTP) / omitido o `true` (prod HTTPS) | Control explícito del atributo `Secure` en la cookie `sgrai_auth_token`. |
+| `COOKIE_SECURE` | `sgrai-api` | `false` (dev HTTP) / omitido o `true` (prod HTTPS) | Control explícito del atributo `Secure` en `sgrai_auth_token` y `sgrai_terreno_auth_token`. |
 | `MAIL_TRANSPORT` / `SMTP_HOST` | `sgrai-api` | `smtp` / `mailpit` (dev Docker) | Transporte SMTP obligatorio en `NODE_ENV=production` (en dev apunta a Mailpit `:1025`). |
 | `ANTIVIRUS_ENABLED` | `sgrai-api` | `true` (Docker/Prod) | Activa escaneo ClamAV (`clamav:3310` en dev / `grupo1_clamav:3310` en prod). |
 | `INTERNAL_API_URL` | `web` / `web-app` | `http://grupo1_backend:4001` | Destino interno de rewrites `/api/*` y `/uploads/*` en Docker. |
-| `INTERNAL_PWA_URL` | `web` | `http://grupo1_pwa:3002` | Destino interno de rewrites `/terreno*` desde `sgrai-web`. |
+| `INTERNAL_PWA_URL` | `web` | `http://grupo1_pwa:7001` | Destino interno de rewrites `/terreno*` desde `sgrai-web`. |
 | `NEXT_PUBLIC_API_URL` | `web` / `web-app` | `http://localhost:4001` (dev) / `""` (prod) | Endpoint público de la API consumido por el navegador. |
 | `NEXT_PUBLIC_SOCKET_URL` | `web` / `web-app` | `http://localhost:4001` (dev) / `""` (prod) | Servidor WebSocket consumido por `socket.io-client`. |
 | `NEXT_PUBLIC_EMERGENCY_PHONE`| `sgrai-web` | `"632 288600"` | Teléfono municipal de emergencias. |
-| `PORT` | `web` / `web-app` | `3000` (`web`) / `3002` (`web-app`) | Puerto de escucha de las aplicaciones Next.js. |
+| `PORT` | `web` / `web-app` | `3000` (`web` dev) / `3001` (`web` prod) / `7001` (`web-app`) | Puerto de escucha de las aplicaciones Next.js. |
 | `IMAGE_TAG` | DevOps | `sha-<commit>` / `vX.Y.Z` | Tag inmutable obligatorio de las imágenes en `docker-compose.server.yml`. |
 
 ### 9.2 Matriz de Servicios, Respaldos y Puertos en Docker
-| Contenedor | Repositorio | Puerto Interno | Puerto Host (Dev) | Red Docker | Propósito |
+| Contenedor | Repositorio | Puerto Interno | Puerto Host (Dev / Prod) | Red Docker | Propósito |
 |---|---|---|---|---|---|
-| `grupo1_backend` | `sgrai-api` | `4001/TCP` | `127.0.0.1:4001:4001` | `red_taller_software`, `sgrai_internal` (prod) | API REST y WebSockets |
-| `grupo1_frontend` | `sgrai-web` | `3000/TCP` | `3000:3000` (dev) / `127.0.0.1:3000:3000` (prod) | `red_taller_software` | UI Web y SSR Next.js |
-| `grupo1_pwa` | `sgrai-pwa` | `3002/TCP` | `3002:3002` (dev) / `127.0.0.1:3002:3002` (prod) | `red_taller_software` | PWA Terreno |
+| `grupo1_backend` | `sgrai-api` | `4001/TCP` | `127.0.0.1:4001:4001` | `red_taller_software`, `sgrai_internal` (prod) | API REST y WebSockets (`/api/socket.io/`) |
+| `grupo1_frontend` | `sgrai-web` | `3000` (dev) / `3001` (prod) | `3000:3000` (dev) / `127.0.0.1:3001:3001` (prod) | `red_taller_software` | UI Web y SSR Next.js |
+| `grupo1_pwa` | `sgrai-pwa` | `7001/TCP` | `7001:7001` (dev) / `127.0.0.1:7001:7001` (prod) | `red_taller_software` | PWA Terreno |
 | `grupo1_postgres` | `sgrai-api` | `5432/TCP` | `127.0.0.1:5001:5432` (dev) | `red_taller_software` (dev) / `sgrai_internal` (prod) | PostgreSQL 16 + PostGIS 3.4 |
 | `grupo1_redis` | `sgrai-api` | `6379/TCP` | `127.0.0.1:6001:6379` (dev) | `red_taller_software` (dev) / `sgrai_internal` (prod) | Memoria caché autenticada |
 | `grupo1_mailpit` | `sgrai-api` | `8025, 1025/TCP` | `127.0.0.1:8025`, `127.0.0.1:1025` (dev) | `red_taller_software` | Captura SMTP local |
