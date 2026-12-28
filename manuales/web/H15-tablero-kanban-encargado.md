@@ -38,6 +38,20 @@ El tablero organiza los casos en **5 columnas** que reflejan fielmente el ciclo 
 
 Cada columna posee un ancho mínimo reforzado de **310px** para brindar holgura visual y muestra en su cabecera un contador en formato `Visibles / Total Registrados`.
 
+### 3.1 Ordenamiento Automático e Indicador Visual por Prioridad
+
+Para facilitar la identificación inmediata de las emergencias más urgentes:
+
+- **Ordenamiento automático en todas las columnas:** Los incidentes se ordenan primariamente por **prioridad** (`Crítica` → `Alta` → `Media` → `Baja`). Dentro del mismo nivel de prioridad se preservan los criterios tácticos propios de cada columna (verificados primero en *En Verificación*; solicitud de cuadrilla adicional, apoyo requerido y faenas finalizadas en *En Atención*) y finalmente por fecha de creación más reciente (`creadoEn` descendente). Este orden se mantiene tanto en la carga paginada desde el servidor como ante actualizaciones en tiempo real.
+- **Color de fondo de las tarjetas según prioridad:** Cada tarjeta refuerza visualmente su urgencia con un fondo plano de alto contraste (conservando siempre el chip textual de prioridad y los bordes izquierdos tácticos):
+
+| Prioridad | Fondo de Tarjeta | Borde Base |
+|---|---|---|
+| **Crítica** | Rojo suave (`#FFEBEE`) | `#EF9A9A` |
+| **Alta** | Ámbar suave (`#FFF3E0`) | `#FFCC80` |
+| **Media** | Teal claro (`#E0F2F1`) | `#B2DFDB` |
+| **Baja** | Verde suave (`#E8F5E9`) | `#A5D6A7` |
+
 ---
 
 ## 4. Consulta de Detalle del Incidente (Panel Lateral Deslizante)
@@ -77,6 +91,7 @@ En la parte superior del tablero dispones de herramientas para acotar los incide
 - **Búsqueda textual:** Permite buscar por código (ej. `INC-5829`), dirección o palabras clave de la descripción.
 - **Filtro de Prioridad:** Selecciona entre `Crítica`, `Alta`, `Media` o `Baja`.
 - **Filtro de Afectación:** Filtra por categorías de emergencia (ej. *Inundación*, *Caída de árbol*, *Derrumbe*).
+- **Filtro por Rango de Fechas (`Fecha desde` / `Fecha hasta`):** Permite buscar incidentes creados dentro de un período específico en horario oficial de Chile (`America/Santiago`, máximo 366 días). Al ingresar una fecha, se desactiva automáticamente la casilla **Solo hoy** (y viceversa, marcar **Solo hoy** limpia el rango seleccionado) para evitar criterios contradictorios. Si la fecha *Desde* es posterior a *Hasta* o el rango excede 366 días, se muestra una alerta de validación y se evita la consulta al servidor.
 - **Limpiar Filtros:** Restaura la visualización completa del tablero.
 - **Actualizar Tablero:** Realiza una sincronización manual inmediata con la base de datos municipal.
 
