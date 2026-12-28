@@ -228,7 +228,25 @@ El detalle reutiliza `MisionDetalleModal` y `MisionReportesSection`. Cuando el i
 
 ---
 
-## 8. Catálogo de Primitivas y Componentes Comunes Adicionales
+## 8. Barra Lateral Derecha de Detalle (`<DetailDrawer />`)
+
+Ubicada en `src/components/common/drawer/`, provee el contenedor lateral derecho unificado para inspeccionar incidentes (Mando y Supervisión), cuadrillas, patrullas verificadoras y unidades en terreno, respetando la identidad visual municipal (Manual de Marca 2021, Flat UI `0px` sin sombras).
+
+### 8.1 Anatomía de 4 Zonas Fijas y Primitivas
+- **Cabecera fija (`Header`):** Fondo `--color-primary-teal-dark` (`#1F4552`), borde inferior `3px solid var(--color-sage)` (`#A0D0AD`), eyebrow institucional, `<Heading as="h2" variant="h3" color="white" />`, subtítulo contextual, chips de estado estandarizados (`size="sm"`) y **un único botón de cierre (`X`)** en la esquina superior derecha.
+- **Pestañas compactas (`tabs`):** Slot opcional fijo conectado directamente bajo la cabecera para `<PageTabs variant="compact" />` (sin banners flotantes intermedios). En detalle de incidente organiza el contenido en 4 vistas (`Resumen`, `Operación`, `Historial`, `Vinculaciones`).
+- **Cuerpo scrollable único (`body`):** Fondo `--color-bg-light` (`#ECEFF3`) compuesto por tarjetas blancas `<DetailSectionCard />` (incluyendo estado operativo, acuse/lectura y misiones activas), avisos de estado autocontenidos `<DetailAlertBanner />` y `<TrazabilidadLecturaBox variante="drawer" />` renderizados directamente dentro de `body` (sin envolverse en `<DetailSectionCard />` para evitar doble recuadro y doble franja lateral), grillas `<DetailKeyValueGrid />`, tablas compactas (`StandardTable.module.css` con `.tableWrapper` + `.table` + `.tableCompact`) y `<DetailAuditMeta />`.
+- **Pie fijo estructurado (`footerNotice`, `footerNote`, `footerActions`):** Solo se renderiza cuando existen avisos contextuales, notas o acciones/derivaciones (`size="sm"`), **sin botón de cerrar duplicado**.
+
+### 8.2 Tamaños y Variantes Estándar
+| Tamaño | Ancho máximo | Uso estándar |
+|---|---|---|
+| `size="md"` | `600px` | `CuadrillaDetalleDrawer`, `PatrullaDetalleDrawer`, `UnidadTerrenoDrawer` |
+| `size="lg"` | `680px` | `IncidenteDetalleDrawer`, `SupervisorIncidenteDrawer` |
+
+---
+
+## 9. Catálogo de Primitivas y Componentes Comunes Adicionales
 
 | Categoría | Componentes | Ubicación | Propósito |
 |---|---|---|---|
