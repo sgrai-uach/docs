@@ -37,7 +37,14 @@ Documentación técnica de los endpoints, eventos en tiempo real y lógica de ne
   - La API permite verificar duplicados previos (`POST /api/incidentes/verificar-duplicado`) o forzar la creación (`forzarCreacion: true`).
 
 - **Catálogo de Estados y Descripciones Ciudadanas (Sin Jerga Técnica):**
-  Para el panel de seguimiento de informantes (`GET /api/incidentes/avisos/seguimiento/{codigo}`), los estados se traducen a explicaciones comprensibles sin tecnicismos ni exposición de datos privados (RUT o teléfono).
+  Para el panel de seguimiento de informantes (`GET /api/incidentes/avisos/seguimiento/{codigo}`), los estados se traducen a explicaciones comprensibles sin tecnicismos ni exposición de datos privados (RUT, teléfono ni nombres de funcionarios). El contrato de seguimiento ciudadano expone el enum `PENDIENTE_VERIFICACION | REPORTADO | DERIVADO_CUADRANTE | VERIFICANDO | EN_ATENCION | NO_ABORDABLE | RESUELTO` y el campo opcional `motivoNoAbordable` (`string | null`):
+  - `PENDIENTE_VERIFICACION`: Aviso ciudadano registrado, pendiente de revisión por Call Center (`"Pendiente de Revisión (Call Center)"`).
+  - `REPORTADO`: Aviso validado por Call Center y promovido a incidente, pendiente de derivación a cuadrante (`"Pendiente de Derivación"`).
+  - `DERIVADO_CUADRANTE`: Incidente asignado a cuadrante territorial, pendiente de despacho de patrulla (`"Derivado a Cuadrante"`).
+  - `VERIFICANDO`: Patrulla verificadora despachada o evaluando en terreno (`"En Verificación"`).
+  - `EN_ATENCION`: Cuadrilla operativa atendiendo la emergencia (`"En Atención"`).
+  - `NO_ABORDABLE`: Cierre por descarte en Call Center o dictamen de no abordabilidad en terreno (`"No Abordable"`). Expone la justificación en `motivoNoAbordable` (desde `incidente.motivo_no_abordable`, respaldo `reporte_terreno.motivo_no_abordable` o `aviso_incidente.motivo_descarte`).
+  - `RESUELTO`: Incidente resuelto formalmente (`"Resuelto"`).
 
 - **Contadores Rápidos y Panorama del Día para Encargado (HU-18):**
   - El endpoint `GET /api/incidentes/kpis` consolida los 5 estados canónicos del ICS (`REPORTADO`, `VERIFICANDO`, `EN_ATENCION`, `NO_ABORDABLE`, `RESUELTO`) calculados dinámicamente mediante agregación condicional SQL sobre la tabla `incidente`.
@@ -138,7 +145,7 @@ Documentación técnica de los endpoints, eventos en tiempo real y lógica de ne
   - `ultimoReporte`: `{ origen, reporteId, misionId, misionCodigo, evaluadorNombre, creadoEn, resumen, prioridadAsignada, versionReporte, esRectificacion } | null` con el reporte o constatación más reciente enviado por alguna misión del incidente.
   - Los títulos de misiones `VERIFICACION` se sincronizan automáticamente con `incidente.tipo_afectacion` al reclasificar.
 - **`sala:seguimiento:{codigoSeguimiento}`:**
-  - `incidente:estado_actualizado`: Actualiza el panel ciudadano con la nueva descripción y etiqueta comprensible.
+  - `incidente:estado_actualizado`: Emitido en las transiciones reales del flujo (verificación/descarte en Call Center, derivación a cuadrante, despacho de patrulla, cierre como `NO_ABORDABLE`, despacho de cuadrilla, rechazo que revierte estado y resolución formal HU-86). Actualiza el panel ciudadano con `{ evento, datos: { codigoSeguimiento, estado, estadoEtiqueta, estadoDescripcion, actualizadoEn, motivoNoAbordable }, emitidoEn }`.
 
 ---
 

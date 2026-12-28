@@ -41,19 +41,22 @@ Si dispones de tu código numérico de 8 dígitos (ejemplo: `58291045`):
 
 La vista de detalle se compone de dos secciones principales diseñadas con la identidad visual institucional:
 
-### 1. Indicador de Progreso (Ciclo de Vida ICS)
-Presenta una barra de 4 hitos secuenciales que reflejan el avance de la atención:
-- **1. Reportado:** El aviso fue recibido por el sistema y está registrado en la bandeja municipal.
-- **2. Verificando:** Una patrulla verificadora municipal se dirige al sector o está evaluando la magnitud física de la emergencia en terreno.
-- **3. En Atención:** El incidente fue confirmado y una cuadrilla operativa con recursos técnicos (maquinaria, cuadrilla de aseo o emergencia) se encuentra trabajando activamente en el lugar.
-- **4. Resuelto / No Abordable:**
-  - *Resuelto:* La emergencia fue controlada y solucionada por el personal municipal.
-  - *No Abordable:* El requerimiento no pudo ser abordado por el municipio (ejemplo: competencia exclusiva de empresas de servicios básicos como tendido eléctrico de alta tensión, o predio privado sin facultades legales), indicando claramente el motivo entregado por la central.
+### 1. Indicador de Progreso (Flujo de Atención Ciudadana)
+Presenta una barra de 6 hitos secuenciales que reflejan el avance real de la solicitud:
+- **1. Revisión Call Center:** El reporte ciudadano fue recibido y está pendiente de revisión y validación por parte del Call Center municipal (`PENDIENTE_VERIFICACION`).
+- **2. Pendiente de Derivación:** El reporte fue validado por el Call Center y está pendiente de derivación al cuadrante territorial correspondiente (`REPORTADO`).
+- **3. Derivado a Cuadrante:** El incidente fue asignado al cuadrante territorial correspondiente y está siendo revisado para despachar una patrulla de evaluación (`DERIVADO_CUADRANTE`).
+- **4. En Verificación:** Una patrulla verificadora municipal se dirige al sector o está evaluando la magnitud física de la emergencia en terreno (`VERIFICANDO`).
+- **5. En Atención:** El incidente fue confirmado y una cuadrilla operativa con recursos técnicos (maquinaria, cuadrilla de aseo o emergencia) se encuentra trabajando activamente en el lugar (`EN_ATENCION`).
+- **6. Resuelto / No Abordable:**
+  - *Resuelto:* La emergencia fue controlada y solucionada formalmente por el personal municipal (`RESUELTO`).
+  - *No Abordable:* El requerimiento fue descartado en Call Center o declarado no abordable en terreno (`NO_ABORDABLE`), por ejemplo por ser competencia de empresas de servicios básicos o predio privado sin facultades legales. Los pasos previos no alcanzados no se marcan como completados.
 
 ### 2. Tarjeta de Resumen Operativo
 Muestra los datos esenciales del reporte resguardando la privacidad de las personas (sin exponer RUT, número telefónico ni nombres de funcionarios):
 - **Código de Seguimiento:** Con botón directo para copiarlo al portapapeles.
 - **Insignia y Descripción del Estado:** Texto explicativo en lenguaje ciudadano redactado oficialmente por la Dirección de Gestión de Riesgos de Desastres.
+- **Justificación de cierre (No Abordable):** Cuando el caso se cierra como `NO_ABORDABLE` (ya sea por dictamen de terreno o descarte en Call Center), se despliega un aviso destacado con la justificación oficial entregada (o un mensaje institucional de respaldo para registros históricos sin detalle).
 - **Tipo de Afectación:** Categoría reportada (ej. *Anegamiento*, *Caída de árbol*).
 - **Ubicación Referencial:** Calle y sector de la emergencia.
 - **Fecha y Hora:** Registro original y última hora de actualización.
