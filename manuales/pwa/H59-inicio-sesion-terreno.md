@@ -21,9 +21,9 @@ Para operar la aplicación de terreno de forma óptima, el dispositivo móvil de
    - Es mandatorio seleccionar **"Permitir siempre"** o **"Mientras la app esté en uso"** para la transmisión de telemetría hacia el Centro de Mando (H70) y registro de llegada (H42).
 2. **Permiso de Cámara (Opcional en login, obligatorio en faena):**
    - Requerido para la captura de evidencia fotográfica por parte del Delegado de Cuadrilla (H43).
-3. **Cuenta Activa con Rol Habilitado:**
-   - La cuenta debe contar con el rol asignado de `PATRULLA_VERIFICADORA` o `DELEGADO_CUADRILLA`.
-   - Si el funcionario tiene un rol de oficina (`ADMIN`, `ENCARGADO`, `CALL_CENTER`, `ASISTENTE_SOCIAL`, `SUPERVISOR`), el login unificado lo dirigirá automáticamente al Portal de Gestión (`/gestion`) sin afectar su sesión.
+3. **Cuenta Activa con Permiso de Terreno Habilitado:**
+   - La cuenta debe poseer el permiso `terreno:app:acceder` (otorgado directamente o implicado automáticamente al contar con `terreno:patrulla:asignable`, `terreno:cuadrilla:asignable` o `terreno:cuadrilla:delegable`, lo que habilita tanto a patrullas, delegados y brigadistas como a roles personalizados de terreno).
+   - Si el funcionario tiene un perfil exclusivamente web (`soloTerreno = false` y sin acceso a terreno), el login unificado lo dirigirá al Portal de Gestión (`/gestion`) sin afectar su sesión.
 
 ---
 
@@ -35,9 +35,9 @@ Para operar la aplicación de terreno de forma óptima, el dispositivo móvil de
 3. En el campo **"Identificador"** (placeholder: *Correo o RUT con dígito verificador*), ingrese su RUT chileno (con o sin puntos, ej. `11.111.111-1` o `11111111-1`) o su correo institucional (`nombre@valdivia.cl`).
 4. En el campo **"Contraseña"**, ingrese su clave secreta. Puede pulsar el botón del icono de ojo a la derecha para mostrar u ocultar los caracteres ingresados, o pulsar el enlace **"¿Olvidaste tu contraseña?"** si requiere recuperarla (H65).
 5. Presione el botón principal **"Ingresar al Sistema"**.
-6. Una vez autenticado, el sistema emitirá la credencial segura aislada para terreno (`sgrai_terreno_auth_token`, independiente de `sgrai_auth_token` en `/gestion`) y lo redirigirá automáticamente a su bandeja operativa en la PWA:
-   - **Patrulla Verificadora** $\rightarrow$ `/terreno/patrulla/misiones`
-   - **Delegado de Cuadrilla** $\rightarrow$ `/terreno/cuadrilla/misiones`
+6. Una vez autenticado, el sistema emitirá la credencial segura aislada para terreno (`sgrai_terreno_auth_token`, independiente de `sgrai_auth_token` en `/gestion`) y lo redirigirá automáticamente a su bandeja operativa en la PWA según su `unidadTipo` y permisos efectivos:
+   - **Unidad tipo Patrulla / verificación** (`terreno:patrulla:asignable` o `misiones:terreno:verificar`) $\rightarrow$ `/terreno/patrulla/misiones`
+   - **Unidad tipo Cuadrilla / dotación o delegado** (`terreno:cuadrilla:asignable`, `terreno:cuadrilla:delegable` o `misiones:terreno:ejecutar`) $\rightarrow$ `/terreno/cuadrilla/misiones`
 7. Si su unidad se encuentra temporalmente desactivada (baja lógica H82 / H85), ingresará en **Modo Histórico de Solo Lectura**, visualizando el banner de advertencia y el historial de misiones previas sin recibir nuevos despachos.
 
 ---

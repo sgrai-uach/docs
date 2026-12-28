@@ -49,7 +49,7 @@ Crea o actualiza (upsert) un registro en `evento_asistencia_social` en estado `A
 
 ## 2. Listar asistentes sociales disponibles (`HU-25` / `HU-31`)
 
-- **Método y ruta:** `GET /api/personal?rolCodigo=ASISTENTE_SOCIAL&estadoOperativo=disponible`
+- **Método y ruta:** `GET /api/personal?permiso=asistencia_social:asignable&estadoOperativo=disponible`
 - **Consumido en `sgrai-web`:** `obtenerAsistentesSociales` (`src/services/asistentesSocialesService.ts`) y componente compartido `SelectorAsistenteSocialDisponible`.
 - **Uso:** Poblar el selector del modal de derivación (`ModalDerivarAsistenciaSocial`) y del modal de asignación en panel social (`ModalAsignarAsistenteSocial`) únicamente con profesionales en estado `disponible`.
 

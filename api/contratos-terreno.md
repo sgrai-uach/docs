@@ -35,20 +35,25 @@ Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/
     "email": "jsilva@valdivia.cl",
     "rolId": "rol-patrulla-01",
     "rolNombre": "Patrulla Verificadora",
-    "rolCodigo": "PATRULLA_VERIFICADORA", // Restricción PWA: PATRULLA_VERIFICADORA o DELEGADO_CUADRILLA
+    "rolCodigo": "PATRULLA_VERIFICADORA",
     "cuadranteId": "del-01",
     "cuadranteNombre": "Valdivia Norte",
+    "puedeAccederTerreno": true,
+    "soloTerreno": true,
+    "unidadTipo": "PATRULLA",
     "permisos": [
+      "terreno:app:acceder",
+      "terreno:patrulla:asignable",
       "misiones:terreno:verificar",
-      "misiones:terreno:reportar"
+      "reportes:crear"
     ]
   }
 }
 ```
 
 #### Regla RBAC en Cliente:
-Si `usuario.rolCodigo` no es `PATRULLA_VERIFICADORA` ni `DELEGADO_CUADRILLA`, el cliente PWA rechaza la sesión con código de error `403 FORBIDDEN` y mensaje explícito:
-> *"Acceso restringido: Esta aplicación móvil está reservada exclusivamente para Patrulla Verificadora y Delegado de Cuadrilla."*
+El acceso a `sgrai-pwa` (`/terreno`) se autoriza exclusivamente mediante `puedeAccederTerreno === true` (permiso `terreno:app:acceder`, otorgado directamente o implicado por `terreno:patrulla:asignable`, `terreno:cuadrilla:asignable` o `terreno:cuadrilla:delegable`), sin restringir por códigos de rol hardcodeados. Si `puedeAccederTerreno` es `false`, el cliente PWA rechaza la sesión con `403 FORBIDDEN`:
+> *"Acceso restringido: Su rol no posee el permiso requerido para ingresar a la aplicación móvil de terreno."*
 
 ---
 

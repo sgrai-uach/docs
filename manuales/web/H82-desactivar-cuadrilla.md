@@ -28,7 +28,7 @@ Permitir al **Administrador Municipal** retirar de servicio activo y dar de baja
    La baja es estrictamente lógica (`activo = false`, `estado = "NO_DISPONIBLE"`):
    * Los vehículos, maquinarias y herramientas asignados se desvinculan y retornan al stock disponible del inventario central.
    * Los trabajadores operativos desvinculados regresan a la nómina de personal disponible para nuevas asignaciones.
-   * Si el delegado a cargo no lidera otra cuadrilla activa, su rol institucional en el sistema revierte automáticamente a `BRIGADISTA`.
+   * Si el delegado a cargo no lidera otra cuadrilla activa, queda liberado de la jefatura (`delegadoLiberado = true`) conservando intactos su `rol_id` y permisos institucionales.
    * Ningún registro de misiones pasadas, reportes de SENAPRED ni auditoría es eliminado.
 
 ---
