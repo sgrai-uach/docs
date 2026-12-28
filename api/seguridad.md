@@ -69,7 +69,9 @@ El rol `SUPERVISOR` (`20000000-0000-4000-8000-000000000010`) opera bajo principi
 
 > **Refuerzo H48 / H45 / H46 (Supervisión):** las migraciones `093_permiso_misiones_leer_supervisor_e_indices.ts`, `095_supervisor_permisos_estadisticas.ts` y `101_supervisor_permiso_senapred_y_auditoria.ts` garantizan de forma idempotente los permisos `misiones:leer`, `dashboard:estadisticas:leer` y `reportes:senapred:exportar` para el rol `SUPERVISOR` (y `ADMIN` en H46). El rol `SUPERVISOR` no posee `misiones:asignar` ni permisos de mutación táctica, garantizando acceso estricto de solo lectura y reportería oficial.
 
-> **Reasignación dinámica por Administrador:** El permiso `incidentes:leer` figura en `GET /api/seguridad/permisos` y el perfil `ADMIN` puede asignarlo o revocarlo a cualquier otro rol (por ejemplo, `ENCARGADO` u otros perfiles de consulta) mediante `PUT /api/seguridad/roles/{id}/permisos`. Recordar que dicho endpoint reemplaza la lista completa de permisos del rol.
+> **Permisos de terreno y elegibilidad operativa (Migración `094`):** Los roles pueden habilitar su ingreso a `sgrai-pwa` y su elegibilidad en unidades operativas mediante los permisos `terreno:app:acceder`, `terreno:patrulla:asignable`, `terreno:cuadrilla:asignable`, `terreno:cuadrilla:delegable`, `terreno:telemetria:transmitir` y `asistencia_social:asignable`. Asimismo, `GET /api/seguridad/permisos` expone `subpermisosIds` y `subpermisosCodigos` desde el grafo `permiso_implicacion`, y `POST /api/seguridad/roles` / `PUT /api/seguridad/roles/{id}/permisos` expanden automáticamente el cierre transitivo en `rol_permiso`.
+
+> **Reasignación dinámica por Administrador:** El permiso `incidentes:leer` figura en `GET /api/seguridad/permisos` y el perfil `ADMIN` puede asignarlo o revocarlo a cualquier otro rol (por ejemplo, `ENCARGADO` u otros perfiles de consulta) mediante `PUT /api/seguridad/roles/{id}/permisos`. Recordar que dicho endpoint reemplaza la lista completa de permisos del rol (más sus subpermisos implicados).
 
 ---
 

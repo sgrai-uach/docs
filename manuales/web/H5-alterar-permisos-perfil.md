@@ -60,8 +60,9 @@ Permitir al Administrador asignar o revocar de manera masiva e interactiva los p
 3. El drawer carga y despliega el catálogo completo de todos los permisos disponibles en el sistema clasificados por módulo funcional (`Seguridad`, `Incidentes`, `Recursos y Personal`, `Misiones`, `Eventos ATP`, etc.).
 
 ### Paso 3: Selección y Asignación / Revocación de Permisos
-1. **Inspección de Estados:**
+1. **Inspección de Estados e Implicación Automática de Subpermisos:**
    - Las casillas marcadas con fondo Teal y check blanco representan permisos actualmente asignados y activos para el rol.
+   - Al seleccionar un permiso padre (por ejemplo `terreno:patrulla:asignable`, `terreno:cuadrilla:delegable`, `cuadrillas:crear` o `seguridad:roles:gestionar`), sus subpermisos implicados se marcan y bloquean automáticamente con la etiqueta **"Incluido por: &lt;Permiso Padre&gt;"** para garantizar coherencia operativa; el encabezado muestra el indicador **"Acceso App Terreno"** o **"Solo Plataforma Web"** según corresponda.
    - Las casillas desmarcadas representan permisos inactivos que pueden ser otorgados con un clic.
 2. **Acción Individual:**
    - Haga clic sobre cualquier fila o checkbox para marcar (asignar) o desmarcar (revocar) un permiso individual.

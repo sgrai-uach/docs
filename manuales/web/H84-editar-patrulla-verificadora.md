@@ -62,7 +62,7 @@ Una vez abierto el modal **"Editar Patrulla Verificadora"**:
 
 ### Paso 5: Ajuste de Dotación y Designación de Líder
 1. En la lista de **Selección de Integrantes**, marque o desmarque las casillas de los funcionarios:
-   - Para incorporar nuevos funcionarios, marque sus casillas en la lista de personal elegible con rol `PATRULLA_VERIFICADORA`.
+   - Para incorporar nuevos funcionarios, marque sus casillas en la lista de personal elegible cuyo rol posea el permiso `terreno:patrulla:asignable`.
    - Para desvincular a un funcionario por rotación de turno, desmarque su casilla.
    - Debe permanecer seleccionado al menos un (1) funcionario operativo.
 2. **Líder Táctico:** En el selector desplegable **Funcionario Líder Responsable**, confirme o reasigne al evaluador a cargo de la comunicación oficial con el Centro de Mando.
@@ -90,7 +90,7 @@ Una vez abierto el modal **"Editar Patrulla Verificadora"**:
 | **Bloqueo Visual de Edición** | La patrulla tiene estado `EN_VERIFICACION` o `misionActiva !== null`. | El botón "Editar Patrulla" se muestra deshabilitado con el tooltip: *"No es posible editar la patrulla mientras se encuentre en verificación o en misión activa"*. El operador debe esperar a que la patrulla complete el informe de verificación o sea liberada por el Centro de Mando. |
 | **Error 409 Conflict (Misión iniciada concurrentemente)** | La patrulla fue despachada por el Centro de Mando mientras el Administrador completaba el formulario. | El sistema rechaza la petición, cancela el guardado y emite un Toast de advertencia notificando el conflicto operativo para proteger la trazabilidad de la misión. |
 | **Error 409 Conflict (Vehículo en conflicto)** | El vehículo seleccionado fue asignado concurrentemente a otra patrulla o enviado a mantención. | El modal notificará el conflicto vehicular para que el operador seleccione otra unidad disponible o continúe en modalidad pedestre. |
-| **Dotación vacía (0 funcionarios)** | El operador desmarcó a todos los integrantes. | El botón de guardar se mantiene deshabilitado y se resalta el mensaje de error: *"Debe asignar al menos un funcionario con rol PATRULLA_VERIFICADORA a la dotación"*. |
+| **Dotación vacía (0 funcionarios)** | El operador desmarcó a todos los integrantes. | El botón de guardar se mantiene deshabilitado y se resalta el mensaje de error: *"Debe asignar al menos un funcionario elegible para patrulla a la dotación"*. |
 | **Error 403 Forbidden** | La sesión del usuario expiró o carece del privilegio `recursos:editar`. | El sistema notifica que no dispone de los privilegios requeridos para modificar la unidad. |
 
 ---

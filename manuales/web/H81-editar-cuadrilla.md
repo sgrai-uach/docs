@@ -56,7 +56,7 @@ Esta funcionalidad responde a contingencias habituales del servicio municipal co
 3. Haga clic sobre el brigadista deseado en el listado desplegable. El sistema fijará al nuevo responsable.
 
 > [!NOTE]
-> **Gestión Automática de Roles en la API:** Al guardar la cuadrilla, el backend promueve automáticamente al nuevo funcionario al rol `DELEGADO_CUADRILLA` y revierte al delegado saliente a su rol de origen (`BRIGADISTA`) si no lidera otra cuadrilla activa.
+> **Modelo RBAC Estático (sin mutar `rol_id`):** Al guardar la cuadrilla, el nuevo delegado (que debe poseer el permiso `terreno:cuadrilla:delegable`, el cual incluye estáticamente `misiones:terreno:ejecutar`, `reportes:crear` y `terreno:telemetria:transmitir`) conserva su rol institucional original sin mutar `usuario.rol_id`. El delegado saliente simplemente queda liberado de la jefatura operativa de la cuadrilla.
 
 ---
 

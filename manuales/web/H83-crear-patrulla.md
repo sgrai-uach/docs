@@ -64,7 +64,7 @@ El acceso a la vista y al modal de alta está protegido por la política de segu
 
 ### Paso 6: Selección de Dotación y Designación de Líder
 1. En la lista interactiva de **Selección de Integrantes**, marque las casillas de los funcionarios que integrarán la patrulla.
-   - Solo se listan funcionarios con cuenta activa y rol **PATRULLA_VERIFICADORA**.
+   - Solo se listan funcionarios con cuenta activa cuyo rol posea el permiso **`terreno:patrulla:asignable`**.
    - Debe seleccionar al menos un (1) funcionario para conformar la dotación.
 2. **Líder Responsable:**
    - Por defecto, el primer funcionario seleccionado es designado automáticamente como líder táctico.
@@ -93,7 +93,7 @@ El acceso a la vista y al modal de alta está protegido por la política de segu
 | Situación | Causa | Acción del Sistema / Solución |
 |---|---|---|
 | **Error 409 Conflict (Código Duplicado)** | Ya existe una patrulla registrada con el mismo código identificador (ej. `PV-NORTE-01`). | El sistema resalta el campo de código en rojo con el mensaje *"Ya existe una patrulla registrada con este código."*. El operador puede modificar el código por uno único sin perder el resto de los datos en el modal. |
-| **Sin funcionarios disponibles con rol PATRULLA_VERIFICADORA** | No existen funcionarios con dicho rol o todos están inactivos. | Se muestra un aviso informativo en la sección de dotación indicando que se debe registrar o asignar el rol correspondiente en el módulo de Gestión de Personal (`/gestion/admin/empleados`). |
+| **Sin funcionarios disponibles con permiso `terreno:patrulla:asignable`** | No existen funcionarios con dicho permiso o todos están inactivos. | Se muestra un aviso informativo en la sección de dotación indicando que se debe registrar o asignar un rol con `terreno:patrulla:asignable` en Gestión de Personal (`/gestion/admin/empleados`). |
 | **Vehículo institucional no disponible** | El vehículo fue asignado en paralelo por otro operador. | El backend responderá con error de conflicto vehicular. El formulario sugerirá seleccionar otro vehículo disponible o continuar sin vehículo. |
 | **Error 403 Forbidden** | El usuario autenticado carece del permiso `recursos:crear`. | El botón `+ Nueva Patrulla` no se muestra y cualquier intento directo despliega la pantalla `AccesoDenegadoState`. |
 

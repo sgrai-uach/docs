@@ -73,7 +73,7 @@ Para mantener actualizado el mapa operacional del Centro de Mando:
 
 - Todas las peticiones HTTP autenticadas inyectan el encabezado `Authorization: Bearer <jwt_token>`.
 - El token JWT y el perfil del usuario se almacenan en cookies seguras gestionadas por [src/lib/utils/cookieUtils.ts](src/lib/utils/cookieUtils.ts).
-- Restricción perimetral: el cliente verifica en el inicio de sesión que el rol sea `PATRULLA_VERIFICADORA` o `DELEGADO_CUADRILLA`. Cualquier intento de acceso con roles de oficina o externos es rechazado de inmediato con error 403.
+- Restricción perimetral: tanto el proxy (`proxy.ts`) como `AuthContext` verifican el permiso de acceso a terreno (`puedeAccederTerreno === true` / `terreno:app:acceder`, otorgado de forma directa o implicada por `terreno:patrulla:asignable`, `terreno:cuadrilla:asignable` o `terreno:cuadrilla:delegable`) y enrutan según `unidadTipo` y permisos efectivos, sin hardcodear códigos de rol. Cualquier intento sin permiso es rechazado con error 403.
 
 
 ---
