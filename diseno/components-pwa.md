@@ -103,11 +103,28 @@ Primitivas visuales homologadas bajo Flat UI (`border-radius: 0px`, `MisionDetai
 
 ---
 
-## 9. Primitivas y Componentes Comunes Adicionales (`ui/`, `common/`, `terreno/`)
+## 9. Ventana Modal Estándar (`<Modal />`) y Primitivas de Diálogo
+
+Ubicado en `src/components/common/modal/`, provee la base única *Mobile-First* para todos los modales de terreno (`ConfirmModal`, `RechazoMisionModal`, `MapaModal`), bajo Flat UI (`border-radius: 0px`, `box-shadow: none`, **sin `backdrop-filter`**):
+- **Cabecera institucional:** Fondo `#1F4552`, borde inferior `3px` (`institutional`: `--color-sage`, `danger`: `--color-danger`, `warning`: `--color-warning`), fila de título con `min-height: 44px` para centrado vertical exacto con el botón de cierre táctil (`44px` estándar / `48px` en `fullscreen`), subtítulo y `headerBadges` debajo del título. Animación de entrada estándar (`fadeIn` 150ms en backdrop / `modalEnter` 200ms en diálogo).
+- **Tamaños (`size`):** `sm` (`420px`), `md` (`520px`), `fullscreen` (`100vw × 100dvh` con `bodyPadding="none"` para visor cartográfico).
+- **Primitivas internas:** `<ModalSectionCard />`, `<ModalAlertBox />` (`info | warning | danger`) y `<ModalFooterActions />` (2 columnas en `>= 440px`, apilado `column-reverse` en `< 440px`).
+
+---
+
+## 10. Estándar `<Chip />` en Terreno (Sincronizado 1:1 con `sgrai-web`)
+
+- **Tamaños homogéneos y ajuste de ancho:** `sm` (`min-height: 20px`) y `md` (`min-height: 26px`), con `width: fit-content` para que el chip (como el rol en `/perfil`) se ajuste siempre a su contenido y nunca ocupe el 100% del banner. En recuadros de estado activo (como `Misión activa` junto a `GPS activo` / `Sin señal GPS`), todos los chips comparten `size="md"` (`26px`) para mantener alineación y proporción idénticas.
+- **Ergonomía táctil sin deformación (`touchTarget`):** Cuando un chip es interactivo (`onClick`, ej. `TelemetryStatusBadge` en `ERROR_GPS` o `SIN_PERMISO`), `touchTarget` expande su área pulsable a $\ge 48\text{px}$ mediante pseudo-elemento transparente (`::after`) sin alterar su altura visual de `26px`.
+- **Protección de íconos y multilínea (`multiline`):** Los íconos SVG cuentan con `flex-shrink: 0` en contenedor y SVG para no encogerse cuando el texto envuelve en 2+ líneas (ej. chip de rol/unidad en `TerrenoWelcomeBanner` y `/perfil`). Soporta `dot`, `dotPulse` y variantes `sage` e `inverse`.
+
+---
+
+## 11. Primitivas y Componentes Comunes Adicionales (`ui/`, `common/`, `terreno/`)
 
 | Categoría | Componentes | Ubicación | Propósito |
 |---|---|---|---|
 | **Identidad y Estructura** | `MunicipalBrand`, `SectionHeader`, `EmptyState` | `src/components/common/` | Logotipo oficial 2021 (`/terreno/branding/...`), cabeceras de sección unificadas y estados vacíos mobile-first (botones `fullWidth` ≥ 48px). |
 | **Primitivas UI** | `Chip` (+ `chipVariants.ts`), `SeccionDesplegable`, `ToastItem` | `src/components/ui/` | Chips sincronizados 1:1 con `sgrai-web` (`0px`) y acordeones táctiles planos. |
-| **Modales y Estado de Unidad** | `ConfirmModal`, `ConfirmacionResumen`, `SinUnidadBanner`, `UnidadEstadoBanner` | `src/components/common/` | Confirmación de acciones críticas y banners persistentes de unidad inactiva/sin asignar. |
+| **Modales y Estado de Unidad** | `Modal` (+ primitivas), `ConfirmModal`, `ConfirmacionResumen`, `SinUnidadBanner`, `UnidadEstadoBanner` | `src/components/common/` | Diálogos planos unificados, confirmación de acciones críticas y banners persistentes de unidad inactiva/sin asignar. |
 | **Terreno y Telemetría** | `TelemetryStatusBadge`, `TerrenoMisionesPendientes`, `TerrenoMisionesSeccion`, `TerrenoSyncCompactCard` | `src/components/terreno/` | Indicador GPS, bloques de bandejas en el hub y tarjeta compacta de sincronización offline. |

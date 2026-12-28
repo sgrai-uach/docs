@@ -11,7 +11,7 @@ Este documento define la filosofía, principios rectores, tokens de diseño, mat
 
 2. **Diseño Plano Estricto (Flat UI) y Esquinas Rectas:**
    - Todos los elementos interactivos (botones, inputs, selectores, modales, tarjetas, barras de navegación) poseen esquinas rectas obligatorias (`borderRadius: 0` / `--radius-none: 0px`).
-   - El contraste y la jerarquía se logran a través de bloques de color sólido, sin degradados ni sombras pronunciadas de elevación (`--shadow-none`).
+   - El contraste y la jerarquía se logran a través de bloques de color sólido, sin degradados, sin sombras pronunciadas de elevación (`--shadow-none`) y **sin difuminado de fondo (`backdrop-filter: blur(...)` prohibido en modales y overlays)**.
    - La única excepción permitida para bordes redondeados son los indicadores circulares de estado (`--radius-round: 9999px`).
 
 3. **Prioridad Absoluta de Responsividad *Mobile-First* y Ergonomía Táctil:**
@@ -129,3 +129,25 @@ Toda vista autenticada de terreno se envuelve en `<TerrenoLayout />` (sin cabece
 
 5. **Prohibición de Enums Crudos en Interfaz de Usuario:**
    - **Nunca** renderizar valores crudos de enums (ej. `DISPONIBLE`, `EN_MISION`, `REPORTADO`, `cuadrante.codigo`) directamente en JSX, tooltips o alertas. Todo estado o categoría visible debe pasar por formateadores o mapas de etiquetas legibles en español institucional.
+
+---
+
+## 5. Sistema de Movimiento y Animaciones en Terreno (Motion System SGRAI)
+
+Las animaciones en `sgrai-pwa` están sincronizadas 1:1 con los tokens de `sgrai-web`, priorizando respuesta táctil instantánea bajo condiciones de terreno y ahorro de batería:
+
+### 5.1 Tokens (`src/styles/tokens.css`) y Regla Global
+- **Duraciones:** `--motion-duration-instant` (`100ms`), `--motion-duration-fast` (`150ms`), `--motion-duration-base` (`200ms`), `--motion-duration-panel` (`240ms`), `--motion-duration-pulse` (`2000ms`), `--motion-duration-shimmer` (`1400ms`).
+- **Curvas:** `--motion-ease-standard`, `--motion-ease-enter`, `--motion-ease-exit`.
+- **Movimiento reducido:** `src/app/globals.css` aplica `@media (prefers-reduced-motion: reduce)` de forma global para desactivar animaciones/transiciones decorativas cuando el dispositivo lo solicita.
+
+### 5.2 Catálogo en Terreno
+| Componente | Animación estándar | Token |
+|---|---|---|
+| `<Modal />` (`sm` / `md`) | Backdrop `fadeIn` + diálogo `scaleInModalDialog` (`translateY(6px) scale(0.99) → none`) | `150ms` / `200ms enter` |
+| `<Modal size="fullscreen" />` | Solo `fadeIn` plano para apertura inmediata del visor cartográfico | `150ms enter` |
+| `<ToastItem />` | Entrada superior `toastSlideInDown` (`translateY(-8px) → 0`), plano sin sombra | `200ms enter` |
+| `<SeccionDesplegable />` | Rotación de chevrón `180deg` + revelación `revealDownSeccion` | `150ms` |
+| `<Button />`, `<TerrenoBottomNav />` | Respuesta táctil `:active` (`scale(0.985)` en botones) y transición de estado activo | `100ms` / `150ms standard` |
+| `<Chip dotPulse />` (`TelemetryStatusBadge`) | Pulso `chipDotPulse` en GPS activo | `2000ms` |
+

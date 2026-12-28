@@ -12,7 +12,7 @@ Este documento define la filosofía, principios rectores, tokens de diseño y es
 
 2. **Diseño Plano Estricto (Flat UI):**
    - **Esquinas rectas (`borderRadius: 0`):** Prohibido el uso de bordes redondeados (`border-radius` curvo o estilo "pill") en botones, tarjetas, inputs o modales.
-   - El contraste y la jerarquía se logran a través de bloques de color sólido, no de elevaciones o degradados pronunciados.
+   - **Cero difuminado ni sombras de elevación:** Prohibido el uso de `backdrop-filter: blur(...)` en overlays de modales y drawers, así como sombras pronunciadas (`box-shadow: none`). El contraste y la jerarquía se logran exclusivamente a través de bloques de color sólido.
 
 3. **Tipografía Institucional:**
    - **Plus Jakarta Sans** para encabezados, títulos y bajadas de dirección (`--font-family-heading`), combinada con **Noto Sans** para cuerpo, tablas y formularios (`--font-family-base`), ambas cargadas localmente vía `next/font/local`. **Prohibido `next/font/google`.**
@@ -158,4 +158,39 @@ Los tokens están declarados en `src/styles/tokens.css` y consumidos en `src/sty
 8. **Prohibición de Enums Crudos en Interfaz de Usuario:**
    - **Nunca** renderizar valores crudos de enums de base de datos o API (ej. `WEB`, `SIN_ATENDER`, `REPORTADO`, `EN_MISION`, `DISPONIBLE`, `DERIVADO_CUADRANTE`, `ALTA`) directamente en JSX, toasts, tooltips ni mensajes visibles al usuario.
    - Todo enum debe transformarse mediante los formateadores centralizados en `src/lib/utils/estadoUtils.ts` (`formatearEstado`, `formatearFuenteOrigen`, `formatearPrioridad`, `formatearTipoMision`, `formatearCompromisoVivienda`, etc.) o diccionarios de etiquetas legibles en español institucional.
+
+---
+
+## 4. Sistema de Movimiento y Animaciones (Motion System SGRAI)
+
+Las animaciones en `sgrai-web` refuerzan la jerarquía espacial y la retroalimentación inmediata manteniendo la sobriedad institucional del estándar **Flat UI** (sin rebotes, sin desenfoques `backdrop-filter` y sin bloquear la interacción).
+
+### 4.1 Tokens de Movimiento (`src/styles/tokens.css`)
+- **Duraciones:**
+  - `--motion-duration-instant: 100ms` (respuesta táctil `:active` en botones)
+  - `--motion-duration-fast: 150ms` (hover, focus, bordes, rotación de chevrones, fade de backdrops, avisos inline)
+  - `--motion-duration-base: 200ms` (entrada de modales, toasts y menús desplegables)
+  - `--motion-duration-panel: 240ms` (entrada lateral de `<DetailDrawer />`)
+  - `--motion-duration-pulse: 2000ms` (pulso de indicadores en vivo `dotPulse`)
+  - `--motion-duration-shimmer: 1400ms` (skeletons de carga)
+- **Curvas de aceleración:**
+  - `--motion-ease-standard: cubic-bezier(0.2, 0, 0, 1)` (transiciones de estado y hover)
+  - `--motion-ease-enter: cubic-bezier(0, 0, 0.2, 1)` (entrada de elementos a pantalla)
+  - `--motion-ease-exit: cubic-bezier(0.4, 0, 1, 1)` (salida)
+  - `--transition-fast` y `--transition-normal` apuntan a estos tokens.
+
+### 4.2 Catálogo Estándar y Accesibilidad
+| Superficie / Componente | Animación autorizada | Token |
+|---|---|---|
+| `<Modal />` | Backdrop `fadeIn` + diálogo `scaleInModalDialog` (`translateY(6px) scale(0.99) → none`) | `150ms` / `200ms enter` |
+| `<DetailDrawer />` | Backdrop `fadeIn` + panel `slideInRight` (`translateX(100%) → 0`) | `150ms` / `240ms enter` |
+| `<ToastItem />` | Entrada lateral `toastSlideInRight` (`translateX(16px) → 0`), plano sin sombra | `200ms enter` |
+| Acordeones / Desplegables | Rotación de chevrón `180deg` + revelación `fadeSlideDown` | `150ms standard` / `enter` |
+| `<InlineNotice />` | Entrada sutil `fadeSlideDownNotice` (`translateY(-4px) → 0`) | `150ms enter` |
+| `<Button />`, `<PageTabs />`, `<Pagination />`, `<StandardTable />` | Transiciones de color/borde/fondo y micro-escala `0.985` al pulsar botones | `100ms`–`150ms standard` |
+| Indicadores en vivo (`ConnectionStatusBadge`) | Pulso de punto `chipDotPulse` cuando `dotPulse={true}` | `2000ms` |
+
+- **Accesibilidad obligatoria:** `src/styles/globals.css` incluye `@media (prefers-reduced-motion: reduce)` para desactivar animaciones y transiciones decorativas (`0.01ms !important`) cuando el usuario solicita movimiento reducido en su sistema operativo.
+- **Anti-patrones prohibidos:** `backdrop-filter: blur(...)`, animaciones con *overshoot/bounce*, y duraciones superiores a `260ms` en transiciones de interfaz.
+
 
