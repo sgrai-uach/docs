@@ -26,17 +26,35 @@ Para ingresar a esta pantalla se valida la autorización del usuario:
 
 ## 3. Estructura del Tablero Incidentes
 
-El tablero organiza los casos en **5 columnas** que reflejan fielmente el ciclo de vida de atención de emergencias:
+El tablero organiza los casos en **6 columnas** que reflejan fielmente el ciclo de vida de atención de emergencias (con **No Abordable** ubicada al final y colapsada por defecto):
 
 | Columna | Estado en Sistema | Significado Operativo | Distintivo Visual |
 |---|---|---|---|
-| **Reportado** | `REPORTADO` | Avisos ingresados desde chatbot o call center. Al despachar una patrulla, el botón pasa a *"Confirmación Pendiente"* hasta que la patrulla confirme en terreno. Si la patrulla rechaza, el incidente permanece en esta columna y se reactiva el botón *"Asignar Patrulla"*. | Franja Ámbar |
+| **Reportado** | `REPORTADO` | Avisos ingresados desde chatbot o call center. Incluye el botón directo **"Derivar a Cuadrante"** (también disponible en el panel lateral de detalle) que despliega un mapa interactivo con la ubicación del incidente y los límites de los cuadrantes (con controles de visibilidad, modo daltonismo y selección directa por clic) junto a un selector buscable de cuadrante destino. | Franja Ámbar |
+| **Derivado a Cuadrante** | `DERIVADO_CUADRANTE` | Incidente revisado y derivado a un cuadrante específico, listo para despacho de patrulla verificadora. | Franja Teal |
 | **En Verificación** | `VERIFICANDO` | Patrulla verificadora ha aceptado la misión en terreno (`EN_CURSO`) y se encuentra evaluando presencialmente la emergencia. | Franja Azul |
 | **En Atención** | `EN_ATENCION` | Cuadrillas operativas y recursos asignados trabajando activamente en la mitigación. | Franja Naranja |
 | **Resuelto** | `RESUELTO` | Emergencia controlada y finalizada exitosamente por personal municipal. | Franja Verde |
-| **No Abordable** | `NO_ABORDABLE` | Caso descartado, duplicado o fuera de competencia municipal (ej. alta tensión). | Franja Gris Pizarra |
+| **No Abordable** | `NO_ABORDABLE` | Caso descartado, duplicado o fuera de competencia municipal (ej. alta tensión). Se ubica al final del tablero y parte **colapsada por defecto**. | Franja Gris Pizarra |
+
+Todas las columnas del tablero se pueden **contraer o expandir** mediante el botón lateral en su cabecera (salvo cuando una columna se aísla individualmente desde el filtro de estado). Al contraerse, cada columna muestra un riel vertical con su color distintivo, título y contador total.
 
 Cada columna posee un ancho mínimo reforzado de **310px** para brindar holgura visual y muestra en su cabecera un contador en formato `Visibles / Total Registrados`.
+
+### 3.1 Ordenamiento Automático e Indicador Visual por Prioridad
+
+Para facilitar la identificación inmediata de las emergencias más urgentes:
+
+- **Ordenamiento automático en todas las columnas:** Los incidentes se ordenan primariamente por **prioridad** (`Crítica` → `Alta` → `Media` → `Baja`). Dentro del mismo nivel de prioridad se preservan los criterios tácticos propios de cada columna (verificados primero en *En Verificación*; solicitud de cuadrilla adicional, apoyo requerido y faenas finalizadas en *En Atención*) y finalmente por fecha de creación más reciente (`creadoEn` descendente). Este orden se mantiene tanto en la carga paginada desde el servidor como ante actualizaciones en tiempo real.
+- **Indicador compacto de prioridad ajustada:** Cuando la prioridad fue modificada manualmente en terreno, la tarjeta muestra un ícono compacto (`SlidersHorizontal`) justo al costado del chip de prioridad en la esquina superior derecha (sin texto adicional que desplace la prioridad). Al pasar el cursor o enfocar el ícono se despliega un tooltip con la comparativa (prioridad sugerida → asignada) y el motivo técnico del ajuste; puede cerrarse con `Escape`.
+- **Color de fondo de las tarjetas según prioridad:** Cada tarjeta refuerza visualmente su urgencia con un fondo plano de alto contraste (conservando siempre el chip textual de prioridad y los bordes izquierdos tácticos):
+
+| Prioridad | Fondo de Tarjeta | Borde Base |
+|---|---|---|
+| **Crítica** | Rojo suave (`#FFEBEE`) | `#EF9A9A` |
+| **Alta** | Ámbar suave (`#FFF3E0`) | `#FFCC80` |
+| **Media** | Teal claro (`#E0F2F1`) | `#B2DFDB` |
+| **Baja** | Verde suave (`#E8F5E9`) | `#A5D6A7` |
 
 ---
 
@@ -77,6 +95,7 @@ En la parte superior del tablero dispones de herramientas para acotar los incide
 - **Búsqueda textual:** Permite buscar por código (ej. `INC-5829`), dirección o palabras clave de la descripción.
 - **Filtro de Prioridad:** Selecciona entre `Crítica`, `Alta`, `Media` o `Baja`.
 - **Filtro de Afectación:** Filtra por categorías de emergencia (ej. *Inundación*, *Caída de árbol*, *Derrumbe*).
+- **Filtro por Rango de Fechas (`Fecha desde` / `Fecha hasta`):** Permite buscar incidentes creados dentro de un período específico en horario oficial de Chile (`America/Santiago`, máximo 366 días). Al ingresar una fecha, se desactiva automáticamente la casilla **Solo hoy** (y viceversa, marcar **Solo hoy** limpia el rango seleccionado) para evitar criterios contradictorios. Si la fecha *Desde* es posterior a *Hasta* o el rango excede 366 días, se muestra una alerta de validación y se evita la consulta al servidor.
 - **Limpiar Filtros:** Restaura la visualización completa del tablero.
 - **Actualizar Tablero:** Realiza una sincronización manual inmediata con la base de datos municipal.
 
