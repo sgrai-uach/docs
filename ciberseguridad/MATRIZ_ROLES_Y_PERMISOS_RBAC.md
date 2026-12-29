@@ -5,7 +5,8 @@
 | Rol | Código | Ámbito | Descripción Operativa |
 |---|---|---|---|
 | **Administrador** | `ADMIN` | Global / Mando | Administración integral de personal, roles, permisos, cuadrantes, catálogos y configuración. |
-| **Encargado** | `ENCARGADO` | Mando / Despacho | Gestión de Tablero Incidentes, verificación de avisos, despacho de misiones, ATP, prevención y recuperación. |
+| **Encargado** | `ENCARGADO` | Mando / Despacho | Gestión de Tablero Incidentes, derivación a cuadrantes, bandeja centralizada de solicitudes de apoyo, despacho de misiones, ATP, prevención y recuperación. |
+| **Líder de Cuadrante** | `LIDER_CUADRANTE` | Mando Territorial (`es_global = false`) | Gestión operativa del Centro de Mando restringida estrictamente a su cuadrante (`usuario.cuadrante_id`), excluyendo incidentes `REPORTADO`. Puede crear y cerrar solicitudes de apoyo de recursos hacia la bandeja centralizada. |
 | **Supervisor Estratégico** | `SUPERVISOR` | Supervisión (Solo Lectura + Reportería) | Visualización estratégica de incidentes, mapa, misiones, estadísticas y exportación de informes SENAPRED Alfa 37-G. |
 | **Call Center** | `CALL_CENTER` | Recepción | Registro y seguimiento de avisos e incidentes ciudadanos. |
 | **Asistente Social** | `ASISTENTE_SOCIAL` | Asistencia Social | Gestión de eventos de asistencia social, fichas FIBE y entrega de ayuda. |
@@ -26,13 +27,18 @@
 | **Eventos ATP / Prevención / Recuperación** | `eventos_atp:leer`, `eventos_atp:crear`, `eventos_atp:editar`, `eventos_atp:eliminar`, `prevencion:eventos:leer`, `prevencion:eventos:cerrar`, `recuperacion:eventos:leer`, `recuperacion:eventos:gestionar` |
 | **Asistencia Social** | `asistencia_social:leer`, `asistencia_social:gestionar`, `asistencia_social:asignable` |
 | **Reportería SENAPRED** | `reportes:senapred:generar` |
+| **Solicitudes de Apoyo** | `solicitudes_apoyo:leer`, `solicitudes_apoyo:crear`, `solicitudes_apoyo:gestionar` |
 
 ---
 
 ## 3. Alcance Territorial de Roles (`rol.es_global`)
 
 - **Roles Globales (`es_global = true`):** `ADMIN`, `SUPERVISOR`, `CALL_CENTER` y `ENCARGADO`. Los funcionarios asignados a un rol global **no** pueden tener `cuadrante_id` asignado (`NULL`) y visualizan todos los cuadrantes por defecto.
-- **Roles por Cuadrante (`es_global = false`):** `LIDER_CUADRANTE`, `PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA`, `BRIGADISTA`, `ASISTENTE_SOCIAL` y roles personalizados no globales. Los funcionarios con cuadrante asignado inician sus listados operativos, de monitoreo y administración filtrados por su cuadrante por defecto, pudiendo cambiar o limpiar el filtro manualmente para consultar otros cuadrantes.
+- **Roles por Cuadrante (`es_global = false`):** `LIDER_CUADRANTE`, `PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA`, `BRIGADISTA`, `ASISTENTE_SOCIAL` y roles personalizados no globales. Para perfiles web no globales (`soloTerreno = false`), la API y Socket.IO imponen **aislamiento territorial estricto** al `usuario.cuadrante_id` (`alcance-territorial.service.ts`), excluyendo incidentes en estado `REPORTADO` salvo que posean `incidentes:derivar_cuadrante`. Cualquier intento de acceso fuera del cuadrante asignado retorna `403 Forbidden` y se audita en `auditoria_seguridad`.
+- **Solicitudes de Apoyo 100% configurables por permisos (sin roles hardcodeados):**
+  - `solicitudes_apoyo:leer`: consultar solicitudes/préstamos (del propio cuadrante si `es_global = false`, o globales si `es_global = true`) y recibir notificaciones.
+  - `solicitudes_apoyo:crear`: enviar solicitudes de apoyo, cancelar pendientes y finalizar/devolver apoyos del propio cuadrante (implica `solicitudes_apoyo:leer`).
+  - `solicitudes_apoyo:gestionar`: recibir la bandeja centralizada (sala Socket.IO `solicitudes_apoyo:bandeja`), evaluar recursos candidatos entre cuadrantes, aprobar, rechazar con motivo y cerrar (implica `solicitudes_apoyo:leer`).
 - **Configuración y edición:** Al crear un rol (`POST /api/seguridad/roles`) se define `esGlobal`. En roles personalizados (`es_sistema = false`) puede modificarse mediante `PATCH /api/seguridad/roles/{id}` (los roles de sistema retornan `403`). Si un usuario cambia de rol global a no global, debe seleccionarse obligatoriamente un cuadrante.
 
 ## 3. Controles de Aislamiento Horizontal (Anti-IDOR) y Enmascaramiento
@@ -44,7 +50,9 @@
    - **Exclusión en `ADMIN`:** El comodín de `ADMIN` excluye explícitamente `PERMISOS_EXCLUSIVOS_TERRENO_Y_ELEGIBILIDAD` (`terreno:app:acceder`, `terreno:patrulla:asignable`, `terreno:cuadrilla:asignable`, `terreno:cuadrilla:delegable`, `asistencia_social:asignable`) para no mezclar administradores en selectores de terreno ni redirigirlos a `/terreno`.
    - En `GET /uploads/evidencia/[filename]`, se consulta por coincidencia exacta (`nombre_archivo` o `url`) devolviendo todos los registros asociados (por deduplicación SHA-256) y verificando autorización horizontal contra `incidente_id` / `reporte_terreno_id`.
 2. **Salas Socket.IO (`telemetria.handler.ts`):**
-   - Las suscripciones a `patrulla:<id>`, `cuadrilla:<id>` y `mision:<id>` validan pertenencia real del usuario en BD antes de ejecutar `socket.join(room)`.
+   - Las suscripciones a `patrulla:<id>`, `cuadrilla:<id>` y `mision:<id>` validan pertenencia real del usuario en BD (y pertenencia de cuadrante para actores territoriales) antes de ejecutar `socket.join(room)`.
+   - Los actores restringidos a cuadrante solo pueden unirse a `cuadrante:<su_cuadrante_id>` y `usuario:<su_usuario_id>`; se deniega la suscripción a salas globales (`sala:encargados`, `encargado`, `mapa`, etc.).
+   - La sala `solicitudes_apoyo:bandeja` se reserva exclusivamente a usuarios con `solicitudes_apoyo:gestionar` (o `ADMIN`).
    - Todo rechazo se audita en `auditoria_seguridad` (`SOCKET_SALA_DENEGADA`).
 3. **Enmascaramiento de PII para Solo Lectura:**
    - En `GET /api/incidentes` y `GET /api/incidentes/[id]`, cuando el actor posee `incidentes:leer` sin `incidentes:kanban` ni rol `ADMIN`, se enmascaran `informanteNombre`, RUT y teléfono del informante.

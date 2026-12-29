@@ -1,6 +1,6 @@
 # Inventario Completo de Rutas HTTP (`sgrai-api`)
 
-**Total:** 77 rutas (`route.ts`) bajo `api/src/app/` — verificado contra el código fuente vigente.
+**Total:** 96 rutas (`route.ts`) bajo `api/src/app/` — verificado contra el código fuente vigente.
 
 > [!NOTE]
 > Todos los endpoints protegidos requieren autenticación vía cookie `HttpOnly` `sgrai_auth_token` (navegadores) o cabecera `Authorization: Bearer <jwt>` (clientes no-navegador con `X-Auth-Mode: bearer`), además de verificación RBAC y guarda CSRF en métodos mutables con cookie.
@@ -92,4 +92,14 @@
 | 83 | `/api/sistema/auditoria` | `GET` | Listado paginado y filtrable del registro inmutable de auditoría del sistema |
 | 84 | `/api/sistema/auditoria/filtros` | `GET` | Opciones de módulos, acciones, severidades, eventos y usuarios para filtros de auditoría |
 | 85 | `/api/sistema/auditoria/exportar` | `GET` | Exportación CSV (máx. 5.000 registros) de eventos de auditoría filtrados |
-| 86 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial |
+| 86 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial (genera notificación operativa `INCIDENTE_DERIVADO`) |
+| 87 | `/api/solicitudes-apoyo` | `GET, POST` | Listado (global o por cuadrante según RBAC) y creación de solicitudes de apoyo de recursos inter-cuadrante |
+| 88 | `/api/solicitudes-apoyo/catalogo-recursos` | `GET` | Catálogo agrupado de clases y tipos de recursos disponibles para solicitar apoyo |
+| 89 | `/api/solicitudes-apoyo/[id]` | `GET` | Detalle de solicitud de apoyo y sus asignaciones temporales |
+| 90 | `/api/solicitudes-apoyo/[id]/candidatos` | `GET` | Evaluación global de recursos candidatos (disponibilidad, carga activa y proximidad PostGIS) |
+| 91 | `/api/solicitudes-apoyo/[id]/aprobar` | `POST` | Aprobación multi-recurso y creación de asignaciones temporales (`asignacion_temporal_recurso`) |
+| 92 | `/api/solicitudes-apoyo/[id]/rechazar` | `POST` | Rechazo justificado de solicitud de apoyo con notificación al solicitante |
+| 93 | `/api/solicitudes-apoyo/[id]/cerrar` | `POST` | Cancelación de pendiente o cierre/devolución explícita (`cantidadNoUtilizada` para consumibles) |
+| 94 | `/api/notificaciones` | `GET` | Bandeja de notificaciones operativas persistidas del usuario autenticado |
+| 95 | `/api/notificaciones/[id]/leer` | `PATCH` | Marcar una notificación operativa como leída |
+| 96 | `/api/notificaciones/leer-todas` | `PATCH` | Marcar todas las notificaciones operativas del usuario como leídas |

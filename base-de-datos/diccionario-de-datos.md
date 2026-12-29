@@ -960,3 +960,30 @@ La migración **`071_supervisor_permisos_estadisticas.ts`** registra el permiso 
 - `idx_recurso_activos_cuadrante_estado` sobre `recurso (cuadrante_id, estado) WHERE eliminado_en IS NULL`: acelera el cálculo de consumo de inventario y alertas `BAJO_STOCK`.
 - `idx_incidente_creado_en_cuadrante_estado` sobre `incidente (creado_en DESC, cuadrante_id, estado)`: acelera las agregaciones mensuales por estado y tipología (`LEFT JOIN tipo_incidente`) en zona `America/Santiago`.
 - `idx_mision_incidente_estado_fechas` sobre `mision (incidente_id, estado, fecha_inicio, fecha_cierre) WHERE incidente_id IS NOT NULL`: acelera el cálculo por CTE (`incidente_tiempos`) de tiempos promedio de respuesta y resolución clasificados por cuadrante municipal.
+
+---
+
+## 9. Líder de Cuadrante, Solicitudes de Apoyo Inter-Cuadrante y Notificaciones Operativas (Migración `095`)
+
+La migración **`095_lider_cuadrante_solicitudes_apoyo_y_asignacion_temporal.ts`** extiende el modelo para habilitar aislamiento territorial estricto del rol `LIDER_CUADRANTE` y préstamos temporales de recursos con trazabilidad de origen y contabilidad diferenciada entre **retornables** y **consumibles**.
+
+### 9.1 Nuevas Tablas
+
+- **`solicitud_apoyo_recurso`**: registra solicitudes de apoyo sin seleccionar manualmente un cuadrante de origen.
+  - Columnas clave: `id` (UUID PK), `codigo` (`SAP-YYYY-XXXX` único), `incidente_id` (FK `incidente`), `cuadrante_solicitante_id` (FK `cuadrante`), `solicitado_por_id` (FK `usuario`), `clase_recurso`, `tipo_recurso`, `cantidad_solicitada`, `urgencia` (`BAJA` | `MEDIA` | `ALTA` | `CRITICA`), `duracion_estimada_horas`, `justificacion`, `estado` (`PENDIENTE` | `APROBADA` | `RECHAZADA` | `COMPLETADA` | `CANCELADA`), `gestionado_por_id`, `motivo_rechazo`, `observacion_cierre`, `gestionado_en`, `cerrado_en`, `creado_en`, `actualizado_en`.
+- **`asignacion_temporal_recurso`**: representa cada préstamo temporal aprobado (1 solicitud puede satisfacerse con 1 o más recursos de distintos cuadrantes).
+  - Columnas clave: `id` (UUID PK), `solicitud_apoyo_id` (FK `solicitud_apoyo_recurso`), `recurso_id` (FK `recurso`), `cuadrante_origen_id` (FK `cuadrante`, nullable para bodega central), `cuadrante_destino_id` (FK `cuadrante`), `es_consumible` (boolean: `false` = retornable, `true` = consumible), `cantidad_asignada`, `cantidad_en_cuadrilla`, `cantidad_consumida`, `cantidad_devuelta`, `estado` (`ACTIVA` | `EN_CUADRILLA` | `DEVUELTA` | `DEVUELTA_PARCIAL` | `CONSUMIDA`), `fecha_estimada_retorno`, `devuelto_en`, `creado_en`, `actualizado_en`.
+- **`notificacion_operativa`**: bandeja persistida de notificaciones operativas para la campana del Centro de Mando.
+  - Columnas clave: `id` (UUID PK), `usuario_id` (FK `usuario`), `tipo`, `titulo`, `mensaje`, `entidad_tipo`, `entidad_id`, `leida` (boolean), `leida_en`, `creado_en`.
+
+### 9.2 Columna Agregada
+
+- **`cuadrilla_recurso.asignacion_temporal_id`** (UUID nullable, FK `asignacion_temporal_recurso`): vincula un recurso asignado a una cuadrilla con su préstamo temporal de origen para evitar doble conteo en `recurso.cantidad_en_uso` y actualizar el consumo/devolución al cierre de misión o incidente.
+
+### 9.3 Permisos RBAC Sembrados (Módulo "Solicitudes de Apoyo")
+
+- `solicitudes_apoyo:leer`
+- `solicitudes_apoyo:crear` (implica `solicitudes_apoyo:leer` en `permiso_implicacion`)
+- `solicitudes_apoyo:gestionar` (implica `solicitudes_apoyo:leer` en `permiso_implicacion`)
+
+Se asignan por defecto a `LIDER_CUADRANTE` (`leer`, `crear`), `ENCARGADO` (`leer`, `gestionar`), `SUPERVISOR` (`leer`) y `ADMIN` (los tres), siendo 100% reconfigurables desde la matriz de Roles y Permisos.
