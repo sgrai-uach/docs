@@ -107,8 +107,8 @@ Ubicado en `src/components/layout/`, provee la estructura envolvente unificada p
 - **`<AppShell />`:** Maneja el estado contraído/expandido de la barra lateral, renderiza `<AppHeader />`, `<AppSidebar />`, el contenedor principal de ancho acotado (`--container-max-width: 1400px`) y `<AppFooter />`.
 - **`<AppSidebar />`:** Menú lateral institucional (`#24252A`) con logotipo municipal blanco (`<MunicipalBrand />`) en cabecera, estructurado por grupos funcionales (*Operaciones*, *Estratégico*, *Administración*). Soporta colapsado compacto (`64px` a `240px`) y botón de salida al portal principal.
 - **`<AppHeader />`:** Franja superior limpia (`--color-primary-teal-dark: #1F4552` con borde inferior `#A0D0AD`), título dinámico del módulo activo (`getSectionTitle()`) y `<HeaderUserWidget />` a la derecha.
-- **`<MunicipalHeader />` y `<AuthHeader />`:** Cabeceras limpias para portal ciudadano y rutas `(auth)` respectivamente, incorporando `<MunicipalBrand />` con bajada DGRD (Forma 2, pág. 7 del Manual 2021).
-- **`<AppFooter />`:** Pie institucional unificado y plano (`#24252A`) con créditos de la Municipalidad de Valdivia y eslogan oficial en blanco.
+- **`<MunicipalHeader />` y `<AuthHeader />`:** Cabeceras limpias para portal ciudadano y rutas `(auth)` respectivamente, incorporando `<MunicipalBrand />` con bajada DGRD (Forma 2, pág. 7 del Manual 2021). En móvil (`<= 640px`), `<MunicipalHeader />` oculta la franja superior verde salvia (trasladando noticias y redes al footer) y compacta logo, título y botón de emergencias en una sola fila (~58px).
+- **`<AppFooter />`:** Pie institucional plano (`#24252A`) con tres variantes: `internal` (barra tipográfica compacta de `42px` en `AppShell`, sin imágenes diminutas), `citizen` (footer estructurado con `logo-slogan-blanco.png` legible a `68px` escritorio / `54px` móvil, emergencias, noticias, sitio oficial y redes sociales, sin mencionar `SGRAI`) y `public` (misma estructura para portada `/` y autenticación, incluyendo referencia `SGRAI`).
 
 ### 3.2 Ejemplo de Uso en Layouts de Ruta
 ```tsx
