@@ -1,14 +1,14 @@
 # Inventario Completo de Rutas HTTP (`sgrai-api`)
 
-**Total:** 77 rutas (`route.ts`) bajo `api/src/app/` — verificado contra el código fuente vigente.
+**Total:** 89 rutas (`route.ts`) / 131 endpoints HTTP bajo `api/src/app/` — verificado contra el código fuente vigente.
 
 > [!NOTE]
-> Todos los endpoints protegidos requieren autenticación vía cookie `HttpOnly` `sgrai_auth_token` (navegadores) o cabecera `Authorization: Bearer <jwt>` (clientes no-navegador con `X-Auth-Mode: bearer`), además de verificación RBAC y guarda CSRF en métodos mutables con cookie.
+> Todos los endpoints protegidos requieren autenticación vía cookie `HttpOnly` aislada por portal (`sgrai_auth_token` para `sgrai-web` con `X-Auth-Client: web`, o `sgrai_terreno_auth_token` para `sgrai-pwa` con `X-Auth-Client: terreno`) o cabecera `Authorization: Bearer <jwt>` (clientes no-navegador con `X-Auth-Mode: bearer`), además de verificación RBAC y guarda CSRF en métodos mutables con cookie.
 
 | N° | Ruta | Métodos HTTP | Módulo / Propósito |
 |---|---|---|---|
-| 1 | `/api/health` | `GET` | Healthcheck de servicio, BD y Redis |
-| 2 | `/openapi.json` | `GET` | Especificación OpenAPI 3 generada desde Zod |
+| 1 | `/api/health` | `GET` | Liveness check del servicio API (`status: "ok"` y `timestamp`) |
+| 2 | `/openapi.json` | `GET` | Especificación OpenAPI 3 generada desde Zod (requiere Administrador en producción) |
 | 3 | `/api/catalogos` | `GET` | Catálogos maestros del sistema (H67) |
 | 4 | `/api/seguridad/login` | `POST` | Inicio de sesión cookie-first / `X-Auth-Mode: bearer` + rate-limit 3D (H59) |
 | 5 | `/api/seguridad/logout` | `POST` | Cierre de sesión con revocación `jti` en Redis + PostgreSQL (H27) |
@@ -17,7 +17,7 @@
 | 8 | `/api/seguridad/usuario-activo` | `GET` | Perfil, unidad operativa y permisos dinámicos del usuario autenticado (H66) |
 | 9 | `/api/seguridad/permisos` | `GET` | Listado completo de permisos granulares (H5) |
 | 10 | `/api/seguridad/roles` | `GET, POST` | Listado y creación de roles institucionales con alcance `esGlobal` (H5) |
-| 11 | `/api/seguridad/roles/[id]` | `GET, PATCH` | Detalle y actualización de alcance territorial `esGlobal` en roles personalizados (H5) |
+| 11 | `/api/seguridad/roles/[id]` | `GET, PATCH, DELETE` | Detalle, actualización de alcance `esGlobal` y eliminación de rol personalizado (H5) |
 | 12 | `/api/seguridad/roles/[id]/permisos` | `PUT` | Actualización atómica de permisos de un rol (H5) |
 | 13 | `/api/personal` | `GET, POST` | Directorio y alta de funcionarios municipales con validación `es_global` vs `cuadranteId` (H11, H12) |
 | 14 | `/api/personal/[id]` | `GET, PATCH, DELETE` | Detalle, edición (validando cambio de rol global a no global) y baja lógica con revocación `token_version` (H13) |
@@ -46,8 +46,8 @@
 | 37 | `/api/incidentes/[id]/asistencia-social` | `POST` | Derivación de incidente a Asistencia Social (H25, H26) |
 | 38 | `/api/incidentes/avisos` | `GET, POST` | Recepción ciudadana de avisos e historial (H1, H4, H6) |
 | 39 | `/api/incidentes/avisos/[id]` | `GET` | Detalle de aviso ciudadano |
-| 40 | `/api/incidentes/avisos/[id]/verificar` | `POST` | Verificación y conversión de aviso a incidente oficial (H7) |
-| 41 | `/api/incidentes/avisos/[id]/descartar` | `POST` | Descarte fundamentado de aviso ciudadano (H8) |
+| 40 | `/api/incidentes/avisos/[id]/verificar` | `POST, PATCH` | Verificación y conversión de aviso a incidente oficial (H7) |
+| 41 | `/api/incidentes/avisos/[id]/descartar` | `POST, PATCH` | Descarte fundamentado de aviso ciudadano (H8) |
 | 42 | `/api/incidentes/avisos/seguimiento/[codigo]` | `GET` | Consulta pública de estado por código de seguimiento (H2) |
 | 43 | `/api/misiones` | `GET, POST` | Listado y despacho de misiones a terreno (H20, H21) |
 | 44 | `/api/misiones/[id]` | `GET` | Detalle completo de misión |
@@ -93,3 +93,6 @@
 | 84 | `/api/sistema/auditoria/filtros` | `GET` | Opciones de módulos, acciones, severidades, eventos y usuarios para filtros de auditoría |
 | 85 | `/api/sistema/auditoria/exportar` | `GET` | Exportación CSV (máx. 5.000 registros) de eventos de auditoría filtrados |
 | 86 | `/api/incidentes/[id]/derivar-cuadrante` | `POST` | Derivación de incidente `REPORTADO` al cuadrante territorial |
+| 87 | `/api/eventos-atp/asistencia-social/[id]/fibe/pdf` | `GET` | Descarga en PDF oficial de la Ficha Básica de Emergencia (FIBE) |
+| 88 | `/api/incidentes/[id]/relacionar` | `GET, POST, DELETE` | Consulta, vinculación (`DUPLICADO`/`RELACIONADO`) y desvinculación entre incidentes |
+| 89 | `/api/incidentes/prioridad/base` | `POST` | Cálculo de puntaje y prioridad base automática en Call Center según grupo familiar |
