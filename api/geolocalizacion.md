@@ -41,6 +41,16 @@ Documentación técnica de las capas geoespaciales de solo lectura, telemetría 
 | `GET` | `/api/recursos/mapa` | `geolocalizacion:mapa:leer` o `recursos:leer` | Obtener capa de recursos individuales disponibles/operativos en base, excluyendo bodega asignada y no disponibles (HU-49). |
 | `GET` | `/api/geolocalizacion/posiciones` | `geolocalizacion:mapa:leer` o `misiones:leer` | Obtener posiciones GPS en vivo desde Redis; con `incluirUltimaPersistida=true` incluye patrullas y cuadrillas en terreno en su última posición persistida (HU-70 / HU-49). |
 | `GET` | `/api/cuadrantes/limites` | Público (geometría/estilo) / JWT operativo (`incluirConteoIncidentes=true`) | Obtener todos los cuadrantes municipales activos con su geometría GeoJSON EPSG:4326, `color`, `textura` accesible y opcionalmente `incidentesActivosCount` (solo con sesión operativa válida) (HU-49 / Estandarización Cuadrantes). |
+| `GET` | `/api/geolocalizacion/geocodificar` | Público (rate-limit `30 req/min` por IP) | Resolver una dirección textual de Valdivia a coordenadas WGS84 usando Nominatim acotado al bounding box comunal, caché Redis 24h y respaldo controlado por sectores. |
+| `GET` | `/api/geolocalizacion/geocodificar-inversa` | Público (rate-limit `30 req/min` por IP) | Resolver coordenadas WGS84 a una dirección legible en Valdivia usando Nominatim reverse, caché Redis 24h y respaldo por sector más cercano. |
+
+---
+
+## 2.1 Geocodificación Comunal de Valdivia (Portal Ciudadano y Formularios)
+
+- **Proxy same-origin con caché y rate-limit:** Las aplicaciones cliente (`sgrai-web`) consumen `/api/geolocalizacion/geocodificar` y `/api/geolocalizacion/geocodificar-inversa` sin llamar directamente a Nominatim desde el navegador, manteniendo `Content-Security-Policy` (`connect-src 'self'`) y cumpliendo la política de `User-Agent` de OpenStreetMap.
+- **Prioridad y acotación comunal:** Se consulta primero OpenStreetMap Nominatim acotado a Valdivia (`viewbox=-73.46,-39.65,-73.00,-39.96&bounded=1&countrycodes=cl`), con reintento único simplificando referencias accesorias (`frente a`, `cerca de`, paréntesis) y caché en Redis (`TTL 24h`).
+- **Degradación controlada:** Las referencias comunales por sector (`REFERENCIAS_VALDIVIA`) solo actúan como respaldo si Nominatim falla o no entrega resultados en Valdivia (`fuente: "sector"`, `esAproximada: true`). Si tampoco hay coincidencia de sector, el endpoint retorna `latitud: null, longitud: null, fuente: "sin_coincidencia"` para que la interfaz permita marcar el punto manualmente en el mapa.
 
 ---
 
