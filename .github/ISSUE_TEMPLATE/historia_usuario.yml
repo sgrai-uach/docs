@@ -20,6 +20,7 @@ body:
         - Delegado de cuadrilla
         - Supervisor
         - Call Center
+        - Asistente Social
     validations:
       required: true
       

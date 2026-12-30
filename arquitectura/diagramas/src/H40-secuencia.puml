@@ -1,0 +1,83 @@
+@startuml
+title H40 - Cuadrilla Acepta Asignación (con Cola Offline IndexedDB)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Delegado de Cuadrilla" as user
+participant "BandejaMisionesPWA" as ui
+participant "OfflineQueue\n(IndexedDB)" as idb
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/aceptar" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Aceptación en línea o encolamiento offline ==
+
+user -> ui: Clic en "Aceptar Asignación"
+ui -> ui: Captura GPS opcional (timeout 5000ms)
+
+alt Sin conectividad (navigator.onLine == false / fallo de red)
+  ui -> idb: Encola mutación { tipo:'ACEPTAR_MISION', misionId, coords, timestamp }
+  idb --> ui: Guardado en cola offline
+  ui --> user: Muestra estado "Pendiente de sincronización"
+  ... Al recuperar conexión ...
+  idb -> service: Reintenta mutación pendiente en orden FIFO
+else Conectado
+  ui -> service: aceptarMision(misionId, coords)
+end
+
+== 2. Validación y transición atómica en backend ==
+
+service -> route: POST /api/misiones/{id}/aceptar\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:ejecutar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o coordenadas Zod inválidas
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: aceptarMisionCuadrilla(misionId, userId, coords)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE\nSELECT cuadrilla FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Usuario no pertenece a la cuadrilla asignada
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión no está en estado DESPACHADA
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict (ESTADO_INVALIDO)
+  else Válido
+    biz -> db: UPDATE mision SET estado='EN_CURSO', fecha_inicio=NOW()\nUPDATE cuadrilla SET estado='EN_MISION'\nINSERT INTO mision_hito (hito='MISION_ACEPTADA',\ndescripcion='Asignación Aceptada por Cuadrilla', ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:actualizada" y "incidente:actualizado"\n(cuadrillaAceptada=true, cuadrillaNombre, incidenteCodigo, prioridad)\na salas: encargado, sala:encargados, supervisor, mapa, cuadrilla:{id}
+    biz --> route: MisionAceptadaDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Confirmación en PWA ==
+
+alt 200 OK
+  service -> idb: Elimina tarea sincronizada de IndexedDB (si aplica)
+  service --> ui: Misión EN_CURSO
+  ui --> user: Toast "Asignación aceptada" y habilita Llegada/Cierre
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra alerta y resincroniza estado
+end
+
+@enduml

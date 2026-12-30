@@ -1,0 +1,22 @@
+# Ejemplo de configuración Caddy para producción SGRAI (TLS 1.2/1.3 + cabeceras)
+sgrai.inf.uach.cl {
+    encode gzip zstd
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    # Incluye /api/* y /api/socket.io/* (WebSockets y polling)
+    handle /api/* {
+        reverse_proxy grupo1_backend:4001
+    }
+
+    # Sirve la plataforma web y reescribe internamente /terreno* -> grupo1_pwa:7001 y /uploads/* -> grupo1_backend:4001
+    handle {
+        reverse_proxy grupo1_frontend:3001
+    }
+}

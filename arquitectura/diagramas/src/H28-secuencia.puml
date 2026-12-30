@@ -1,0 +1,68 @@
+@startuml
+title H28 - Crear Evento Manual de Asistencia Social
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Admin" as user
+participant "EventoSocialFormUI" as view
+participant "useEventoSocial" as hook
+participant "asistenciaSocialService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/eventos-atp/asistencia-social" as route
+participant "AsistenciaSocialService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Ingreso de datos y geocodificación ==
+
+user -> view: Abre formulario de Asistencia Social
+view --> user: Despliega formulario y mapa Leaflet
+user -> view: Selecciona causal (ej. Anegamiento), descripción,\ndatos de contacto y marca punto o dirección
+view -> hook: sincronizarUbicacion(coords, direccion)
+hook --> view: Coordenadas WGS84 y dirección validadas
+user -> view: Presiona "Guardar Evento de Asistencia Social"
+view -> hook: submitForm(eventoSocialData)
+hook -> hook: Validar esquema Zod en cliente
+
+== 2. Procesamiento backend y persistencia ==
+
+hook -> service: crearEventoSocial(payload)
+service -> route: POST /api/eventos-atp/asistencia-social\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso 'asistencia_social:crear'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Validación Zod fallida
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: crearEventoSocial(payload, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: INSERT INTO evento_asistencia_social\n(codigo, causal, descripcion, direccion, latitud,\nlongitud, ubicacion, estado='PENDIENTE', creado_por_id)\nVALUES ('AS-2026-...', ..., ST_SetSRID(ST_MakePoint(lng, lat), 4326))\nRETURNING *
+  db --> biz: Registro creado con ID y correlativo
+  biz -> db: COMMIT
+
+  biz -> socket: Emitir "asistencia_social:creada"\na salas: asistente_social, encargado,\nsala:encargados, centro_mando
+  biz --> route: EventoSocialDTO
+  route --> service: 201 Created
+end
+
+== 3. Feedback al usuario ==
+
+alt Error HTTP (400 / 401 / 403 / 409)
+  service --> hook: Error
+  hook -> view: Muestra alerta con campos erróneos
+else Creación Exitosa (201 Created)
+  service --> hook: EventoSocialDTO
+  hook -> view: Toast "Evento de asistencia social registrado"
+  view --> user: Redirige a bandeja en estado PENDIENTE
+end
+
+@enduml

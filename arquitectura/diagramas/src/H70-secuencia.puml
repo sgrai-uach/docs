@@ -1,0 +1,72 @@
+@startuml
+title H70 - Transmisión de Telemetría GPS en Vivo desde Terreno
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Unidad en Terreno\n(Patrulla / Cuadrilla)" as user
+participant "useTelemetry Hook" as hook
+participant "Socket.io Client\n(withCredentials: true)" as wsClient
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "Socket.io Server\n(telemetria.handler)" as handler
+participant "procesarTelemetria\nPosicionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+database "Redis\n(Cache + Pub/Sub)" as redis
+end box
+
+box "Frontend (sgrai-web)" #White
+participant "Visor GIS\n(sala: mapa)" as mapaWeb
+end box
+
+== 1. Conexión autenticada Socket.IO ==
+
+user -> hook: Inicia misión EN_CURSO
+hook -> wsClient: Conecta con withCredentials: true\n(Cookie HttpOnly sgrai_auth_token)
+wsClient -> handler: Handshake + JWT verify
+handler -> handler: Asigna socket.data.userId y socket.data.role
+
+== 2. Emisión periódica de posición GPS ==
+
+hook -> hook: Obtiene coordenadas WGS84 (lat, lng, precision, timestamp)
+hook -> wsClient: emit("telemetria:posicion", payload, ack)
+wsClient -> handler: evento "telemetria:posicion"
+handler -> svc: procesarTelemetriaPosicionService(data, socket.data)
+
+alt Usuario no autenticado en socket
+  svc --> handler: { ok: false, codigo: "NO_AUTENTICADO" }
+  handler --> wsClient: ACK error
+else Payload inválido (Zod TelemetriaPosicionPayloadSchema)
+  svc --> handler: { ok: false, codigo: "PAYLOAD_INVALIDO" }
+  handler --> wsClient: ACK error
+else Payload válido
+  svc -> db: verificarHabilitacionTelemetriaUnidadRepo\n(usuario pertenece a unidad + misión EN_CURSO)
+
+  alt Unidad DISPONIBLE o sin misión EN_CURSO
+    db --> svc: habilitada = false
+    svc -> redis: DEL telemetria:posicion:{tipoUnidad}:{unidadId}
+    svc --> handler: { ok: false, codigo: "MISION_NO_EN_CURSO" }
+    handler --> wsClient: ACK error (detiene tracking)
+  else Unidad habilitada en misión EN_CURSO
+    db --> svc: habilitada = true
+    svc -> redis: SETEX telemetria:posicion:{tipoUnidad}:{unidadId} 300s\n(verifica monotonicidad de timestamp)
+    alt Trama obsoleta (timestamp anterior)
+      redis --> svc: actualizada = false
+      svc --> handler: { ok: true, omitidaPorObsoleta: true }
+    else Trama reciente guardada
+      redis --> svc: actualizada = true, posicion
+      svc -> redis: PUBLISH sgrai:socket-events\n{ room: "mapa", event: "telemetria:posicion", posicion }
+      redis --> handler: Broadcast a sala "mapa" (multi-instancia)
+      handler --> mapaWeb: emit("telemetria:posicion", posicion)
+      mapaWeb -> mapaWeb: Actualiza marcador GPS en vivo
+      svc -> db: Sincroniza personal.ubicacion (con throttle)
+      svc --> handler: { ok: true, data: posicion }
+      handler --> wsClient: ACK { ok: true }
+    end
+  end
+end
+
+@enduml

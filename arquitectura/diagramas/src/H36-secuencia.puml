@@ -1,0 +1,72 @@
+@startuml
+title H36 - Aceptar Misión por Parte de la Patrulla Verificadora
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla Verificadora" as user
+participant "DetalleMisionPWA" as ui
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/aceptar" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura de ubicación opcional y confirmación ==
+
+user -> ui: Clic en "Aceptar Misión"
+ui -> ui: Solicita GPS (timeout 5000ms;\nsi falla o sin permiso envía {})
+ui -> service: aceptarMision(misionId, { latitud?, longitud? })
+service -> route: POST /api/misiones/{id}/aceptar\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación de seguridad y transición atómica ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:verificar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o coordenadas Zod inválidas
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: aceptarMision(misionId, userId, coords)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE\nSELECT patrulla_verificadora FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Usuario no pertenece a la patrulla asignada
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión no está en estado DESPACHADA
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict (ESTADO_INVALIDO)
+  else Válido
+    biz -> db: UPDATE mision SET estado='EN_CURSO', fecha_inicio=CURRENT_TIMESTAMP\nUPDATE patrulla_verificadora SET estado='EN_RUTA'\nINSERT INTO mision_hito (hito='MISION_ACEPTADA', latitud, longitud, ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:actualizada" y "patrulla:actualizada"\na salas: encargado, sala:encargados, supervisor, mapa, patrulla:{id}
+    biz --> route: MisionAceptadaDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Actualización de interfaz ==
+
+alt 200 OK
+  service --> ui: Misión en estado EN_CURSO
+  ui --> user: Toast de confirmación y habilita acciones en terreno
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra alerta y refresca estado de misión
+end
+
+@enduml

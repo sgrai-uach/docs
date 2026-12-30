@@ -1,0 +1,66 @@
+@startuml
+title H60 - Vincular Entidades Operativas a Evento ATP
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Administrador" as user
+participant "EventoAtpDetallePage" as view
+participant "ModalVincularEntidades" as modal
+participant "eventosAtpService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/eventos-atp/{id}/vinculos" as route
+participant "auth.guard / RBAC / CSRF" as auth
+participant "VinculacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Selección de entidades a vincular ==
+
+user -> view: Abre detalle de Evento ATP y clic en "Vincular Entidades"
+view -> modal: Muestra selector (incidentes, misiones, prevención,\nrecuperación, asistencia social)
+user -> modal: Selecciona entidades y confirma
+modal -> service: vincularEntidades(eventoAtpId, payload)
+service -> route: POST /api/eventos-atp/{id}/vinculos\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+
+== 2. Validación, RBAC y transacción ==
+
+route -> auth: Validar guarda CSRF, extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "eventos_atp:vincular")
+route -> route: Validar UUID {id} + VincularEntidadesInputSchema.safeParse(body)
+
+alt Sin sesión, sin permiso, CSRF inválido o datos inválidos
+  route --> service: 401 / 403 / 400
+  service --> modal: Error
+  modal --> user: Muestra mensaje de error
+else Autorizado y datos válidos
+  route -> svc: vincularEntidadesEventoAtpService(eventoAtpId, body, usuarioId)
+  svc -> db: BEGIN; SELECT * FROM evento_atp WHERE id = :id FOR UPDATE
+
+  alt Evento ATP no existe o está inactivo
+    db --> svc: sin filas
+    svc -> db: ROLLBACK
+    svc --> route: NotFoundError
+    route --> service: 404 Not Found
+  else Evento ATP FINALIZADO o entidad en conflicto
+    svc -> db: ROLLBACK
+    svc --> route: ConflictError
+    route --> service: 409 Conflict
+  else Evento ATP ACTIVO
+    svc -> db: UPDATE incidente / mision / evento_prevencion /\nrecuperacion / evento_asistencia_social\nSET evento_atp_id = :eventoAtpId\nCOMMIT
+    db --> svc: vínculos actualizados
+    svc -> socket: emitirEventoAtpVinculado(resultado)
+    socket --> socket: Publica "evento_atp:vinculado" en sgrai:socket-events
+    svc --> route: ResumenVinculacionDTO
+    route --> service: 200 OK { message, data }
+    service --> modal: éxito
+    modal -> view: Refresca resumen y listado vinculado
+    view --> user: Toast "Entidades vinculadas al Evento ATP"
+  end
+end
+
+@enduml

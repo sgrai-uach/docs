@@ -1,0 +1,77 @@
+@startuml
+title H32 - Asignar Recursos y Patrulla a Eventos de Recuperación
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado de Mando" as user
+participant "DetalleRecuperacionClient\n(/eventos-atp/recuperacion/[id])" as view
+participant "recuperacionService\n(openapi-fetch)" as service
+participant "useRecuperacionSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/eventos-atp/recuperacion/{id}/asignar" as route
+participant "RecuperacionService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Carga de detalle y selección de recursos ==
+
+user -> view: Ingresa a detalle de evento de recuperación
+view -> service: GET /api/eventos-atp/recuperacion/{id}
+service --> view: 200 OK (ficha, misiones, recursos)
+view -> service: GET /api/patrullas?estado=DISPONIBLE & GET /api/recursos
+user -> view: Selecciona patrulla DISPONIBLE e insumos\ny confirma asignación
+
+== 2. Transacción atómica con bloqueo pesimista ==
+
+view -> service: asignarRecursosRecuperacion(id, { patrullaId, recursos })
+service -> route: POST /api/eventos-atp/recuperacion/{id}/asignar\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso estricto 'misiones:asignar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: asignarRecuperacion(id, payload, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: SELECT recuperacion FOR UPDATE\nSELECT patrulla_verificadora FOR UPDATE\nSELECT recurso FOR UPDATE
+  alt Evento o recurso no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Evento cerrado, patrulla ocupada o stock insuficiente
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict (EVENTO_CERRADO | PATRULLA_OCUPADA | STOCK_INSUFICIENTE)
+  else Válido y disponible
+    biz -> db: INSERT INTO mision (tipo_mision='RECUPERACION', estado='DESPACHADA', ...)
+    biz -> db: UPDATE patrulla_verificadora SET estado='EN_RECUPERACION'
+    biz -> db: INSERT INTO recuperacion_recurso (...)
+    biz -> db: UPDATE recurso SET cantidad_en_uso = cantidad_en_uso + :cant
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "recuperacion:actualizada", "recurso:actualizado",\n"patrulla:actualizada" a encargado, sala:encargados, supervisor, mapa, patrulla:{id}
+    biz --> route: AsignarRecuperacionResponse
+    route --> service: 200 OK
+  end
+end
+
+== 3. Actualización reactiva ==
+
+alt 200 OK
+  service --> view: Asignación confirmada
+  view --> user: Toast de confirmación y refresco de inventario
+  socket -->> wsHook: Eventos en tiempo real
+  wsHook -> view: Actualiza ficha, stock y estado de patrulla
+else Error (400 / 403 / 404 / 409)
+  service --> view: Error de conflicto o validación
+  view --> user: InlineNotice y refresco de catálogos
+end
+
+@enduml

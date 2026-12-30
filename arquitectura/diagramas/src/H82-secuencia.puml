@@ -1,0 +1,62 @@
+@startuml
+title H82 - Desactivar Cuadrilla Operativa
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Logística" as user
+participant "Panel Cuadrillas\nModal Confirmar Baja" as ui
+participant "cuadrillasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/cuadrillas/{id}" as route
+participant "desactivarCuadrilla\n(cuadrilla.service)" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Solicitud de desactivación (baja lógica) ==
+
+user -> ui: Clic en "Desactivar cuadrilla" y confirma
+ui -> service: desactivarCuadrilla(id)
+service -> route: DELETE /api/cuadrillas/{id}\n(Cookie sgrai_auth_token o Bearer)
+route -> route: extraerUsuarioId(req) + CuadrillaIdParamSchema
+
+alt Sin sesión o UUID inválido
+  route --> service: 401 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Válido
+  route -> svc: desactivarCuadrilla(id, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:eliminar" / "recursos:gestionar")
+  alt Sin permiso RBAC
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: SELECT cuadrilla FOR UPDATE
+
+    alt Cuadrilla no existe o ya inactiva
+      svc --> route: NotFoundError
+      route --> service: 404 Not Found
+    else Cuadrilla EN_MISION o con misiones activas
+      svc --> route: ConflictError
+      route --> service: 409 Conflict
+    else Baja lógica permitida
+      svc -> db: UPDATE cuadrilla SET activo=false,\nestado='INACTIVA', actualizado_en=CURRENT_TIMESTAMP
+      svc -> db: Libera personal asignado a la cuadrilla
+      svc -> db: Restituye recursos asignados a inventario (recurso)
+      svc -> db: COMMIT
+      svc -> socket: emitir "cuadrilla:actualizada", "recurso:actualizado"\n(salas: encargado, logistica)
+      svc --> route: resultado baja
+      route --> service: 200 OK
+      service --> ui: Cuadrilla desactivada
+      ui --> user: Remueve de cuadrillas activas
+    end
+  end
+end
+
+@enduml

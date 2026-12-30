@@ -1,0 +1,318 @@
+# Manual de Operaciones DevOps e Infraestructura — SGRAI
+
+**Dirección de Gestión de Riesgos de Desastres (DGRD) • Ilustre Municipalidad de Valdivia**  
+*Sistema de Gestión de Respuesta ante Incidentes · sgrai.inf.uach.cl*
+
+---
+
+## Índice General
+
+1. [Arquitectura de Despliegue y Topología de Servicios (API + Web + PWA)](#1-arquitectura-de-despliegue-y-topología-de-servicios-api--web--pwa)
+2. [Configuración de Entornos y Gestión de Variables (.env)](#2-configuración-de-entornos-y-gestión-de-variables-env)
+3. [Contenedorización con Docker (Multi-Stage Build Endurecido)](#3-contenedorización-con-docker-multi-stage-build-endurecido)
+4. [Orquestación con Docker Compose (Local vs. Producción)](#4-orquestación-con-docker-compose-local-vs-producción)
+5. [Contrato de Interoperabilidad, OpenAPI y Socket.IO](#5-contrato-de-interoperabilidad-openapi-y-socketio)
+6. [Pipeline de Integración y Entrega Continua (CI/CD)](#6-pipeline-de-integración-y-entrega-continua-cicd)
+7. [Operación y Mantenimiento de Base de Datos (PostGIS + Kysely)](#7-operación-y-mantenimiento-de-base-de-datos-postgis--kysely)
+8. [Monitoreo, Auditoría, Telemetría y Respuesta a Incidentes (PCG-09)](#8-monitoreo-auditoría-telemetría-y-respuesta-a-incidentes-pcg-09)
+9. [Matrices Consolidadas de Referencia Operativa](#9-matrices-consolidadas-de-referencia-operativa)
+
+---
+
+## 1. Arquitectura de Despliegue y Topología de Servicios (API + Web + PWA)
+
+### 1.1 Componentes del Sistema
+El **Sistema de Gestión de Respuesta ante Incidentes (SGRAI)** opera como una plataforma modular desacoplada en tres servicios principales contenerizados (`api@0.14.0`, `web@0.10.0`, `pwa@0.1.0`):
+
+1. **`sgrai-api` (Backend Monolítico Modular):**  
+   Concentra toda la lógica de negocio, validaciones territoriales, reglas de despacho, cálculo de disponibilidad de cuadrillas y persistencia de datos. Expone **89 rutas REST (131 endpoints HTTP)** y un canal de WebSockets (Socket.IO en `/api/socket.io/`) sobre PostgreSQL 16 + PostGIS 3.4, Redis 7 y ClamAV.
+2. **`sgrai-web` (Plataforma Web de Escritorio):**  
+   Cliente de presentación en Next.js 16.5.3 (React 19) que agrupa todos los roles de escritorio:
+   - **Portal Informante:** Reporte ciudadano guiado y seguimiento público sin autenticación.
+   - **Centro Call Center:** Recepción, filtrado y formalización manual de alertas telefónicas.
+   - **Centro de Mando (Encargado / Líder de Cuadrante):** Tablero de incidentes, mapa cartográfico interactivo (Leaflet), despacho de patrullas/cuadrillas y eventos preventivos (ATP).
+   - **Dashboard Estratégico (Supervisor):** Indicadores de gestión, consulta de inventario y reportería SENAPRED (Alfa 37-G).
+   - **Panel Administrador:** Catastro de puntos críticos, gestión de personal, cuadrantes y seguridad RBAC.
+   - **Panel Asistente Social:** Fichas Básicas de Emergencia (FIBE) y asistencia social prioritaria.
+3. **`sgrai-pwa` (Aplicación Móvil en Terreno):**  
+   Cliente PWA en Next.js 16.5.3 (React 19, `basePath: /terreno`) para **Patrulla Verificadora** y **Delegado de Cuadrilla**, con soporte *offline-first* (IndexedDB), geolocalización GPS y Socket.IO.
+
+> **Regla de Arquitectura:** `sgrai-web` y `sgrai-pwa` no poseen lógica de negocio propia; consumen exclusivamente `sgrai-api` vía HTTPS/REST (`openapi-fetch`) y Socket.IO para sincronización cartográfica en vivo.
+
+### 1.2 Topología Docker Conjunta y Red Compartida (`red_taller_software`)
+Todos los servicios y sus dependencias se orquestan en contenedores Docker comunicados mediante la red bridge compartida `red_taller_software`:
+
+```text
+======================== [ RED DOCKER COMPARTIDA: red_taller_software ] =========================
+         |                                    |
+         | /api/* y /api/socket.io/*          | /*, /terreno/* y /uploads/*
+         v                                    v
++-------------------------------+  +-----------------------------+  +-----------------------------+
+|  grupo1_backend               |  |  grupo1_frontend            |  |  grupo1_pwa                 |
+|  Next.js + Socket.IO (:4001)  |  |  Next.js (:3000 dev / :3001)|  |  Next.js Standalone (:7001) |
++-------------------------------+  +-----------------------------+  +-----------------------------+
+   |            |             |             (rewrite /terreno/* -> grupo1_pwa:7001)
+   v            v             v
++------------------+ +------------------+ +------------------------+ +--------------------+
+| grupo1_postgres  | | grupo1_redis     | | grupo1_mailpit (dev)   | | grupo1_clamav      |
+| (:5001 -> :5432) | | (:6001 -> :6379) | | (:9001 / :9101)        | | (:8001 -> :3310)   |
++------------------+ +------------------+ +------------------------+ +--------------------+
+=================================================================================================
+```
+
+- **Punto de Entrada Institucional (Caddy):** En producción ([Caddyfile.production.example](../ciberseguridad/Caddyfile.production.example)), Caddy termina TLS 1.2/1.3, aplica cabeceras de seguridad (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`) y enruta `/api/*` (incluyendo `/api/socket.io/*`) hacia `grupo1_backend:4001` y `/` hacia `grupo1_frontend:3001`. A su vez, `grupo1_frontend` reescribe internamente `/terreno*` hacia `grupo1_pwa:7001` y `/uploads/*` hacia `grupo1_backend:4001`.
+- **Aislamiento por Prefijo y Puertos `*01`:** Todos los servicios operan con prefijo `grupo1_*` y enlazan sus puertos exclusivamente en loopback `127.0.0.1` terminados en `01` (`3001` frontend prod, `4001` backend, `5001` Postgres, `6001` Redis, `7001` PWA, `8001` ClamAV; y `9001`/`9101` Mailpit en desarrollo).
+
+---
+
+## 2. Configuración de Entornos y Gestión de Variables (.env)
+
+Toda la configuración se gestiona mediante variables de entorno bajo los principios de Twelve-Factor App. Cada repositorio (`api/`, `web/`, `web-app/`) provee un `.env.example` que **debe copiarse a `.env`** antes de iniciar el entorno local.
+
+> [!IMPORTANT]
+> **Política `PCG-01` / H-01 para `JWT_SECRET`:**
+> Los archivos `.env.example` dejan `JWT_SECRET=` **vacío** intencionalmente para impedir secretos predeterminados versionados en Git (`obtenerJwtSecret()` en `api/src/lib/config/env.ts` rechaza explícitamente claves < 32 caracteres o secretos legacy). Antes de levantar Docker, es obligatorio generar un secreto único (`openssl rand -base64 48`) y asignarlo con el **mismo valor** en `api/.env`, `web/.env` y `web-app/.env`. En `NODE_ENV=production`, `validarConfiguracionSeguridad()` exige además `DATABASE_URL`, `ALLOWED_ORIGINS` explícito (sin `*`), `REDIS_URL` con contraseña, `MAIL_TRANSPORT=smtp` y `ANTIVIRUS_ENABLED != false`.
+
+### 2.1 Variables del Backend (`sgrai-api`)
+
+```bash
+# Conexión a Base de Datos en host (docker-compose.yml local sobreescribe a grupo1_postgres:5432)
+DATABASE_URL=postgresql://sgrai:sgrai_dev@localhost:5001/sgrai
+
+# Memoria Caché y Mensajería Redis en host (docker-compose.yml local sobreescribe a grupo1_redis:6379)
+REDIS_URL=redis://:sgrai_redis_dev@localhost:6001
+REDIS_PASSWORD=sgrai_redis_dev
+
+# Puerto de Escucha HTTP y WebSockets
+PORT=4001
+NODE_ENV=development
+
+# Seguridad y Firma Criptográfica JWT (OBLIGATORIO, mínimo 32 caracteres)
+JWT_SECRET=<generar-con-openssl-rand-base64-48>
+JWT_EXPIRES_IN=8h
+AUTH_MAX_FAILED_ATTEMPTS=5
+AUTH_LOCKOUT_MINUTES=15
+COOKIE_SECURE=false # Solo desarrollo local HTTP; omitir o fijar true en producción HTTPS
+
+# CORS / CSRF y Alertas (en prod: ALLOWED_ORIGINS=https://sgrai.inf.uach.cl, APP_WEB_URL=https://sgrai.inf.uach.cl)
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:7001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:7001
+TRUSTED_PROXY_HOPS=1
+SECURITY_ALERT_WEBHOOK_URL=
+
+# Antivirus ClamAV (en Docker se sobreescribe a grupo1_clamav:3310, ANTIVIRUS_ENABLED=true, ANTIVIRUS_FAIL_OPEN=false)
+CLAMAV_HOST=127.0.0.1
+CLAMAV_PORT=8001
+ANTIVIRUS_ENABLED=false
+ANTIVIRUS_FAIL_OPEN=true
+
+# Recuperación de Contraseñas y Correo SMTP (en Docker dev apunta a grupo1_mailpit:1025)
+APP_WEB_URL=http://localhost:3000
+PASSWORD_RESET_TOKEN_TTL_MINUTES=30
+PASSWORD_RESET_MAX_REQUESTS=3
+PASSWORD_RESET_WINDOW_MINUTES=15
+MAIL_TRANSPORT=smtp
+SMTP_HOST=localhost
+SMTP_PORT=9101
+SMTP_SECURE=false
+SMTP_FROM=Dirección de Gestión de Riesgos <no-reply@valdivia.cl>
+
+# Variables PostgreSQL local (en servidor se usa POSTGRES_USER=postgres + POSTGRES_APP_USER=sgrai_app)
+POSTGRES_DB=sgrai
+POSTGRES_USER=sgrai
+POSTGRES_PASSWORD=sgrai_dev
+```
+
+### 2.2 Variables de los Frontends (`sgrai-web` y `sgrai-pwa`)
+
+```bash
+# URL base de la API REST y Socket.IO consumidas por el navegador (local: http://localhost:4001; prod: "" same-origin)
+NEXT_PUBLIC_API_URL=http://localhost:4001
+NEXT_PUBLIC_SOCKET_URL=http://localhost:4001
+
+# URLs internas para rewrites Next.js y SSR en host (Docker sobreescribe a http://grupo1_backend:4001 y http://grupo1_pwa:7001)
+INTERNAL_API_URL=http://localhost:4001
+INTERNAL_PWA_URL=http://localhost:7001
+
+# Secreto compartido en servidor (proxy.ts) — DEBE ser idéntico al de api/.env (NUNCA usar NEXT_PUBLIC_)
+JWT_SECRET=<mismo-secreto-que-api/.env>
+
+# Teléfono municipal de emergencias e institucionales (solo sgrai-web)
+NEXT_PUBLIC_EMERGENCY_PHONE="632 288600"
+```
+
+---
+
+## 3. Contenedorización con Docker (Multi-Stage Build Endurecido)
+
+Los tres repositorios implementan compilación multi-etapa sobre `node:24-alpine`, eliminan gestores de paquetes (`npm`, `npx`, `corepack`, `yarn`) en la etapa `runner`, corren bajo usuario no root `nextjs:nodejs` (`UID/GID 1001`) y declaran `HEALTHCHECK` nativo.
+
+### 3.1 Comparativa de Arquitectura de Contenedores
+
+| Característica | `sgrai-api` (`grupo1_backend`) | `sgrai-web` (`grupo1_frontend`) | `sgrai-pwa` (`grupo1_pwa`) |
+|---|---|---|---|
+| **Imagen Base** | `node:24-alpine` | `node:24-alpine` | `node:24-alpine` |
+| **Etapas de Build** | `deps` &rarr; `prod-deps` &rarr; `builder` &rarr; `runner` | `deps` &rarr; `builder` &rarr; `runner` | `deps` &rarr; `builder` &rarr; `runner` |
+| **Punto de Arranque** | Bundle CJS compilado: `node dist/server.cjs` | Servidor standalone: `node server.js` | Servidor standalone: `node server.js` |
+| **Puerto Expuesto** | `4001` (HTTP REST + `/api/socket.io/`) | `3000` (local) / `3001` (servidor) | `7001` (local y servidor, `basePath: /terreno`) |
+| **Build Arguments** | Ninguno (100% en runtime) | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `INTERNAL_API_URL`, `INTERNAL_PWA_URL` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `INTERNAL_API_URL` |
+| **Healthcheck** | `http://127.0.0.1:4001/api/health` | `http://127.0.0.1:3000/` | `http://127.0.0.1:7001/terreno/site.webmanifest` |
+
+### 3.2 Peculiaridades Operativas de Runtime
+- **Backend Híbrido Endurecido (`PCG-08`):** `sgrai-api` compila `src/server.ts` a `dist/server.cjs` con `esbuild`, instala `ffmpeg` en el runner y copia únicamente `prod-deps` (sin `npm`, `npx`, `tsx` ni `src/`). Por esta razón, las migraciones Kysely (`npm run db:migrate`) **no** deben ejecutarse con `docker exec grupo1_backend npx tsx ...`.
+- **Frontends Standalone:** `sgrai-web` y `sgrai-pwa` compilan mediante `output: 'standalone'` en Next.js. Los `rewrites()` (`/api/:path*`, `/uploads/:path*`, `/terreno/:path*`) quedan compilados en `.next/routes-manifest.json` durante `docker build` usando `INTERNAL_API_URL` e `INTERNAL_PWA_URL`.
+
+---
+
+## 4. Orquestación con Docker Compose (Local vs. Producción)
+
+### 4.1 Entorno de Desarrollo Local (`docker-compose.yml`)
+
+```bash
+# 1. Copiar .env.example a .env en los 3 repos y fijar el MISMO JWT_SECRET (openssl rand -base64 48)
+cp api/.env.example api/.env && cp web/.env.example web/.env && cp web-app/.env.example web-app/.env
+
+# 2. Levantar API + infraestructura (PostgreSQL, Redis, Mailpit, ClamAV)
+cd api && docker compose up -d --build
+
+# 3. Ejecutar migraciones y semillas desde el host
+npm run db:migrate && npm run db:seed
+
+# 4. Levantar sgrai-web y sgrai-pwa conectados a red_taller_software
+(cd ../web && docker compose up -d --build) &
+(cd ../web-app && docker compose up -d --build) &
+wait
+```
+
+> [!NOTE]
+> `grupo1_backend` depende de `grupo1_clamav` con `condition: service_started`. En el primer arranque `grupo1_clamav` tarda ~60–120 s en cargar sus firmas; mientras no pase a `healthy`, la carga de adjuntos (`POST /api/evidencia/adjuntos`) rechazará archivos en modo *fail-closed* (`ANTIVIRUS_FAIL_OPEN=false`).
+
+### 4.2 Servidor de Producción On-Premise (`docker-compose.server.yml`)
+En producción, los 3 repositorios consumen imágenes inmutables publicadas en GHCR (exigiendo `IMAGE_TAG` obligatorio sin valor por defecto), enlazan puertos exclusivamente en `127.0.0.1:*01`, habilitan Redis AOF (`--appendonly yes`), inicializan el usuario de mínimo privilegio `sgrai_app` (`./scripts/db/init-least-privilege.sql`) y aplican endurecimiento de contenedores (`cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `read_only: true`, `tmpfs: [/tmp]` en apps):
+
+```bash
+docker network inspect red_taller_software >/dev/null 2>&1 || docker network create red_taller_software
+
+docker compose -f api/docker-compose.server.yml pull
+docker compose -f web/docker-compose.server.yml pull
+docker compose -f web-app/docker-compose.server.yml pull
+
+docker compose -f api/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
+```
+
+---
+
+## 5. Contrato de Interoperabilidad, OpenAPI y Socket.IO
+
+### 5.1 Generación Automática de Tipos en `sgrai-web` y `sgrai-pwa`
+`sgrai-api` expone su especificación OpenAPI 3.0 generada desde Zod en `/openapi.json`.
+- En `sgrai-web`: `npm run generate-api-types` (`openapi-typescript ${API_SPEC_URL:-http://localhost:4001/openapi.json} -o src/types/api-generated.d.ts`).
+- En `sgrai-pwa`: `npm run api:generate` (`openapi-typescript http://localhost:4001/openapi.json -o src/types/api-generated.d.ts`).
+
+> [!IMPORTANT]
+> Cuando `NODE_ENV=production`, `GET /openapi.json` exige sesión autenticada de **Administrador** (`api/src/app/openapi.json/route.ts`). Para regenerar tipos localmente ejecuta `npm run dev` en `api/`.
+
+### 5.2 Canal en Tiempo Real (Socket.IO + Redis Pub/Sub)
+- Ruta unificada en el mismo puerto HTTP de `sgrai-api`: `/api/socket.io/`.
+- Autenticación JWT obligatoria en handshake (`withCredentials: true`, `auth.client`: `web` | `terreno`), recuperación de estado tras microcortes (`2 min`, `skipMiddlewares: false`), acuse `notificacion:ack` y sincronización multi-instancia mediante canal Redis `sgrai:socket-events`.
+
+### 5.3 Resumen de Endpoints de la API REST (89 Rutas / 131 Endpoints HTTP)
+El catálogo completo verificado contra `api/src/app/**/route.ts` se mantiene centralizado en [inventario-rutas.md](../api/inventario-rutas.md):
+
+| Dominio Funcional | Rutas | Endpoints HTTP | Cobertura Principal |
+|---|---|---|---|
+| **Infraestructura y Catálogos** | 3 | 3 | `/api/health`, `/openapi.json`, `/api/catalogos` |
+| **Seguridad y RBAC** | 9 | 14 | Login cookie-first / `bearer`, logout `jti`, recuperación, roles y permisos |
+| **Personal, Patrullas y Cuadrillas** | 8 | 19 | Nómina, ubicación, patrullas verificadoras, estados y cuadrillas |
+| **Recursos Logísticos** | 4 | 7 | Inventario municipal, mapa de mando y recursos en terreno |
+| **Geolocalización y Cuadrantes** | 2 | 2 | Límites GeoJSON y posiciones GPS en vivo |
+| **Incidentes y Avisos Ciudadanos** | 16 | 24 | Avisos, seguimiento, verificación/descarte, duplicados, prioridad, relaciones |
+| **Operaciones Tácticas y Misiones** | 10 | 11 | Despacho, aceptación/rechazo PWA, llegada, reporte, apoyo, hitos, cierre |
+| **Terreno y Evidencia Multimedia** | 4 | 6 | Bandeja pendiente, acuse notificaciones, adjuntos ClamAV, descarga segura |
+| **Puntos Críticos** | 3 | 6 | Catastro georreferenciado, mapa y baja lógica |
+| **Eventos ATP (Prevención, Recuperación, FIBE)** | 18 | 26 | ATP, vínculos, prevención, recuperación, asistencia social y PDF FIBE |
+| **Dashboard y Reportería SENAPRED** | 3 | 4 | Estadísticas estratégicas, borrador y emisión Alfa 37-G |
+| **Configuración y Auditoría del Sistema** | 8 | 11 | `/api/sistema/info`, tipos de afectación, cuadrantes, auditoría y exportación CSV |
+
+---
+
+## 6. Pipeline de Integración y Entrega Continua (CI/CD)
+
+Los tres repositorios (`api/.github/workflows/build.yml`, `web/.github/workflows/build.yml`, `web-app/.github/workflows/build.yml`) ejecutan un pipeline idéntico de dos etapas:
+
+1. **Job `security-and-quality` (`ubuntu-latest`, Node `24.11.1`):**
+   - `npm ci --ignore-scripts`
+   - `npm audit --omit=dev --audit-level=high` (`PCG-08`)
+   - `npm run lint`, `npm run typecheck`, `npm test`
+2. **Job `build` (`needs: security-and-quality`):**
+   - Build local con Docker Buildx (caché GHA) e inyección de build-args en `web` y `web-app`.
+   - Escaneo de vulnerabilidades con **Trivy** (`severity: CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: '1'`).
+   - En push a `main`, `develop` o tags `v*`, publicación en GHCR (`ghcr.io/sgrai-uach/api`, `ghcr.io/sgrai-uach/web`, `ghcr.io/sgrai-uach/web-app`) con `provenance: true` y `sbom: true`.
+- **Política de Tags Inmutables:** Se generan únicamente etiquetas `vX.Y.Z` (semver) y `sha-<short>` (sin tags mutables `latest`, `stable` ni `develop`).
+
+### Procedimiento de Despliegue en Servidor
+```bash
+cd /srv/sgrai
+# 1. Respaldo previo obligatorio
+./api/scripts/ops/backup-db.sh
+# 2. Actualizar IMAGE_TAG=sha-<commit> en .env y descargar/recrear los 3 servicios
+docker compose -f api/docker-compose.server.yml pull && docker compose -f api/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web/docker-compose.server.yml pull && docker compose -f web/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web-app/docker-compose.server.yml pull && docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
+# 3. Ejecutar migraciones desde entorno controlado con Node/tsx y credenciales admin (no dentro de grupo1_backend)
+npm run db:migrate
+```
+
+---
+
+## 7. Operación y Mantenimiento de Base de Datos (PostGIS + Kysely)
+
+### 7.1 Migraciones, Mínimo Privilegio y Semillas
+- **Motor y esquema:** `postgis/postgis:16-3.4-alpine`, SRID 4326 (WGS84), **94 migraciones** Kysely (`001`–`094`).
+- **Mínimo privilegio (`PCG-03`/`PCG-06`):** `api/scripts/db/init-least-privilege.sql` crea `sgrai_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT`, solo DML). `postgres` se reserva para DDL y `npm run db:migrate`.
+- **Semillas (bloqueadas si `NODE_ENV=production`):** `npm run db:seed` (completo), `npm run db:seed:base` (operativo limpio), `npm run db:limites`, flags `--only=<id>`, `--skip=<id>`, `--clean`. Las cuentas demo (`Valdivia2026!`) deben retirarse antes del paso a producción.
+
+### 7.2 Respaldos Cifrados, Verificación Aislada y Retención (`PCG-06` / `PCG-07`)
+- **Respaldo diario (`api/scripts/ops/backup-db.sh`):** Usa `docker exec -i` (sin `-t`), formato custom comprimido (`--format=custom --compress=9 --no-owner --no-acl`), cifrado GPG obligatorio (`REQUIRE_GPG_ENCRYPTION=true`, `BACKUP_GPG_RECIPIENT`), checksum `.sha256`, permisos `600` y rotación de `14` días en `/var/backups/sgrai`.
+- **Verificación aislada (`api/scripts/ops/verify-restore.sh`):** Valida `.sha256`, descifra `.gpg`, levanta un contenedor temporal `postgis/postgis:16-3.4-alpine`, restaura y verifica conteo de tablas antes de destruirlo.
+- **Purga de retención (`api/scripts/ops/purge-retention.sql`):** Elimina `rate_limit_buckets` > 1 día, `jwt_revocados` > 1 día, `token_recuperacion_contrasena` > 7 días y `auditoria_seguridad` > 180 días.
+- **Metas operativas:** **RPO <= 24 horas** · **RTO <= 2 horas**.
+
+---
+
+## 8. Monitoreo, Auditoría, Telemetría y Respuesta a Incidentes (`PCG-09`)
+
+- **Endpoints de salud y diagnóstico:**
+  - `GET /api/health` (público): liveness check para sondas Docker (`{ status: "ok", timestamp }`).
+  - `GET /api/sistema/info` (Administrador / `sistema:configuracion:leer`): verifica conectividad real de PostgreSQL + Redis (`PING`), versión, uptime y conteo operativo.
+- **Auditoría y alertas:** `auditoria_seguridad` + `sanitizarObjetoLog` (redacta credenciales y PII con `[REDACTED]`), alertas `SECURITY_ALERT:<evento>` en `stderr` JSON + webhook `SECURITY_ALERT_WEBHOOK_URL`, exportación CSV en `/api/sistema/auditoria/exportar`.
+- **Respuesta a incidentes (`PCG-09`):** 1) Detección/triaje (0–15 min); 2) Contención (15–30 min: incrementar `token_version`, desactivar cuenta o rotar `JWT_SECRET`); 3) Preservación de evidencia sin exponer PII; 4) Notificación a PCG/DGRD; 5) Recuperación y post-mortem.
+- **Rollback determinista:** Fijar `IMAGE_TAG=sha-<previo>` en `.env` y recrear `grupo1_backend`, `grupo1_frontend` y/o `grupo1_pwa` con `docker compose -f <repo>/docker-compose.server.yml up -d --force-recreate`.
+
+---
+
+## 9. Matrices Consolidadas de Referencia Operativa
+
+### 9.1 Matriz de Servicios y Puertos `*01` en Docker
+
+| Contenedor | Repositorio | Puerto Interno | Puerto Host (`127.0.0.1`) | Red Docker | Propósito |
+|---|---|---|---|---|---|
+| `grupo1_backend` | `sgrai-api` | `4001/TCP` | `4001:4001` | `red_taller_software` | API REST y Socket.IO (`/api/socket.io/`) |
+| `grupo1_frontend` | `sgrai-web` | `3000` (dev) / `3001` (prod) | `3000:3000` (dev) / `3001:3001` (prod) | `red_taller_software` | UI Web, SSR y rewrites a PWA/API |
+| `grupo1_pwa` | `sgrai-pwa` | `7001/TCP` | `7001:7001` | `red_taller_software` | PWA Terreno (`basePath: /terreno`) |
+| `grupo1_postgres` | `sgrai-api` | `5432/TCP` | `5001:5432` | `red_taller_software` | PostgreSQL 16 + PostGIS 3.4 |
+| `grupo1_redis` | `sgrai-api` | `6379/TCP` | `6001:6379` | `red_taller_software` | Caché, rate-limit, revocación y Pub/Sub |
+| `grupo1_clamav` | `sgrai-api` | `3310/TCP` | `8001:3310` | `red_taller_software` | Antivirus de adjuntos (`zINSTREAM`) |
+| `grupo1_mailpit` | `sgrai-api` | `8025, 1025/TCP` | `9001:8025`, `9101:1025` (solo dev) | `red_taller_software` | Captura SMTP local |
+
+### 9.2 Guía Rápida de Mitigación de Incidentes
+
+| Síntoma | Causa Probable | Mitigación Inmediata |
+|---|---|---|
+| **API aborta al arrancar** | `JWT_SECRET` faltante/legacy o falla `validarConfiguracionSeguridad()` en prod. | Verificar `JWT_SECRET` (`>= 32` chars, idéntico en 3 `.env`), `ALLOWED_ORIGINS`, `REDIS_URL` con clave y `MAIL_TRANSPORT=smtp`. |
+| **Adjuntos fallan tras levantar Docker** | `grupo1_clamav` aún cargando firmas (60–120 s). | Esperar estado `healthy`: `docker inspect --format='{{.State.Health.Status}}' grupo1_clamav`. |
+| **`403 CSRF_RECHAZADO`** | `Origin`/`Referer` fuera de `ALLOWED_ORIGINS` o `TRUSTED_PROXY_HOPS`. | Verificar `ALLOWED_ORIGINS=https://sgrai.inf.uach.cl` y cabeceras `X-Forwarded-Host` en Caddy. |
+| **Error `401`/`403` en `/openapi.json`** | En `NODE_ENV=production` exige sesión de Administrador. | Regenerar tipos localmente con `npm run dev` en `api/`. |
+| **Redis no responde** | Servicio detenido o contraseña incorrecta en `REDIS_URL`. | Verificar `REDISCLI_AUTH=<clave> redis-cli ping`; el rate-limit opera con fallback en `rate_limit_buckets` (PostgreSQL). |
+| **Regresión tras despliegue** | Bug en nueva imagen GHCR. | Fijar `IMAGE_TAG=sha-<previo>` en `.env` y ejecutar `docker compose -f <repo>/docker-compose.server.yml up -d --force-recreate`. |

@@ -1,0 +1,75 @@
+@startuml
+title H35 - Notificaciones Tácticas en Tiempo Real y Acuse de Recibo (Patrulla / Cuadrilla)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Patrulla / Cuadrilla" as user
+participant "useTerrenoSocket /\nNotificacionesBanner" as ui
+participant "terrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "SocketGateway\n(Auth JWT + Salas)" as ws
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "PATCH /api/terreno/notificaciones/{id}/estado\nGET /api/terreno/misiones/pendientes" as route
+participant "NotificacionesMisionService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Recepción de notificación táctica vía Socket.io ==
+
+socket -->> ws: Evento emitido al despachar misión\n(salas: patrulla:{id} | cuadrilla:{id})
+ws -->> ui: "mision:asignada"\n{ notificacionId, misionId, codigo, tipoMision,\ntipoUnidad, incidenteCodigo, direccion, prioridad }
+ui --> user: Alerta visual/sonora y tarjeta de nueva misión
+
+== 2. Acuse de recibo técnico automático (RECIBIDA) ==
+
+ui -> service: confirmarNotificacion(notificacionId, "RECIBIDA")
+service -> route: PATCH /api/terreno/notificaciones/{id}/estado\n{ estado: "RECIBIDA" }\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso ('misiones:terreno:verificar' | 'misiones:terreno:ejecutar')
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+else UUID o estado Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: actualizarEstadoNotificacion(id, "RECIBIDA", userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT notificaciones_mision FOR UPDATE
+  alt Notificación no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Pertenece a otra unidad
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Válido (idempotente)
+    biz -> db: UPDATE notificaciones_mision\nSET estado='RECIBIDA', recibida_at=COALESCE(recibida_at, NOW())
+    biz -> db: COMMIT
+    biz -> socket: Emitir "notificacion:trazabilidad_actualizada"\na salas: sala:encargados, encargado, supervisor
+    biz --> route: NotificacionDTO
+    route --> service: 200 OK
+  end
+end
+
+== 3. Acuse de lectura al abrir la misión (LEIDA) ==
+
+user -> ui: Abre la misión pendiente en pantalla
+ui -> service: confirmarNotificacion(notificacionId, "LEIDA")
+service -> route: PATCH /api/terreno/notificaciones/{id}/estado\n{ estado: "LEIDA" }
+route -> db: UPDATE notificaciones_mision\nSET estado='LEIDA', leida_at=COALESCE(leida_at, NOW())
+route -> socket: Emitir "notificacion:trazabilidad_actualizada" (estado: LEIDA)
+route --> service: 200 OK
+
+== 4. Reconciliación tras reconexión offline ==
+
+ui -> service: sincronizarPendientes()
+service -> route: GET /api/terreno/misiones/pendientes
+route -> db: SELECT mision + notificaciones_mision\nWHERE estado IN ('PENDIENTE_ENVIO', 'ENVIADA')
+route --> service: 200 OK (misiones pendientes)
+service --> ui: Emite ACK RECIBIDA por cada notificación recuperada
+
+@enduml

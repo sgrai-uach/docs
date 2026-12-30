@@ -1,0 +1,76 @@
+@startuml
+title H42 - Reporte de Llegada a Terreno por Delegado de Cuadrilla
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Delegado de Cuadrilla" as user
+participant "DetalleMisionPWA" as ui
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/llegada" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Captura GPS con contingencia ==
+
+user -> ui: Clic en "Reportar Llegada a Terreno"
+ui -> ui: Solicita posición GPS al navegador
+alt GPS denegado o timeout
+  ui --> user: Ofrece contingencia usando coordenadas de la misión
+  user -> ui: Confirma uso de coordenadas de contingencia
+end
+ui -> service: reportarLlegada(misionId, { latitud, longitud, observaciones? })
+service -> route: POST /api/misiones/{id}/llegada\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación y registro de hito georreferenciado ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:ejecutar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o coordenadas WGS84 inválidas (Zod)
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: registrarLlegadaTerreno(misionId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Operador no es delegado/integrante de la cuadrilla
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión no está EN_CURSO
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: INSERT INTO mision_hito (mision_id, hito='LLEGADA_TERRENO',\nlatitud, longitud, descripcion, usuario_id, creado_en)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:hito_registrado"\n{ misionId, codigoMision, hito:'LLEGADA_TERRENO',\nlatitud, longitud, registradoPor, registradoEn }\na salas: encargado, sala:encargados, supervisor, mision:{misionId}
+    biz --> route: HitoLlegadaDTO
+    route --> service: 201 Created
+  end
+end
+
+== 3. Actualización en PWA ==
+
+alt 201 Created
+  service --> ui: Llegada registrada
+  ui --> user: Toast "Llegada a terreno registrada"\ny habilita acciones de intervención/cierre
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra alerta
+end
+
+@enduml

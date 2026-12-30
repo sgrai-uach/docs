@@ -1,0 +1,74 @@
+@startuml
+title H44 - Solicitar Apoyo Adicional en Terreno
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-pwa)" #White
+actor "Delegado de Cuadrilla" as user
+participant "ModalSolicitarApoyoPWA" as ui
+participant "misionesTerrenoService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/misiones/{id}/apoyo" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Solicitud de refuerzo desde terreno ==
+
+user -> ui: Clic en "Solicitar Apoyo Adicional"
+ui --> user: Abre formulario (detalleApoyoRequerido,\nrequiereCuadrillaAdicional)
+user -> ui: Ingresa detalle del requerimiento (>= 5 chars) y envía
+ui -> ui: Valida payload con esquema Zod
+ui -> service: solicitarApoyo(misionId, { requiereCuadrillaAdicional, detalleApoyoRequerido })
+service -> route: POST /api/misiones/{id}/apoyo\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+
+== 2. Validación, persistencia y alerta prioritaria ==
+
+route -> guard: Validar JWT, activo=true, token_version, CSRF\ny permiso RBAC 'misiones:terreno:ejecutar'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: solicitarApoyo(misionId, payload, userId)
+  biz -> db: BEGIN
+  biz -> db: SELECT mision FOR UPDATE\nSELECT incidente FOR UPDATE
+
+  alt Misión no existe
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else Operador ajeno a la cuadrilla asignada
+    biz -> db: ROLLBACK
+    biz --> route: 403 Forbidden
+  else Misión no está EN_CURSO o incidente cerrado
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Válido
+    biz -> db: UPDATE incidente SET apoyo_solicitado=true,\nrequiere_cuadrilla_adicional=:req, detalle_apoyo_requerido=:det\nINSERT INTO mision_hito (hito='APOYO_SOLICITADO', descripcion=:det, ...)
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "mision:apoyo_solicitado" (prioridadAlerta:'ALTA')\ny "incidente:actualizado" a salas: encargado, sala:encargados, supervisor
+    biz --> route: ApoyoSolicitadoDTO
+    route --> service: 201 Created
+  end
+end
+
+== 3. Feedback en PWA ==
+
+alt 201 Created
+  service --> ui: Solicitud enviada al Centro de Mando
+  ui --> user: Toast "Solicitud de apoyo enviada" y badge activo
+else Error (400 / 401 / 403 / 404 / 409)
+  service --> ui: Error de dominio
+  ui --> user: Muestra mensaje de error
+end
+
+@enduml

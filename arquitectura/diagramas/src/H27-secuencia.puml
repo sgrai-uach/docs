@@ -1,0 +1,57 @@
+@startuml
+title H27 - Cierre de Sesión Seguro de Funcionarios (Logout)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web / sgrai-pwa)" #White
+actor "Funcionario" as user
+participant "Header / MenuUsuario" as ui
+participant "authService" as service
+participant "SocketClient" as wsClient
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF Guard" as guard
+participant "POST /api/seguridad/logout" as route
+participant "SeguridadService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+participant "Redis\n(Blacklist jti)" as redis
+database "PostgreSQL" as db
+end box
+
+== 1. Solicitud de cierre de sesión ==
+
+user -> ui: Clic en "Cerrar Sesión"
+ui -> service: logout()
+service -> route: POST /api/seguridad/logout\n(Cookie HttpOnly sgrai_auth_token o Authorization: Bearer)
+
+== 2. Validación de sesión y revocación de token (jti) ==
+
+route -> guard: Validar JWT (jti, sub, exp) y guarda CSRF\n(para peticiones con cookie HttpOnly)
+
+alt Token ausente, expirado o CSRF inválido
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service -> service: Limpia estado local y storage de todos modos
+else Sesión válida
+  route -> biz: cerrarSesion(jti, usuarioId, exp, ip, userAgent)
+  biz -> redis: SETEX jwt:revocado:{jti} TTL(exp - now) "1"
+  redis --> biz: OK (o fallback si Redis no disponible)
+
+  biz -> db: INSERT INTO jwt_revocados (jti, usuario_id, expira_en)\nON CONFLICT (jti) DO NOTHING
+  biz -> db: INSERT INTO auditoria_seguridad\n(evento='LOGOUT', usuario_id, exitoso=true, ip, metadata)
+  db --> biz: Persistencia confirmada
+
+  biz --> route: { message: "Sesión cerrada correctamente" }
+  route --> service: 200 OK\nSet-Cookie: sgrai_auth_token=; Max-Age=0; HttpOnly; SameSite=Lax
+end
+
+== 3. Limpieza en cliente y desconexión WebSocket ==
+
+service -> wsClient: socket.disconnect()
+service -> service: Limpia Zustand/Context, localStorage/sessionStorage\ny caché en memoria
+service --> ui: Redirige a /login
+ui --> user: Muestra pantalla de inicio de sesión
+
+@enduml

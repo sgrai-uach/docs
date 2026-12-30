@@ -1,0 +1,80 @@
+@startuml
+title H25 - Derivación de Incidente Resuelto a Asistencia Social (FIBE / DGRD)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "KanbanBoard /\nIncidenteDetalleDrawer" as ui
+participant "ModalDerivarAsistenciaSocial" as modal
+participant "asistenciaSocialService" as service
+participant "useAsistenciaSocialSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/incidentes/{id}/asistencia-social" as route
+participant "AsistenciaSocialService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Habilitación y selección de profesional ==
+
+ui -> ui: Evalúa elegibilidad (estado == RESUELTO &&\n(personasAfectadas > 0 || requiereAsistenciaSocial))
+user -> ui: Clic en "Derivar a Asistencia Social"
+ui -> modal: Abre modal y consulta asistentes disponibles
+modal -> service: obtenerAsistentesDisponibles()
+service -> route: GET /api/personal?rolCodigo=ASISTENTE_SOCIAL&estadoOperativo=disponible
+route --> service: 200 OK (nómina disponible)
+user -> modal: Selecciona asistente social + observaciones\ny confirma derivación
+
+== 2. Solicitud al backend y validaciones ==
+
+modal -> modal: Validar payload con derivarAsistenciaSocialSchema (Zod)
+modal -> service: derivarIncidente(id, { asistenteSocialId, observaciones })
+service -> route: POST /api/incidentes/{id}/asistencia-social\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso 'asistencia_social:crear'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else UUID o payload Zod inválido
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: derivarIncidente(id, payload, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: SELECT incidente FOR UPDATE\nSELECT usuario (asistenteSocialId) FOR UPDATE
+
+  alt Incidente o asistente no existe
+    db --> biz: sin filas
+    biz -> db: ROLLBACK
+    biz --> route: 404 Not Found
+  else No RESUELTO, no elegible, asistente no disponible\no ya en EN_EVALUACION_FIBE / FINALIZADO
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict
+  else Elegible y disponible
+    biz -> db: UPSERT evento_asistencia_social\n(incidente_id, asistente_social_id, estado='ASIGNADO',\ncopia contacto y dirección del incidente)
+    biz -> db: INSERT INTO mision_hito\n(tipo='DERIVACION_ASISTENCIA_SOCIAL')
+    biz -> db: COMMIT
+    biz -> socket: Emitir "asistencia_social:creada"\na salas: asistente_social, encargado,\nsala:encargados, centro_mando
+    biz --> route: { message, accion, data, hito }
+    route --> service: 201 Created / 200 OK
+  end
+end
+
+== 3. Actualización reactiva ==
+
+alt 200 OK / 201 Created
+  service --> modal: Derivación confirmada
+  modal --> user: Toast "Derivación a Asistencia Social"
+  socket -->> wsHook: "asistencia_social:creada"
+  wsHook -> ui: Actualiza chip "Derivado FIBE" en Kanban/Drawer\ny panel de Asistencia Social
+else 400 / 403 / 404 / 409
+  service --> modal: Error de dominio
+  modal --> user: Muestra alerta con motivo
+end
+
+@enduml

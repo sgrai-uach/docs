@@ -1,0 +1,76 @@
+@startuml
+title H29 - Crear Evento Manual de Recuperación
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado de Mando" as user
+participant "RecuperacionModalUI" as view
+participant "useRecuperacionForm" as hook
+participant "recuperacionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nCSRF + verificarPermiso" as guard
+participant "POST /api/eventos-atp/recuperacion" as route
+participant "RecuperacionService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL / PostGIS" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Ingreso de datos y selección de insumos ==
+
+user -> view: Abre modal "Nuevo Evento de Recuperación"
+view -> hook: cargarPatrullasYRecursosDisponibles()
+hook -> service: GET /api/patrullas?estado=DISPONIBLE\nGET /api/recursos
+service --> hook: Patrullas disponibles y stock en bodega
+user -> view: Completa título, sector, punto GPS,\nasigna patrulla e insumos con cantidades
+view -> hook: submitForm(recuperacionData)
+hook -> hook: Pre-validar cantidad <= stockDisponible (Zod)
+
+== 2. Procesamiento backend y transacción atómica ==
+
+hook -> service: crearRecuperacion(payload)
+service -> route: POST /api/eventos-atp/recuperacion\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version,\nguarda CSRF y permiso 'recuperacion:crear'
+
+alt Sesión inválida, CSRF fallido o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+else Datos inválidos (Zod)
+  route --> service: 400 Bad Request
+else Autorizado y válido
+  route -> biz: crearEventoRecuperacion(payload, usuarioId)
+  biz -> db: BEGIN
+  biz -> db: SELECT patrulla_verificadora FOR UPDATE\nSELECT recurso FOR UPDATE
+  alt Patrulla ocupada o stock insuficiente
+    biz -> db: ROLLBACK
+    biz --> route: 409 Conflict (PATRULLA_OCUPADA | STOCK_INSUFICIENTE)
+  else Recursos y patrulla disponibles
+    biz -> db: INSERT INTO recuperacion (codigo, titulo, estado='EN_EJECUCION', ...)
+    biz -> db: INSERT INTO mision (tipo_mision='RECUPERACION', estado='DESPACHADA', ...)
+    biz -> db: INSERT INTO recuperacion_recurso (...)
+    biz -> db: UPDATE patrulla_verificadora SET estado='EN_RECUPERACION'
+    biz -> db: UPDATE recurso SET cantidad_en_uso = cantidad_en_uso + :cant
+    biz -> db: COMMIT
+
+    biz -> socket: Emitir "recuperacion:creada"\na salas: encargado, sala:encargados, supervisor, mapa
+    biz --> route: RecuperacionDTO
+    route --> service: 201 Created
+  end
+end
+
+== 3. Feedback y actualización en mapa ==
+
+alt 409 Conflict / 400 / 403
+  service --> hook: Error
+  hook -> view: Muestra advertencia para reasignar patrulla/stock
+else 201 Created
+  service --> hook: RecuperacionDTO
+  hook -> view: Toast "Evento de recuperación registrado"\ny cierra modal
+  view --> user: Dibuja marcador en Mapa Operativo
+end
+
+@enduml

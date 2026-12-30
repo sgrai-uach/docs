@@ -1,0 +1,82 @@
+@startuml
+title H8 - Editar Características de Recurso
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística" as user
+participant "RecursoEditarModal" as ui
+participant "useRecursoEditForm" as hook
+participant "recursosService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PUT /api/recursos/{id}" as route
+participant "auth.guard & CSRF" as guard
+participant "RecursosService" as svc
+participant "RecursosRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Modificación de recurso ==
+
+user -> ui: Clic en "Editar", modifica nombre, tipo, estado o stock
+ui -> hook: handleSubmit(payload)
+hook -> hook: Validación preliminar con esquema Zod
+
+== 2. Actualización en backend ==
+
+hook -> service: actualizarRecurso(id, payload)
+service -> route: PUT /api/recursos/{id}\n(cookie HttpOnly sgrai_auth_token + X-CSRF-Token)
+route -> guard: Validar JWT HS256, token_version, activo y guarda CSRF
+
+alt Sesión inválida, revocada o CSRF inválido
+  guard --> route: 401 Unauthorized
+  route --> service: 401
+  service --> hook: Error de autenticación
+  hook --> ui: Redirige a login
+else Sesión válida
+  route -> guard: verificarPermiso(usuario, "recursos:editar")
+  alt Sin permiso RBAC
+    guard --> route: 403 Forbidden
+    route --> service: 403
+    service --> hook: Error de permisos
+    hook --> ui: Toast "Sin permisos para editar"
+  else Permiso válido
+    route -> route: Validar UUID y body Zod
+    alt Datos inválidos
+      route --> service: 400 Bad Request
+      service --> hook: Errores de validación
+      hook --> ui: Resalta campos inválidos
+    else Datos válidos
+      route -> svc: actualizar(id, dto)
+      svc -> repo: actualizarRecurso(id, dto)
+      repo -> db: BEGIN
+      repo -> db: SELECT id, activo FROM recurso WHERE id = $1 FOR UPDATE
+      alt Recurso no existe o inactivo
+        db --> repo: sin filas / inactivo
+        repo -> db: ROLLBACK
+        repo --> svc: NotFoundError
+        svc --> route: 404 Not Found
+        route --> service: 404
+        service --> hook: Error 404
+        hook --> ui: Toast "El recurso no existe"
+      else Recurso activo
+        repo -> db: UPDATE recurso SET nombre = $1, tipo = $2, estado = $3,\nstock_total = $4, actualizado_en = CURRENT_TIMESTAMP\nWHERE id = $5 RETURNING *
+        db --> repo: registro actualizado
+        repo -> db: COMMIT
+        repo --> svc: RecursoDTO
+        svc -> socket: emitir "recurso:actualizado" { id, estado, stockDisponible }
+        svc --> route: RecursoDTO
+        route --> service: 200 OK
+        service --> hook: { exito: true, datos }
+        hook --> ui: Cierra modal, refresca tabla y muestra Toast de éxito
+      end
+    end
+  end
+end
+
+@enduml

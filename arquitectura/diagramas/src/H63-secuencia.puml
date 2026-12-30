@@ -1,0 +1,66 @@
+@startuml
+title H63 - Eliminar Evento ATP (Baja Lógica)
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador" as user
+participant "EventosAtpPage" as view
+participant "ModalConfirmarEliminacion" as modal
+participant "eventosAtpService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/eventos-atp/{id}" as route
+participant "auth.guard / RBAC / CSRF" as auth
+participant "EventoAtpService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis\n(sgrai:socket-events)" as socket
+end box
+
+== 1. Solicitud de baja lógica ==
+
+user -> view: Clic en "Eliminar" sobre Evento ATP
+view -> modal: Abre confirmación de baja lógica
+user -> modal: Confirma eliminación
+modal -> service: eliminarEventoAtp(id)
+service -> route: DELETE /api/eventos-atp/{id}\n(Cookie HttpOnly sgrai_auth_token + guarda CSRF)
+
+== 2. Seguridad, validación y transacción ==
+
+route -> auth: Validar guarda CSRF, extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "eventos_atp:eliminar")
+route -> route: Validar UUID {id}
+
+alt Sin sesión, sin permiso, CSRF inválido o UUID inválido
+  route --> service: 401 / 403 / 400
+  service --> modal: Error
+  modal --> user: Muestra mensaje de error
+else Autorizado y UUID válido
+  route -> svc: eliminarEventoAtpService(id, usuarioId)
+  svc -> db: BEGIN; SELECT * FROM evento_atp WHERE id = :id FOR UPDATE
+
+  alt Evento ATP no existe o ya fue eliminado
+    db --> svc: sin filas activas
+    svc -> db: ROLLBACK
+    svc --> route: NotFoundError
+    route --> service: 404 Not Found
+  else Posee entidades activas o restricción de negocio
+    svc -> db: ROLLBACK
+    svc --> route: ConflictError
+    route --> service: 409 Conflict
+  else Baja lógica permitida
+    svc -> db: UPDATE evento_atp SET activo = false,\nactualizado_en = CURRENT_TIMESTAMP WHERE id = :id\nCOMMIT
+    db --> svc: baja confirmada
+    svc -> socket: emitirEventoAtpEliminado(payload)
+    socket --> socket: Publica "evento_atp:eliminado" en sgrai:socket-events
+    svc --> route: Resultado
+    route --> service: 200 OK { message }
+    service --> modal: éxito
+    modal -> view: Remueve evento de la lista activa
+    view --> user: Toast "Evento ATP eliminado"
+  end
+end
+
+@enduml

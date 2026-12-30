@@ -1,0 +1,63 @@
+@startuml
+title H75 - Finalizar y Cerrar Operativo de Recuperación
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "Modal Cerrar Recuperación" as ui
+participant "recuperacionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/eventos-atp/\nrecuperacion/{id}/cerrar" as route
+participant "cerrarRecuperacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Confirmación de cierre y balance de insumos ==
+
+user -> ui: Revisa consumo reportado y remanentes a reintegrar
+user -> ui: Confirma cierre formal del operativo
+
+== 2. Transacción atómica de cierre y restitución ==
+
+ui -> service: cerrarRecuperacion(id, payloadCierre)
+service -> route: POST /api/eventos-atp/recuperacion/{id}/cerrar
+route -> route: extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "recuperacion:cerrar")
+route -> route: RecuperacionIdParamSchema + CerrarRecuperacionInputSchema
+
+alt Sin sesión, sin permiso o datos inválidos
+  route --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Permiso y datos válidos
+  route -> svc: cerrarRecuperacionService(id, data, usuarioId)
+  svc -> db: BEGIN
+  svc -> db: SELECT evento_recuperacion FOR UPDATE
+
+  alt Operativo no existe
+    db --> svc: sin filas
+    svc --> route: NotFoundError
+    route --> service: 404 Not Found
+  else Estado distinto de EN_EJECUCION o consumo > asignado
+    svc --> route: RecuperacionNoCerrableError / ConsumoInvalidoError
+    route --> service: 409 / 400
+  else Operativo EN_EJECUCION válido
+    svc -> db: UPDATE recurso SET stock_disponible += remanente\n(reintegra insumos no consumidos)
+    svc -> db: UPDATE mision SET estado='COMPLETADA',\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: UPDATE patrulla SET estado='DISPONIBLE'\n(si no tiene otras misiones activas)
+    svc -> db: UPDATE evento_recuperacion SET estado='FINALIZADO',\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: COMMIT
+    svc -> socket: emitir "recuperacion:actualizada",\n"recurso:actualizado", "patrulla:actualizada"\n(salas: encargado, mapa)
+    svc --> route: Resultado cierre
+    route --> service: 200 OK { data }
+    service --> ui: Operativo cerrado
+    ui --> user: Actualiza tabla e inventario
+  end
+end
+
+@enduml

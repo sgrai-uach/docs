@@ -1,0 +1,61 @@
+@startuml
+title H85 - Desactivar Patrulla Verificadora
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Administrador / Logística" as user
+participant "Panel Patrullas\nModal Confirmar Baja" as ui
+participant "patrullasService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "DELETE /api/patrullas/{id}" as route
+participant "desactivarPatrullaService\n(patrulla.service)" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Solicitud de desactivación (baja lógica) ==
+
+user -> ui: Clic en "Desactivar patrulla" y confirma
+ui -> service: desactivarPatrulla(id)
+service -> route: DELETE /api/patrullas/{id}\n(Cookie sgrai_auth_token o Bearer)
+route -> route: extraerUsuarioId(req) + PatrullaIdParamSchema
+
+alt Sin sesión o UUID inválido
+  route --> service: 401 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Válido
+  route -> svc: desactivarPatrullaService(id, usuarioId)
+  svc -> svc: Verifica permiso RBAC ("recursos:eliminar" / Admin)
+  alt Sin permiso RBAC
+    svc --> route: ForbiddenError
+    route --> service: 403 Forbidden
+  else Autorizado
+    svc -> db: BEGIN
+    svc -> db: SELECT patrulla FOR UPDATE
+
+    alt Patrulla no existe o ya inactiva
+      svc --> route: NotFoundError
+      route --> service: 404 Not Found
+    else Patrulla en verificación / misión activa
+      svc --> route: ConflictError
+      route --> service: 409 Conflict
+    else Baja lógica permitida
+      svc -> db: UPDATE patrulla SET activo=false,\nestado='NO_DISPONIBLE', actualizado_en=CURRENT_TIMESTAMP
+      svc -> db: Libera personal verificador y vehículo asignado
+      svc -> db: COMMIT
+      svc -> socket: emitir "patrulla:actualizada"\n(salas: encargado, logistica)
+      svc --> route: resultado baja
+      route --> service: 200 OK
+      service --> ui: Patrulla desactivada
+      ui --> user: Remueve de patrullas activas
+    end
+  end
+end
+
+@enduml

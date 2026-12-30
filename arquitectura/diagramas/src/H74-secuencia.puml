@@ -1,0 +1,71 @@
+@startuml
+title H74 - Editar Planificación y Recursos de Operativo de Recuperación
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "Modal Editar / Asignar\nOperativo Recuperación" as ui
+participant "recuperacionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/eventos-atp/\nrecuperacion/{id}" as routePatch
+participant "POST /api/eventos-atp/\nrecuperacion/{id}/asignar" as routeAsignar
+participant "editarEventoRecuperacionService /\nasignarRecursosRecuperacionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Edición de planificación, fecha estimada o insumos ==
+
+user -> ui: Modifica descripción, fecha estimada, insumos o patrulla
+ui -> service: editarRecuperacion(id, payload)
+service -> routePatch: PATCH /api/eventos-atp/recuperacion/{id}
+routePatch -> routePatch: extraerUsuarioId + validarAccesoRoles(\n["recuperacion:crear", "recuperacion:editar"])
+routePatch -> routePatch: RecuperacionIdParamSchema + EditarEventoRecuperacionInputSchema
+
+alt Sin permiso, UUID o datos inválidos
+  routePatch --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Muestra error de validación
+else Válido
+  routePatch -> svc: editarEventoRecuperacionService(id, data, usuarioId)
+  svc -> db: BEGIN
+  svc -> db: SELECT evento_recuperacion FOR UPDATE
+
+  alt No existe / no editable / stock insuficiente / patrulla ocupada
+    svc --> routePatch: NotFoundError / ConflictError / BadRequestError
+    routePatch --> service: 404 / 409 / 400
+  else Operativo editable
+    svc -> db: UPDATE evento_recuperacion, ajusta recurso (stock)\ny asigna/reasigna patrulla + mision si aplica
+    svc -> db: COMMIT
+    svc -> socket: emitir "recuperacion:actualizada" / "recurso:actualizado"\n(salas: encargado, mapa)
+    svc --> routePatch: operativoActualizado
+    routePatch --> service: 200 OK
+    service --> ui: Operativo actualizado
+    ui --> user: Toast de cambios guardados
+  end
+end
+
+== 2. Asignación de patrulla e insumos (si estaba pendiente) ==
+
+user -> ui: Asigna patrulla verificadora e insumos a operativo
+ui -> service: asignarRecursosRecuperacion(id, payload)
+service -> routeAsignar: POST /api/eventos-atp/recuperacion/{id}/asignar
+routeAsignar -> routeAsignar: extraerUsuarioId + verificarPermiso("misiones:asignar")
+routeAsignar -> routeAsignar: AsignarRecursosRecuperacionInputSchema
+
+alt Error de permisos, stock o estado
+  routeAsignar --> service: 400 / 401 / 403 / 404 / 409
+else Válido
+  routeAsignar -> svc: asignarRecursosRecuperacionService(id, data, usuarioId)
+  svc -> db: BEGIN / FOR UPDATE patrulla y recurso / INSERT mision / COMMIT
+  svc -> socket: emitir "recuperacion:actualizada", "mision:asignada"
+  svc --> routeAsignar: asignacionRealizada
+  routeAsignar --> service: 200 OK
+end
+
+@enduml

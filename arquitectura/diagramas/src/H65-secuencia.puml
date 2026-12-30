@@ -1,0 +1,109 @@
+@startuml
+title H65 - Recuperación y Restablecimiento de Contraseña
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Funcionario" as user
+participant "Vista Recuperar\n/recuperar-contrasena" as uiReq
+participant "Vista Restablecer\n/restablecer-contrasena" as uiReset
+participant "seguridadService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/seguridad/\nrecuperar-contrasena" as routeReq
+participant "POST /api/seguridad/\nrestablecer-contrasena" as routeReset
+participant "RecuperacionContrasenaService" as svc
+participant "RecuperacionContrasenaRepository" as repo
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+database "Redis" as redis
+participant "EmailSender (SMTP)" as mail
+end box
+
+== 1. Solicitud de enlace de recuperación ==
+
+user -> uiReq: Ingresa correo institucional o RUT
+uiReq -> service: solicitarRecuperacion(identificador)
+service -> routeReq: POST /api/seguridad/recuperar-contrasena\n{ identificador }
+routeReq -> redis: verificarRateLimit("reset-req:ip:" + ip, 5, 900s)
+
+alt Límite de tasa excedido
+  redis --> routeReq: permitido = false
+  routeReq --> service: 429 Too Many Requests\n(Retry-After)
+  service --> uiReq: Error de tasa
+  uiReq --> user: Mensaje de espera
+else Dentro del límite
+  routeReq -> routeReq: RecuperarContrasenaRequestSchema.safeParse(body)
+  alt Datos inválidos
+    routeReq --> service: 400 Bad Request
+    service --> uiReq: Error de validación
+    uiReq --> user: Mensaje de formato inválido
+  else Datos válidos
+    routeReq -> svc: solicitarRecuperacion(data)
+    svc -> db: SELECT usuario WHERE email/rut AND activo
+    alt Usuario no existe, inactivo o excede tasa por usuario
+      svc --> routeReq: 200 OK (mensaje genérico anti-enumeración)
+      routeReq --> service: 200 OK
+    else Usuario válido y dentro de límite
+      svc -> svc: Genera token plano (32B base64url)\ny calcula hash SHA-256
+      svc -> repo: crearTokenInvalidandoPrevios(usuarioId, tokenHash, expiraEn)
+      repo -> db: BEGIN
+      repo -> db: UPDATE token_recuperacion_contrasena\nSET usado_en = CURRENT_TIMESTAMP\nWHERE usuario_id = id AND usado_en IS NULL
+      repo -> db: INSERT INTO token_recuperacion_contrasena\n(usuario_id, token_hash, expira_en)
+      repo -> db: COMMIT
+      svc -> mail: send(email, enlaceRecuperacion?token=...) [async]
+      svc --> routeReq: 200 OK (mensaje genérico)
+      routeReq --> service: 200 OK
+    end
+    service --> uiReq: Confirmación
+    uiReq --> user: "Si el identificador corresponde a una cuenta registrada..."
+  end
+end
+
+== 2. Restablecimiento de contraseña ==
+
+user -> uiReset: Abre enlace con ?token=... e ingresa nuevaPassword
+uiReset -> service: restablecerContrasena(token, nuevaPassword)
+service -> routeReset: POST /api/seguridad/restablecer-contrasena\n{ token, nuevaPassword }
+routeReset -> redis: verificarRateLimit("reset-confirm:ip:" + ip, 5, 900s)
+
+alt Límite de tasa excedido
+  redis --> routeReset: permitido = false
+  routeReset --> service: 429 Too Many Requests
+  service --> uiReset: Error de tasa
+  uiReset --> user: Mensaje de espera
+else Dentro del límite
+  routeReset -> routeReset: RestablecerContrasenaRequestSchema.safeParse(body)
+  alt Esquema inválido
+    routeReset --> service: 400 Bad Request
+    service --> uiReset: Error de validación
+    uiReset --> user: Requisitos de contraseña
+  else Esquema válido
+    routeReset -> svc: restablecerContrasena(data)
+    svc -> svc: Calcula SHA-256(token)
+    svc -> db: SELECT token_recuperacion_contrasena\nJOIN usuario WHERE token_hash = hash
+
+    alt Token inexistente, usado, expirado, usuario inactivo\no nuevaPassword igual a la actual
+      svc --> routeReset: BadRequestError
+      routeReset --> service: 400 Bad Request
+      service --> uiReset: Token inválido o contraseña repetida
+      uiReset --> user: Error en restablecimiento
+    else Token válido
+      svc -> svc: bcrypt.hash(nuevaPassword, rounds=12)
+      svc -> repo: consumirTokenYRestablecerContrasena(tokenId, usuarioId, hash)
+      repo -> db: BEGIN
+      repo -> db: UPDATE token_recuperacion_contrasena\nSET usado_en = CURRENT_TIMESTAMP\nWHERE id = tokenId AND usado_en IS NULL
+      repo -> db: UPDATE usuario\nSET password_hash = hash,\ntoken_version = token_version + 1,\nintentos_fallidos = 0,\nbloqueado_hasta = NULL
+      repo -> db: COMMIT
+      svc -> db: registrarAuditoriaSeguridad("PASSWORD_RESTABLECIDA")
+      svc --> routeReset: 200 OK
+      routeReset --> service: 200 OK
+      service --> uiReset: Éxito
+      uiReset --> user: Redirección a /login
+    end
+  end
+end
+
+@enduml

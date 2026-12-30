@@ -1,0 +1,58 @@
+@startuml
+title H23 - Línea de Tiempo (Timeline) de la Misión
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado / Supervisor" as user
+participant "MisionDetalleModal /\nTimelineHitos" as ui
+participant "misionesService\n(openapi-fetch)" as service
+participant "useMisionSocket" as wsHook
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "auth.guard +\nverificarPermiso" as guard
+participant "GET /api/misiones/{id}/hitos" as route
+participant "MisionesService" as biz
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Consulta de bitácora cronológica ==
+
+user -> ui: Abre pestaña "Línea de Tiempo" de la misión
+ui -> service: obtenerHitosMision(misionId)
+service -> route: GET /api/misiones/{id}/hitos\n(Cookie HttpOnly sgrai_auth_token / Bearer)
+route -> guard: Validar JWT, activo=true, token_version\ny permiso RBAC (misiones:leer)
+
+alt Sesión inválida o sin permiso
+  guard --> route: 401 Unauthorized / 403 Forbidden
+  route --> service: Error HTTP
+  service --> ui: Muestra mensaje de error
+else UUID v4 inválido
+  route --> service: 400 Bad Request
+else Autorizado
+  route -> biz: listarHitos(misionId)
+  biz -> db: SELECT id FROM mision WHERE id = :misionId
+  alt Misión no existe
+    db --> biz: sin filas
+    biz --> route: 404 Not Found
+  else Misión existe
+    biz -> db: SELECT mh.*, u.nombres, u.apellidos\nFROM mision_hito mh\nLEFT JOIN usuario u ON u.id = mh.usuario_id\nWHERE mh.mision_id = :misionId\nORDER BY mh.creado_en ASC, mh.id ASC
+    db --> biz: Filas de mision_hito (o [] si sin hitos)
+    biz -> biz: Formatea fechas en America/Santiago\ny proyecta coordenadas GPS
+    biz --> route: { data: hitos[] }
+    route --> service: 200 OK
+    service --> ui: Renderiza timeline vertical cronológico\n(o estado vacío fiel a BD)
+  end
+end
+
+== 2. Actualización en tiempo real ante nuevos hitos ==
+
+wsHook -> socket: Suscripción a salas:\nencargado, sala:encargados, supervisor, mision:{id}
+socket -->> wsHook: "mision:hito_registrado"\n{ misionId, hito, descripcion, latitud, longitud,\nregistradoPor, registradoEn, nuevoEstadoMision }
+wsHook -> ui: Inserta nuevo hito al final del timeline\ny actualiza estado de la misión
+
+@enduml

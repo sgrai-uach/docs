@@ -1,0 +1,63 @@
+@startuml
+title H78 - Finalizar y Cerrar Evento de Prevención
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "Modal Cerrar Prevención" as ui
+participant "prevencionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "POST /api/eventos-atp/\nprevencion/{id}/cerrar" as route
+participant "cerrarEventoPrevencionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Confirmación de cierre del evento preventivo ==
+
+user -> ui: Verifica retorno de herramientas e insumos consumidos
+user -> ui: Confirma finalización del evento de prevención
+
+== 2. Transacción atómica de cierre y restitución ==
+
+ui -> service: cerrarEventoPrevencion(id, payloadCierre)
+service -> route: POST /api/eventos-atp/prevencion/{id}/cerrar
+route -> route: extraerUsuarioId(req)\n+ verificarPermiso(usuarioId, "prevencion:eventos:cerrar")
+route -> route: EventoPrevencionIdParamSchema + CerrarEventoPrevencionInputSchema
+
+alt Sin sesión, sin permiso o payload inválido
+  route --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Mensaje de error
+else Permiso y payload válidos
+  route -> svc: cerrarEventoPrevencionService(id, data, usuarioId)
+  svc -> db: BEGIN
+  svc -> db: SELECT evento_prevencion FOR UPDATE
+
+  alt Evento no existe
+    db --> svc: sin filas
+    svc --> route: NotFoundError
+    route --> service: 404 Not Found
+  else Estado distinto de EN_EJECUCION o consumo inválido
+    svc --> route: EventoPrevencionNoCerrableError / ConsumoInvalidoError
+    route --> service: 409 / 400
+  else Evento EN_EJECUCION válido
+    svc -> db: UPDATE recurso (restituye herramientas y remanentes)
+    svc -> db: UPDATE mision SET estado='COMPLETADA',\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: UPDATE patrulla / cuadrilla SET estado='DISPONIBLE'
+    svc -> db: UPDATE evento_prevencion SET estado='FINALIZADO',\nfecha_cierre=CURRENT_TIMESTAMP
+    svc -> db: COMMIT
+    svc -> socket: emitir "prevencion:actualizada", "recurso:actualizado",\n"patrulla:actualizada" (salas: encargado, mapa)
+    svc --> route: Resultado cierre
+    route --> service: 200 OK { data }
+    service --> ui: Evento preventivo finalizado
+    ui --> user: Actualiza tablero e inventario
+  end
+end
+
+@enduml

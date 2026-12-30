@@ -1,0 +1,71 @@
+@startuml
+title H77 - Editar Evento de Prevención y Recursos Asignados
+skinparam maxMessageSize 250
+
+box "Frontend (sgrai-web)" #White
+actor "Encargado" as user
+participant "Modal Editar / Asignar\nEvento Prevención" as ui
+participant "prevencionService" as service
+end box
+
+box "Backend (sgrai-api)" #LightGoldenRodYellow
+participant "PATCH /api/eventos-atp/\nprevencion/{id}" as routePatch
+participant "POST /api/eventos-atp/\nprevencion/{id}/recursos" as routeRec
+participant "editarEventoPrevencionService /\nasignarRecursosPrevencionService" as svc
+end box
+
+box "Infraestructura" #F0F8FF
+database "PostgreSQL" as db
+participant "Socket.io / Redis" as socket
+end box
+
+== 1. Edición de planificación y materiales ==
+
+user -> ui: Modifica nombre, tareas, prioridad,\nfecha estimada o recursos materiales
+ui -> service: editarEventoPrevencion(id, payload)
+service -> routePatch: PATCH /api/eventos-atp/prevencion/{id}
+routePatch -> routePatch: extraerUsuarioId + validarAccesoRoles(["prevencion:eventos:crear"])
+routePatch -> routePatch: EventoPrevencionIdParamSchema + EditarEventoPrevencionInputSchema
+
+alt Sin sesión, sin permiso o datos inválidos
+  routePatch --> service: 401 / 403 / 400
+  service --> ui: Error
+  ui --> user: Muestra detalle del error
+else Autorizado y válido
+  routePatch -> svc: editarEventoPrevencionService(id, data, usuarioId)
+  svc -> db: BEGIN
+  svc -> db: SELECT evento_prevencion FOR UPDATE
+
+  alt No existe / no editable / stock insuficiente
+    svc --> routePatch: NotFoundError / ConflictError / BadRequestError
+    routePatch --> service: 404 / 409 / 400
+  else Editable
+    svc -> db: UPDATE evento_prevencion\ny ajusta inventario en tabla recurso
+    svc -> db: COMMIT
+    svc -> socket: emitir "prevencion:actualizada", "recurso:actualizado"\n(salas: encargado, mapa)
+    svc --> routePatch: eventoActualizado
+    routePatch --> service: 200 OK
+    service --> ui: Cambios guardados
+    ui --> user: Toast de confirmación
+  end
+end
+
+== 2. Asignación de patrulla e insumos (despliegue) ==
+
+user -> ui: Asigna patrulla verificadora y recursos al evento
+ui -> service: asignarRecursosPrevencion(id, payload)
+service -> routeRec: POST /api/eventos-atp/prevencion/{id}/recursos
+routeRec -> routeRec: extraerUsuarioId + validarAccesoRoles(["misiones:asignar"])
+routeRec -> routeRec: AsignarRecursosPrevencionInputSchema
+
+alt Error de validación, permisos o disponibilidad
+  routeRec --> service: 400 / 401 / 403 / 404 / 409
+else Válido
+  routeRec -> svc: asignarRecursosPrevencionService(id, data, autenticadoId)
+  svc -> db: BEGIN / FOR UPDATE patrulla y recurso / INSERT mision / COMMIT
+  svc -> socket: emitir "prevencion:actualizada", "mision:asignada", "patrulla:actualizada"
+  svc --> routeRec: resultado asignación
+  routeRec --> service: 200 OK / 201 Created
+end
+
+@enduml
