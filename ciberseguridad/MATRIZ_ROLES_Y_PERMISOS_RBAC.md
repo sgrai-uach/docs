@@ -36,7 +36,17 @@
 - **Roles por Cuadrante (`es_global = false`):** `LIDER_CUADRANTE`, `PATRULLA_VERIFICADORA`, `CAPATAZ_CUADRILLA`, `BRIGADISTA`, `ASISTENTE_SOCIAL` y roles personalizados no globales. Los funcionarios con cuadrante asignado inician sus listados operativos, de monitoreo y administración filtrados por su cuadrante por defecto, pudiendo cambiar o limpiar el filtro manualmente para consultar otros cuadrantes.
 - **Configuración y edición:** Al crear un rol (`POST /api/seguridad/roles`) se define `esGlobal`. En roles personalizados (`es_sistema = false`) puede modificarse mediante `PATCH /api/seguridad/roles/{id}` (los roles de sistema retornan `403`). Si un usuario cambia de rol global a no global, debe seleccionarse obligatoriamente un cuadrante.
 
-## 3. Controles de Aislamiento Horizontal (Anti-IDOR) y Enmascaramiento
+## 4. Controles de Aislamiento Horizontal (Anti-IDOR), Titularidad por Expediente y Enmascaramiento
+
+La autorización por usuario, operación y expediente se centraliza en `api/src/modules/seguridad/expediente-auth.service.ts` (`PCG-03`), con auditoría de lecturas/descargas sensibles y de toda denegación (`403`):
+
+| Expediente / Recurso | Perfiles Globales (`ADMIN`, `ENCARGADO`, `SUPERVISOR`) | `LIDER_CUADRANTE` (`es_global=false`) | `ASISTENTE_SOCIAL` | `PATRULLA_VERIFICADORA`, `CAPATAZ_CUADRILLA`, `BRIGADISTA` (`soloTerreno=true`) |
+|---|---|---|---|---|
+| **Incidentes y Relaciones** | Acceso según permiso (`incidentes:leer` / `kanban`) | Solo incidentes de su `cuadrante_id` | Casos vinculados | Solo incidentes de su misión asignada |
+| **Misiones e Hitos** | Acceso según permiso (`misiones:leer` / `asignar`) | Solo misiones de su `cuadrante_id` | No aplica | Solo misiones de su patrulla/cuadrilla |
+| **Evidencias y Adjuntos (`/api/evidencia/adjuntos`, `/uploads/evidencia/[filename]`)** | Acceso completo + auditoría `ADJUNTO_DESCARGADO` | Solo evidencias de su `cuadrante_id` + auditoría | Solo evidencias de incidentes con caso social asignado + auditoría | Solo evidencias de incidentes/reportes de su unidad + auditoría |
+| **Fichas FIBE y PDF (`/fibe/pdf`)** | Acceso según permiso + auditoría `FIBE_PDF_EXPORTADA` | No aplica | Solo casos donde `asistente_social_id = actor.id` + auditoría | No aplica |
+| **Personal (`/api/personal/[id]`)** | Lectura/gestión (escalada `ADMIN` bloqueada sin `seguridad:roles:gestionar`) | Solo personal de su `cuadrante_id` | No aplica | No aplica |
 
 1. **Aislamiento de Terreno (`terreno-scope.service.ts`) y Elegibilidad por Permisos:**
    - El acceso a `sgrai-pwa` (`/terreno`) y el aislamiento horizontal no dependen de nombres o códigos de rol hardcodeados, sino de los permisos efectivos del usuario (`evaluarCapacidadesTerreno()` y `terreno:app:acceder`).

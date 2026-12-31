@@ -1,6 +1,6 @@
 # Inventario Completo de Rutas HTTP (`sgrai-api`)
 
-**Total:** 89 rutas (`route.ts`) / 131 endpoints HTTP bajo `api/src/app/` — verificado contra el código fuente vigente.
+**Total:** 101 rutas (`route.ts`) / 144 operaciones HTTP activas bajo `api/src/app/` (incluyendo `GET /api/reportes/senapred/alfa37g` deshabilitado con `405 Method Not Allowed`). Ver también [MATRIZ_RUTAS_Y_EGRESS.md](../ciberseguridad/MATRIZ_RUTAS_Y_EGRESS.md) para detalle de permisos RBAC, aislamiento y cuotas por ruta.
 
 > [!NOTE]
 > Todos los endpoints protegidos requieren autenticación vía cookie `HttpOnly` aislada por portal (`sgrai_auth_token` para `sgrai-web` con `X-Auth-Client: web`, o `sgrai_terreno_auth_token` para `sgrai-pwa` con `X-Auth-Client: terreno`) o cabecera `Authorization: Bearer <jwt>` (clientes no-navegador con `X-Auth-Mode: bearer`), además de verificación RBAC y guarda CSRF en métodos mutables con cookie.

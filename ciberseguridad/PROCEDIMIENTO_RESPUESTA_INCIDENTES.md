@@ -1,36 +1,49 @@
-# Procedimiento de Monitoreo, Alertas y Respuesta a Incidentes (`PCG-09`)
+# Procedimiento de Detección, Monitoreo y Respuesta a Incidentes (`PCG-09`)
 
-## 1. Registro de Auditoría y Protección de Logs
-
-- **Tabla en PostgreSQL:** `auditoria_seguridad` (creada en migración `081`).
-- **Módulo emisor:** `api/src/lib/logging/security-logger.ts`.
-- **Eventos registrados:** `LOGIN_EXITOSO`, `LOGIN_FALLIDO`, `LOGIN_BLOQUEADO`, `CUENTA_BLOQUEADA_FUERZA_BRUTA`, `LOGIN_RATE_LIMIT_EXCEDIDO`, `ACCESO_DENEGADO_RBAC`, `CSRF_RECHAZADO`, `SOCKET_SALA_DENEGADA`, `EMPLEADO_DESACTIVADO`, `PERMISOS_ROL_ACTUALIZADOS`, `AUTH_DB_CHECK_ERROR`, `AUDIT_DB_WRITE_ERROR`.
-- **Redacción automática (`sanitizarObjetoLog`):** Redacta con `[REDACTED]` credenciales (`password`, `token`, `secret`, `authorization`, `cookie`, `jwt`, `smtp_pass`) y datos personales (`rut`, `telefono`, `fono`, `email`, `correo`, `direccion`, `domicilio`, `fibe`, `informante_nombre`, `informanteNombre`).
-- **Alertas en tiempo real:** Los eventos `HIGH` y `CRITICAL` emiten `SECURITY_ALERT:<evento>` en `stderr` JSON estructurado y notifican vía HTTP POST best-effort si `SECURITY_ALERT_WEBHOOK_URL` está configurado.
+**Versión:** `1.0.0` · **Control:** `PCG-09` (Detección y Respuesta) · **Módulos:** `security-logger.ts`, `anomaly-detector.ts`, `verify-file-integrity.sh`.
 
 ---
 
-## 2. Flujo de Respuesta ante Incidentes (§9 del Protocolo PCG-CIB-001)
-
-1. **Detección y Triaje (0–15 min):** Identificar la alerta en logs JSON, `auditoria_seguridad` o webhook. Clasificar impacto (confidencialidad, integridad, disponibilidad).
-2. **Contención Inmediata (15–30 min):**
-   - Revocar sesiones comprometidas incrementando `usuario.token_version` o desactivando la cuenta (`activo = false`).
-   - Si hay exposición masiva, rotar `JWT_SECRET` (invalida todos los JWT activos al instante), credenciales de BD/Redis/SMTP y aislar el servicio afectado.
-   - Bloquear IP/origen en Caddy/firewall si corresponde.
-3. **Preservación de Evidencia:** Exportar registros de `auditoria_seguridad`, logs de Caddy y contenedores **sin difundir secretos ni PII**.
-4. **Notificación Obligatoria:** Informar de inmediato a la **Jefatura de PCG**, al **funcionario responsable DGRD** y, si involucra datos personales (Ley 21.719) o incidentes mayores (Ley 21.663), coordinar con las áreas jurídicas municipales.
-5. **Recuperación y Post-Mortem:** Restaurar desde respaldo verificado si hubo alteración, aplicar parche, ejecutar pruebas `PCG-10A` y documentar causa raíz.
+## 1. Arquitectura de Auditoría y Protección de Registros
+- **Campos obligatorios:** Todo evento en `auditoria_seguridad` registra **actor** (`usuario_id`, `ip`), **evento** (`evento`, `modulo`, `accion`), **objeto** (`entidad_tipo`, `entidad_id`, `entidad_nombre`, `ruta`), **hora** (`creado_en`) y **resultado** (`codigo_http`, `severidad`).
+- **Redacción PII/Secretos:** `sanitizarObjetoLog` y `redactarValoresSensiblesTexto` redactan claves sensibles y patrones JWT/Bearer/RUT/email antes de escribir en consola o BD.
+- **Inmutabilidad (*append-only*):** El rol `sgrai_app` tiene exclusivamente `SELECT, INSERT` sobre `auditoria_seguridad`, `auditoria_exportacion_reporte`, `log_cambios_usuarios`, `mision_hito` y `reporte_terreno` (`init-least-privilege.sql`). Además, `006_integridad_auditoria.ts` impide `ON DELETE CASCADE` en `log_cambios_usuarios`.
 
 ---
 
-## 3. Plantilla de Registro de Incidente / Simulacro
+## 2. Detección de Anomalías, Alertas e Integridad de Archivos (FIM)
 
-```markdown
-- **ID Incidente / Simulacro:** INC-SEG-YYYY-NNN
-- **Fecha/Hora detección y contención:** YYYY-MM-DD HH:MM UTC
-- **Sistema / Versión afectada:** sgrai-api / sgrai-web / sgrai-pwa (commit)
-- **Alcance y datos posiblemente afectados:** ...
-- **Acciones de contención aplicadas:** (revocación, rotación, bloqueo)
-- **Notificaciones realizadas:** PCG / DGRD / Jurídica
-- **Lecciones aprendidas:** ...
-```
+| Regla / Disparador | Umbral / Condición | Severidad / Evento Emitido | Canal de Notificación |
+|---|---|---|---|
+| **Ráfaga de accesos denegados** (`401`/`403`/IDOR/CSRF) | >= 10 eventos por IP/actor en 5 min | `CRITICAL` (`ANOMALIA_ACCESOS_DENEGADOS`) | `console.error` JSON + Webhook HTTPS HMAC |
+| **Tasa creciente de errores 5xx** | >= 20 errores 5xx en 5 min | `CRITICAL` (`ANOMALIA_ERRORES_5XX`) | `console.error` JSON + Webhook HTTPS HMAC |
+| **Cambios de privilegios / bajas / bloqueos** | `PERMISOS_ROL_ACTUALIZADOS`, `ROL_ELIMINADO`, `USUARIO_ROL_CAMBIADO`, `EMPLEADO_DESACTIVADO`, `CUENTA_BLOQUEADA_FUERZA_BRUTA`, `MALWARE_DETECTADO` | `HIGH` / `CRITICAL` | `console.error` JSON + Webhook HTTPS HMAC |
+| **Integridad de archivos críticos (FIM)** | `verify-file-integrity.sh --check` (cron horario/diario) | Exit code `2` + alerta | Cron / operador / Webhook |
+
+- **Autenticación y resiliencia de Webhook:** `SECURITY_ALERT_WEBHOOK_URL` exige `https://` y bloquea IPs privadas/loopback/metadata; firma cada payload con `X-SGRAI-Signature-256` (`HMAC-SHA256` vía `SECURITY_ALERT_WEBHOOK_SECRET`), realiza 1 reintento y registra `SECURITY_ALERT_WEBHOOK_FAILED` si no se logra entrega.
+
+---
+
+## 3. Flujo de Respuesta ante Incidentes (5 Fases)
+1. **Detección y Triaje (<= 15 min):** Recepción de alerta `HIGH`/`CRITICAL`, correlación en `GET /api/sistema/auditoria` por `usuarioId`/`ip`/`ruta`.
+2. **Contención (<= 30 min):** Revocación de sesión (`token_version + 1` o rotación `JWT_SECRET` sin `JWT_SECRET_PREVIOUS`), bloqueo de IP en reverse proxy/Caddy y aislamiento de cuenta comprometida.
+3. **Erradicación:** Parche de causa raíz, limpieza de archivos maliciosos o rotación completa de credenciales (`PROCEDIMIENTO_ROTACION_SECRETOS_Y_SESIONES.md`).
+4. **Recuperación:** Validación de `/api/health`, `verify-file-integrity.sh --check` y restauración verificada si hubo alteración de datos.
+5. **Lecciones Aprendidas:** Acta de cierre con cronología, impacto y actualización de pruebas de regresión.
+
+---
+
+## 4. Guía de Simulacro Controlado y Registro de Acuse
+
+### Escenarios Recomendados (Semestral)
+1. **Simulacro A — Ráfaga 403 / IDOR:** Ejecutar 10 peticiones no autorizadas en < 5 min con identidad sintética y verificar emisión + recepción y acuse de `SECURITY_ALERT:ANOMALIA_ACCESOS_DENEGADOS`.
+2. **Simulacro B — Alteración de Archivo Crítico:** Modificar un archivo de prueba monitoreado por `verify-file-integrity.sh` y verificar detección inmediata.
+
+### Plantilla de Registro de Simulacro
+| Campo | Valor |
+|---|---|
+| **Fecha / Hora Inicio y Fin** | `____-__-__ __:__` -> `__:__` |
+| **Escenario Ejecutado** | `[ ] Simulacro A (Anomalía 403)  [ ] Simulacro B (FIM)` |
+| **Hora de Recepción y Acuse en Monitoreo** | `__:__` (Tiempo de respuesta: `___ min`) |
+| **Responsables Participantes** | ________________________ |
+| **Medidas Adoptadas / Resultado** | ________________________ |

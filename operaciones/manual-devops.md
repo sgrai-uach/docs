@@ -22,10 +22,10 @@
 ## 1. Arquitectura de Despliegue y Topología de Servicios (API + Web + PWA)
 
 ### 1.1 Componentes del Sistema
-El **Sistema de Gestión de Respuesta ante Incidentes (SGRAI)** opera como una plataforma modular desacoplada en tres servicios principales contenerizados (`api@0.14.0`, `web@0.10.0`, `pwa@0.1.0`):
+El **Sistema de Gestión de Respuesta ante Incidentes (SGRAI)** opera como una plataforma modular desacoplada en tres servicios principales (`api@1.0.0`, `sgrai-web@1.0.0`, `sgrai-pwa@1.0.0`):
 
 1. **`sgrai-api` (Backend Monolítico Modular):**  
-   Concentra toda la lógica de negocio, validaciones territoriales, reglas de despacho, cálculo de disponibilidad de cuadrillas y persistencia de datos. Expone **89 rutas REST (131 endpoints HTTP)** y un canal de WebSockets (Socket.IO en `/api/socket.io/`) sobre PostgreSQL 16 + PostGIS 3.4, Redis 7 y ClamAV.
+   Concentra toda la lógica de negocio, validaciones territoriales, reglas de despacho, cálculo de disponibilidad de cuadrillas y persistencia de datos. Expone **101 rutas REST (144 endpoints HTTP)** y un canal de WebSockets (Socket.IO en `/api/socket.io/`) sobre PostgreSQL 16 + PostGIS 3.4, Redis 7 y ClamAV.
 2. **`sgrai-web` (Plataforma Web de Escritorio):**  
    Cliente de presentación en Next.js 16.5.3 (React 19) que agrupa todos los roles de escritorio:
    - **Portal Informante:** Reporte ciudadano guiado y seguimiento público sin autenticación.
@@ -273,17 +273,19 @@ BOOTSTRAP_ADMIN_EMAIL="..." BOOTSTRAP_ADMIN_RUT="..." BOOTSTRAP_ADMIN_PASSWORD="
 
 ## 7. Operación y Mantenimiento de Base de Datos (PostGIS + Kysely)
 
-### 7.1 Migraciones, Mínimo Privilegio, Bootstrap y Semillas
-- **Motor y esquema:** `postgis/postgis:16-3.4-alpine`, SRID 4326 (WGS84), **5 migraciones fundacionales v1.0** (`001`–`005`) con **0 usuarios** (solo esquema, 4 cuadrantes base, 9 roles del sistema `es_sistema = true` y matriz RBAC). El runner `migrator.ts` opera en modo estricto (`allowUnorderedMigrations: false`, sin borrado automático de historial).
-- **Mínimo privilegio y append-only (`PCG-03`/`PCG-06`/`PCG-09`):** `api/scripts/db/init-least-privilege.sql` crea `sgrai_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT`), revoca `UPDATE/DELETE/TRUNCATE` sobre `auditoria_seguridad` y `auditoria_exportacion_reporte` (estrictamente *append-only* para la aplicación) y revoca escritura sobre `kysely_migration*`. `postgres` se reserva para DDL, `npm run db:migrate` y re-aplicación tras `pg_restore`.
+### 7.1 Migraciones, Mínimo Privilegio, Bootstrap, ARCO y Semillas
+- **Motor y esquema:** PostgreSQL 16 + PostGIS 3.4, SRID 4326 (WGS84), **6 migraciones fundacionales v1.0** (`001`–`006`, incluyendo `006_integridad_auditoria.ts` para `log_cambios_usuarios` con `ON DELETE RESTRICT` e `integrity_hash` en `auditoria_seguridad`) con **0 usuarios**. El runner `migrator.ts` opera en modo estricto (`allowUnorderedMigrations: false`, soporta `npm run db:migrate:status` y `npm run db:migrate:down -- --confirm`).
+- **Mínimo privilegio y append-only (`PCG-03`/`PCG-06`/`PCG-09`):** `api/scripts/db/init-least-privilege.sql` (`npm run db:apply-privileges`) define 3 roles sin privilegios de superusuario (`sgrai_migrator`, `sgrai_app`, `sgrai_maintenance`), otorga permisos explícitos tabla por tabla (sin `GRANT ON ALL TABLES` ni `ALTER DEFAULT PRIVILEGES`), fuerza *append-only* (`SELECT, INSERT`) sobre `auditoria_seguridad`, `auditoria_exportacion_reporte`, `log_cambios_usuarios` y `mision_hito`, y restringe `kysely_migration*`.
 - **Provisión de Administrador (`db:bootstrap-admin`):** crea de forma idempotente el primer `ADMIN` activo leyendo `BOOTSTRAP_ADMIN_{EMAIL,RUT,PASSWORD,...}` de variables de entorno efímeras (validando `PoliticaPasswordSchema`, costo bcrypt 12 y auditoría `ADMIN_BOOTSTRAP_CREADO`).
+- **Derechos ARCO (`PCG-07`):** `npm run arco:export -- --rut <RUT>` (portabilidad/acceso) y `npm run arco:anonymize -- --rut <RUT> --dry-run|--apply` (supresión/anonimización preservando integridad referencial y registrando auditoría).
 - **Saneamiento de cuentas demo (`db:purge-demo-users`):** en entornos heredados, audita con `--dry-run` y elimina o neutraliza con `--apply` las cuentas demo (protegido por guardrail anti-lockout).
 - **Semillas (bloqueadas si `NODE_ENV=production`):** `npm run db:seed` (completo, incluye `usuarios-base` y `usuarios-qa`), `npm run db:seed:base` (operativo limpio con `usuarios-base`), `npm run db:limites`, flags `--only=<id>`, `--skip=<id>`, `--clean`. Las cuentas demo (`Valdivia2026!`) jamás se crean en `db:migrate`.
 
-### 7.2 Respaldos Cifrados, Verificación Aislada y Retención (`PCG-06` / `PCG-07`)
-- **Respaldo diario (`api/scripts/ops/backup-db.sh`):** Usa `docker exec -i` (sin `-t`), formato custom comprimido (`--format=custom --compress=9 --no-owner --no-acl`), cifrado GPG obligatorio (`REQUIRE_GPG_ENCRYPTION=true`, `BACKUP_GPG_RECIPIENT`), checksum `.sha256`, permisos `600` y rotación de `14` días en `/var/backups/sgrai`.
-- **Verificación aislada (`api/scripts/ops/verify-restore.sh`):** Valida `.sha256`, descifra `.gpg`, levanta un contenedor temporal `postgis/postgis:16-3.4-alpine`, restaura y verifica conteo de tablas antes de destruirlo.
-- **Purga de retención (`api/scripts/ops/purge-retention.sql`):** Elimina `rate_limit_buckets` > 1 día, `jwt_revocados` > 1 día, `token_recuperacion_contrasena` > 7 días y `auditoria_seguridad` > 180 días.
+### 7.2 Respaldos Cifrados Nativos, Verificación Aislada, Integridad y Retención (`PCG-06` / `PCG-07`)
+- **Respaldo diario nativo (`api/scripts/ops/backup-db.sh`):** Ejecución nativa sin Docker mediante `pg_dump`/`pg_dumpall` (con `--format=custom --compress=9 --no-owner --no-acl`), cifrado GPG en *streaming* (`pipe` directo sin `.dump` en claro en disco), respaldo cifrado de `uploads/` y configuración/scripts críticos, manifiesto `SHA256SUMS`, permisos `600` y rotación de `14` días en `/var/backups/sgrai`.
+- **Verificación aislada (`api/scripts/ops/verify-restore.sh`):** Valida `SHA256SUMS` obligatorio, descifra en *streaming* hacia una base PostgreSQL temporal nativa con `--exit-on-error`, verifica conteo de tablas (`>= 41`), tablas críticas, integridad de `adjunto.url` vs archivos en `uploads/` y mide el RTO real antes de limpiar la BD temporal.
+- **Integridad de adjuntos (`api/scripts/ops/verify-file-integrity.sh`):** Recalcula SHA-256 de archivos en disco respecto a `adjunto.checksum_sha256` y detecta alteraciones o faltantes.
+- **Purga de retención y huérfanos (`api/scripts/ops/purge-retention.sql` y `purge-orphan-uploads.sh`):** Elimina `rate_limit_buckets` > 1 día, `jwt_revocados` > 1 día, `token_recuperacion_contrasena` > 7 días, `auditoria_seguridad` > 180 días y limpia archivos huérfanos en `uploads/` fuera de BD.
 - **Metas operativas:** **RPO <= 24 horas** · **RTO <= 2 horas**.
 
 ---

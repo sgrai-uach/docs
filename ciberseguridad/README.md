@@ -17,15 +17,18 @@ Este directorio reúne las evidencias técnicas, matrices, inventarios y procedi
 ## 2. Documentos del Expediente
 
 1. [ANEXO_A_FICHA_TECNICA_SGRAI.md](ANEXO_A_FICHA_TECNICA_SGRAI.md) — Registro mínimo obligatorio (18 campos Anexo A).
-2. [MATRIZ_CUMPLIMIENTO_PCG_CIB_001.csv](MATRIZ_CUMPLIMIENTO_PCG_CIB_001.csv) — Matriz de implementación y auditoría (`PCG-01`..`PCG-10B`, columnas Anexo B, estados canónicos §8.2).
-3. [AUTENTICACION_Y_CLIENTES.md](AUTENTICACION_Y_CLIENTES.md) — Arquitectura de autenticación, cookies `HttpOnly`, modo `bearer` no-navegador, CSRF, revocación y rate-limit compartido.
-4. [MATRIZ_ROLES_Y_PERMISOS_RBAC.md](MATRIZ_ROLES_Y_PERMISOS_RBAC.md) — Los 8 perfiles institucionales, permisos granulares, aislamiento horizontal y enmascaramiento PII.
-5. [INVENTARIO_DATOS_Y_PRIVACIDAD.md](INVENTARIO_DATOS_Y_PRIVACIDAD.md) — Inventario de datos personales/sensibles (FIBE, informantes, personal, telemetría), minimización y retención (Ley 19.628 / 21.719).
-6. [INVENTARIO_COMPONENTES_Y_DEPENDENCIAS.md](INVENTARIO_COMPONENTES_Y_DEPENDENCIAS.md) — Stack, versiones soportadas, resultados `npm audit`, Trivy y cadena de suministro CI/CD.
-7. [PLAN_RESPALDOS_Y_RECUPERACION.md](PLAN_RESPALDOS_Y_RECUPERACION.md) — Mínimo privilegio en BD (`sgrai_app`), respaldo cifrado (`backup-db.sh`), verificación aislada y acta de restauración.
-8. [PROCEDIMIENTO_RESPUESTA_INCIDENTES.md](PROCEDIMIENTO_RESPUESTA_INCIDENTES.md) — Trazabilidad `auditoria_seguridad`, alertas webhook, contención, escalamiento PCG/DGRD y simulacro.
-9. [INFORME_PRUEBAS_SEGURIDAD_10A.md](INFORME_PRUEBAS_SEGURIDAD_10A.md) — Resultados verificados de pruebas internas (`PCG-10A`), alcance `PCG-10B` y plan de despliegue/reversión.
-10. [Caddyfile.production.example](Caddyfile.production.example) — Plantilla de reverse proxy TLS 1.2/1.3 y cabeceras de seguridad.
+2. [MATRIZ_CUMPLIMIENTO_PCG_CIB_001.csv](MATRIZ_CUMPLIMIENTO_PCG_CIB_001.csv) — Matriz de implementación y auditoría (`PCG-01`..`PCG-10`, excluyendo MFA).
+3. [PROCEDIMIENTO_ROTACION_SECRETOS_Y_SESIONES.md](PROCEDIMIENTO_ROTACION_SECRETOS_Y_SESIONES.md) — Rotación de `JWT_SECRET`/`DATA_ENCRYPTION_KEY`/credenciales BD y revocación de sesiones (`PCG-01`).
+4. [AUTENTICACION_Y_CLIENTES.md](AUTENTICACION_Y_CLIENTES.md) — Arquitectura de autenticación, cookies `HttpOnly`/`Secure`, recuperación, CSRF y revocación (`PCG-02`).
+5. [MATRIZ_ROLES_Y_PERMISOS_RBAC.md](MATRIZ_ROLES_Y_PERMISOS_RBAC.md) — Los 9 perfiles institucionales, 63 permisos granulares, titularidad por expediente y enmascaramiento PII (`PCG-03`).
+6. [MATRIZ_RUTAS_Y_EGRESS.md](MATRIZ_RUTAS_Y_EGRESS.md) — Inventario de 101 rutas, cuotas por ruta, destinos salientes aprobados y política TLS (`PCG-05`).
+7. [INVENTARIO_DATOS_Y_PRIVACIDAD.md](INVENTARIO_DATOS_Y_PRIVACIDAD.md) — Inventario PII/FIBE cifrado, plazos de retención y canal/CLI ARCO (`PCG-07`).
+8. [INVENTARIO_COMPONENTES_Y_DEPENDENCIAS.md](INVENTARIO_COMPONENTES_Y_DEPENDENCIAS.md) — Stack `v1.0.0`, proveedores, licencias, EOL, CI/CD y SLAs (`PCG-08`).
+9. [PLAN_RESPALDOS_Y_RECUPERACION.md](PLAN_RESPALDOS_Y_RECUPERACION.md) — Segregación de 3 roles BD, permisos por 41 tablas, respaldo integral GPG y verificación (`PCG-06`).
+10. [PROCEDIMIENTO_RESPUESTA_INCIDENTES.md](PROCEDIMIENTO_RESPUESTA_INCIDENTES.md) — Trazabilidad `auditoria_seguridad`, detector de anomalías, webhook HMAC, FIM y simulacro (`PCG-09`).
+11. [FICHA_CONTROL_CAMBIOS_v1.0.0.md](FICHA_CONTROL_CAMBIOS_v1.0.0.md) — Ficha de control de cambios `v1.0.0`, rollback (`db:migrate:down`), Go/No-Go y aceptación escrita (`PCG-10`).
+12. [INFORME_PRUEBAS_SEGURIDAD_10A.md](INFORME_PRUEBAS_SEGURIDAD_10A.md) — Resultados verificados de pruebas internas (`PCG-10A`).
+13. [Caddyfile.production.example](Caddyfile.production.example) — Plantilla de reverse proxy TLS 1.2/1.3 y cabeceras de seguridad.
 
 > [!NOTE]
-> **Provisión segura de usuarios (`PCG-02` / `PCG-06`):** Las migraciones Kysely (`001`–`005`) no crean usuarios ni embeben contraseñas predeterminadas. Las cuentas de desarrollo/QA viven únicamente en `api/scripts/seed/` (bloqueado en `NODE_ENV=production`), y la provisión inicial en producción se realiza vía `npm run db:bootstrap-admin` (además de `npm run db:purge-demo-users` para saneamiento). El rol de BD `sgrai_app` opera con tablas de auditoría estrictamente *append-only* (`SELECT, INSERT`).
+> **Provisión segura de usuarios (`PCG-02` / `PCG-06`):** Las migraciones Kysely (`001`–`006`) no crean usuarios ni embeben contraseñas predeterminadas. Las cuentas de desarrollo/QA viven únicamente en `api/scripts/seed/` (bloqueado en `NODE_ENV=production`), y la provisión inicial en producción se realiza vía `npm run db:bootstrap-admin` (además de `npm run db:purge-demo-users` para saneamiento). El rol de BD `sgrai_app` opera con permisos granulares por tabla y tablas de auditoría estrictamente *append-only* (`SELECT, INSERT`).

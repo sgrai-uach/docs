@@ -13,7 +13,7 @@ Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/
 - **Método:** `POST`
 - **Ruta:** `/api/seguridad/login`
 - **Autenticación requerida:** No (Ruta pública perimetral)
-- **Headers:** `Content-Type: application/json`
+- **Headers:** `Content-Type: application/json`, `X-Auth-Client: terreno`
 
 #### Request Body
 ```json
@@ -24,9 +24,11 @@ Todos los tipos TypeScript de estos endpoints se derivan estrictamente de [`src/
 ```
 
 #### Response Exitosa (200 OK)
+Emite la cookie **`HttpOnly`** `sgrai_terreno_auth_token` (`SameSite=Lax`, `Secure` en producción, `Path=/`) y **omite el JWT del cuerpo JSON** cuando el cliente es navegador/PWA (`X-Auth-Client: terreno`):
+
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tipoSesion": "cookie",
   "expiraEn": "2026-10-28T00:00:00Z",
   "usuario": {
     "id": "c1f7a8b9-4d2e-4f3a-9e1b-2c3d4e5f6a7b",
@@ -61,7 +63,7 @@ El acceso a `sgrai-pwa` (`/terreno`) se autoriza exclusivamente mediante `puedeA
 - **Historia:** H66
 - **Método:** `GET`
 - **Ruta:** `/api/seguridad/usuario-activo`
-- **Autenticación requerida:** Sí (`Authorization: Bearer <token>`)
+- **Autenticación requerida:** Sí (Cookie `HttpOnly` `sgrai_terreno_auth_token` con `X-Auth-Client: terreno`, o `Authorization: Bearer <token>` en clientes CLI/integración)
 
 #### Response Exitosa (200 OK)
 Retorna la entidad `UsuarioSesion` descrita en el login.
@@ -72,15 +74,15 @@ Retorna la entidad `UsuarioSesion` descrita en el login.
 
 | Método | Endpoint | Historia | Rol Permitido | Propósito |
 |---|---|---|---|---|
-| `POST` | `/api/misiones/{id}/aceptar` | H36, H40 | `PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA` | Pasa misión a estado `EN_CURSO`. |
-| `POST` | `/api/misiones/{id}/rechazar` | H41, H69 | `PATRULLA_VERIFICADORA`, `DELEGADO_CUADRILLA` | Rechazo motivado con justificación obligatoria ($\ge 5$ caracteres). |
-| `POST` | `/api/misiones/{id}/llegada` | H42 | `DELEGADO_CUADRILLA` | Registro de arribo con coordenadas GPS (`latitud`, `longitud`, `observaciones?`). |
+| `POST` | `/api/misiones/{id}/aceptar` | H36, H40 | `PATRULLA_VERIFICADORA`, `CAPATAZ_CUADRILLA` | Pasa misión a estado `EN_CURSO`. |
+| `POST` | `/api/misiones/{id}/rechazar` | H41, H69 | `PATRULLA_VERIFICADORA`, `CAPATAZ_CUADRILLA` | Rechazo motivado con justificación obligatoria ($\ge 5$ caracteres). |
+| `POST` | `/api/misiones/{id}/llegada` | H42 | `CAPATAZ_CUADRILLA` | Registro de arribo con coordenadas GPS (`latitud`, `longitud`, `observaciones?`). |
 | `PATCH` | `/api/incidentes/{id}/tipologia` | H37 | `PATRULLA_VERIFICADORA` | Reclasificación de tipología en terreno desde catálogo oficial. |
 | `PATCH` | `/api/incidentes/{id}/prioridad` | H38 | `PATRULLA_VERIFICADORA` | Ajuste fundado de prioridad con justificación ante discrepancia ($\ge 5$ caracteres). |
 | `POST` | `/api/misiones/{id}/reporte` | H39 | `PATRULLA_VERIFICADORA` | Informe técnico o dictamen `NO_ABORDABLE` ($\ge 15$ caracteres). |
-| `POST` | `/api/evidencia/adjuntos` | H43 | `DELEGADO_CUADRILLA` | Carga multipart de fotografías y archivos comprimidos. |
-| `POST` | `/api/misiones/{id}/apoyo` | H44 | `DELEGADO_CUADRILLA` | Solicitud estructurada de recursos o personal adicional. |
-| `POST` | `/api/misiones/{id}/cerrar` | H68 | `DELEGADO_CUADRILLA` | Cierre de faena con detalle de materiales consumidos. |
+| `POST` | `/api/evidencia/adjuntos` | H43 | `CAPATAZ_CUADRILLA` | Carga multipart de fotografías y archivos comprimidos. |
+| `POST` | `/api/misiones/{id}/apoyo` | H44 | `CAPATAZ_CUADRILLA` | Solicitud estructurada de recursos o personal adicional. |
+| `POST` | `/api/misiones/{id}/cerrar` | H68 | `CAPATAZ_CUADRILLA` | Cierre de faena con detalle de materiales consumidos. |
 
 ---
 
@@ -538,7 +540,7 @@ Esto notifica de inmediato al Encargado del Centro de Mando en `sgrai-web` para 
 
 - **Librería cliente:** `socket.io-client`
 - **Namespace:** `/`
-- **Autenticación en handshake:** `{ auth: { token: "<jwt_token>" } }`
+- **Autenticación en handshake:** Cookie `HttpOnly` `sgrai_terreno_auth_token` (`withCredentials: true`) + `{ auth: { client: "terreno" } }` (o `{ auth: { token: "<jwt_token>", client: "terreno" } }` en clientes no navegador)
 
 ### 2.7 `POST /api/misiones/{id}/apoyo` — Solicitud de Apoyo Adicional desde Terreno (HU-44)
 
@@ -571,7 +573,7 @@ Esto notifica de inmediato al Encargado del Centro de Mando en `sgrai-web` para 
 
 - **Librería cliente:** `socket.io-client`
 - **Namespace:** `/`
-- **Autenticación en handshake:** `{ auth: { token: "<jwt_token>" } }`
+- **Autenticación en handshake:** Cookie `HttpOnly` `sgrai_terreno_auth_token` (`withCredentials: true`) + `{ auth: { client: "terreno" } }` (o `{ auth: { token: "<jwt_token>", client: "terreno" } }` en clientes no navegador)
 
 ---
 
@@ -657,7 +659,7 @@ Esto notifica de inmediato al Encargado del Centro de Mando en `sgrai-web` para 
 - **Historia:** H75
 - **Método:** `POST`
 - **Ruta:** `/api/misiones/{id}/reportar-cierre-recuperacion`
-- **Autenticación requerida:** Sí (`Authorization: Bearer <token>`)
+- **Autenticación requerida:** Sí (Cookie `HttpOnly` `sgrai_terreno_auth_token` con `X-Auth-Client: terreno`, o `Authorization: Bearer <token>` en clientes CLI/integración)
 - **Permiso RBAC requerido:** `reportes:crear`
 - **Soporte Offline-First:** Encolado en IndexedDB bajo `AccionOutboxTipo = 'REPORTAR_CIERRE_RECUPERACION'` (`useConnectivity` sincroniza en `200` y realiza rollback + `sgrai:sync-error` ante `400`/`403`/`404`/`409`/`422`).
 

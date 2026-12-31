@@ -1,30 +1,51 @@
-# Inventario de Datos, Privacidad y Política de Retención (`PCG-07`)
+# Inventario de Datos Personales, Retención y Derechos ARCO (`PCG-07`)
 
-**Marco normativo:** Ley N.º 19.628, Ley N.º 21.719 (Protección de Datos Personales) y Protocolo PCG-CIB-001 v4.2.
-
----
-
-## 1. Inventario de Datos Personales y Sensibles
-
-| Categoría | Tabla(s) | Campos Principales | Clasificación | Medidas de Protección |
-|---|---|---|---|---|
-| **Informantes / Ciudadanía** | `informante`, `incidente`, `aviso_incidente` | `nombre`, `rut`, `telefono`, `email`, `direccion_texto` | Personal / Contacto | Enmascaramiento automático de `nombre`, `rut` y `telefono` para perfiles de solo lectura (`incidentes:leer`). Acceso público limitado por `codigo_seguimiento`. |
-| **Asistencia Social (FIBE)** | `evento_asistencia_social` | Datos de vulnerabilidad social, daños de vivienda, folio FIBE | **Sensible** | Acceso restringido por RBAC (`asistencia_social:leer` / `gestionar`), excluido de logs mediante `SENSITIVE_KEY_PATTERN`. |
-| **Funcionarios Municipales** | `usuario`, `personal` | `rut`, `email`, `nombres`, `apellidos`, `telefono`, `password_hash` | Personal / Credencial | `password_hash` con bcrypt (costo 12 en prod), nunca expuesto en DTOs; `token_version` para revocación. |
-| **Telemetría GPS en Terreno** | `cuadrilla`, `patrulla_verificadora` | `ultima_latitud`, `ultima_longitud`, `ultima_ubicacion_en` | Operativo | Transmisión cifrada WSS/HTTPS, acceso restringido a salas autorizadas (`mapa`, `patrulla:<id>`, `cuadrilla:<id>`). |
-| **Auditoría y Sesiones** | `auditoria_seguridad`, `rate_limit_buckets`, `jwt_revocados`, `token_recuperacion_contrasena` | `ip`, `user_agent`, `jti`, `clave` (SHA-256), `token_hash` | Seguridad | Identificadores de cuenta seudonimizados (SHA-256) en `rate_limit_buckets`; redacción automática de PII y secretos en `security-logger.ts`. |
+**Versión:** `1.0.0` · **Marco aplicable:** Ley N° 19.628 y Ley N° 21.719 (Chile) · **Control:** `PCG-07`.
 
 ---
 
-## 2. Política de Retención y Eliminación Segura
+## 1. Inventario de Categorías de Datos Personales y Sensibles
 
-Implementada mediante el script automatizado [`api/scripts/ops/purge-retention.sql`](../../api/scripts/ops/purge-retention.sql):
+| Categoría | Tablas / Campos Asociados | Nivel de Sensibilidad | Cifrado / Protección |
+|---|---|---|---|
+| **Identificación de funcionarios** | `usuario` (`rut`, `nombres`, `apellidos`, `email`, `telefono`, `password_hash`), `personal` | Personal / Credencial | `password_hash` con bcrypt (costo 12); `log_cambios_usuarios` sin PII en claro; TLS en tránsito |
+| **Identificación de informantes / ciudadanos** | `informante` (`rut`, `nombre`, `telefono`), `aviso_incidente` (`informante_nombre`, `informante_rut`, `informante_telefono`, `direccion_texto`), `incidente` (`asterisk_caller_phone`, `direccion_texto`) | Personal | Enmascaramiento automático para perfiles sin `incidentes:kanban`; seguimiento público sin PII |
+| **Datos sociales y de vulnerabilidad (FIBE)** | `evento_asistencia_social` (`contacto_rut`, `contacto_nombre`, `contacto_telefono`, `direccion_texto`, `folio_fibe`, `datos_fibe` JSONB) | **Dato Sensible** | **Cifrado autenticado AES-256-GCM** en capa de aplicación sobre `datos_fibe` (`DATA_ENCRYPTION_KEY`); acceso restringido a caso asignado; auditoría de lectura/descarga PDF |
+| **Evidencia multimedia** | `adjunto` + `/app/uploads/evidencia/*` (fotos/videos de viviendas y personas, PDFs) | Personal / Sensible | Almacenamiento privado fuera de `public/`; re-codificación WebP (`sharp` elimina EXIF); ClamAV; descarga autenticada con auditoría |
+| **Trazabilidad y seguridad** | `auditoria_seguridad`, `auditoria_exportacion_reporte`, `log_cambios_usuarios`, `token_recuperacion_contrasena`, `jwt_revocados`, `rate_limit_buckets` | Operativo / Seguridad | `sanitizarObjetoLog` redacta claves y strings PII/JWT; tablas de auditoría *append-only* para `sgrai_app` |
 
-| Registro | Retención Máxima | Mecanismo de Purga |
-|---|---|---|
-| `rate_limit_buckets` expirados | 24 horas tras vencimiento | `purge-retention.sql` (cron diario) |
-| `jwt_revocados` expirados | 24 horas tras vencimiento | `purge-retention.sql` (cron diario) |
-| `token_recuperacion_contrasena` vencidos | 7 días tras vencimiento | `purge-retention.sql` (cron diario) |
-| `auditoria_seguridad` | 180 días | `purge-retention.sql` (cron diario) |
-| Datos de incidentes / FIBE / SENAPRED | Según normativa municipal / DGRD | Custodia municipal en PostgreSQL bajo respaldo cifrado |
-| Almacenamiento offline PWA (IndexedDB) | Duración de la sesión activa | Purga inmediata al recibir `401` o ejecutar `logout()` (`limpiarAlmacenamientoOffline`) |
+---
+
+## 2. Plazos de Retención por Categoría (`purge-retention.sql`)
+
+| Categoría / Tabla | Plazo de Retención Activa | Acción al Vencer | Responsable |
+|---|---|---|---|
+| `rate_limit_buckets`, `jwt_revocados` | 24 horas tras expiración | Eliminación física (`DELETE`) | Cron mantenimiento (`sgrai_maintenance`) |
+| `token_recuperacion_contrasena` | 7 días tras expiración | Eliminación física (`DELETE`) | Cron mantenimiento (`sgrai_maintenance`) |
+| `notificacion_operativa`, `notificaciones_mision` (leídas) | 180 días desde lectura | Eliminación física (`DELETE`) | Cron mantenimiento (`sgrai_maintenance`) |
+| `aviso_incidente` en estado `DESCARTADO` | 180 días | Anonimización de PII (`[ANONIMIZADO-RETENCION]`) | Cron mantenimiento (`sgrai_maintenance`) |
+| `auditoria_seguridad`, `log_cambios_usuarios` | 365 días en BD activa (previo respaldo anual cifrado) | Purga en BD activa conservando respaldo histórico GPG | Operaciones / DGRD |
+| Archivos huérfanos en `UPLOAD_DIR/evidencia` | > 24 horas sin vínculo en `adjunto` | Detección/purga vía `purge-orphan-uploads.sh` | Operaciones |
+| `incidente`, `evento_asistencia_social` (FIBE), `recuperacion` | Según vigencia administrativa municipal (mín. 5 años para rendición SENAPRED/Contraloría) | Respaldo cifrado y anonimización bajo solicitud ARCO cuando proceda | Jefatura DGRD |
+
+---
+
+## 3. Canal y Procedimiento de Derechos de los Titulares (ARCO)
+
+Los titulares de datos personales pueden ejercer sus derechos de **Acceso, Rectificación, Cancelación/Supresión y Oposición** a través de la **OIRS Municipal / Encargado de Protección de Datos (DPO) de la Ilustre Municipalidad de Valdivia**, generando un ticket oficial (ej. `OIRS-2026-XXXX`).
+
+### Flujo Técnico Operativo (CLI Auditado)
+1. **Derecho de Acceso (Exportación consolidada por RUT):**
+   ```bash
+   cd api && npm run arco:export -- --rut "12345678-5" --ticket "OIRS-2026-001"
+   ```
+   - Descifra `datos_fibe` en memoria (si aplica), consolida registros de `informante`, `aviso_incidente`, `evento_asistencia_social` y `usuario`, y registra el evento `ARCO_EXPORTACION` en `auditoria_seguridad`.
+2. **Derecho de Cancelación / Oposición (Anonimización preservando métricas DGRD/SENAPRED):**
+   ```bash
+   # Simulación obligatoria previa:
+   cd api && npm run arco:anonymize -- --rut "12345678-5" --ticket "OIRS-2026-001"
+   # Ejecución confirmada:
+   cd api && npm run arco:anonymize -- --rut "12345678-5" --ticket "OIRS-2026-001" --apply
+   ```
+   - Anonimiza PII en `informante`, `aviso_incidente` y `evento_asistencia_social` (`[ANONIMIZADO-ARCO:<ticket>]`), manteniendo intactos los conteos agregados e integridad referencial histórica, y registra `ARCO_ANONIMIZACION` (`HIGH`) en `auditoria_seguridad`.
+3. **Plazo de respuesta:** Máximo 10 días hábiles desde la recepción del ticket OIRS validado.

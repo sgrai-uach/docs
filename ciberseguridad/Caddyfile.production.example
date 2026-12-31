@@ -1,22 +1,55 @@
-# Ejemplo de configuración Caddy para producción SGRAI (TLS 1.2/1.3 + cabeceras)
+# Plantilla Caddyfile de producción con terminación TLS automática (Let's Encrypt) y endurecimiento HTTP (PCG-02 / PCG-05)
+# Ajustar el dominio institucional según el entorno de despliegue.
+
 sgrai.inf.uach.cl {
-    encode gzip zstd
+    encode zstd gzip
+
+    tls {
+        protocols tls1.2 tls1.3
+    }
+
+    request_body {
+        max_size 15MB
+    }
 
     header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        X-Frame-Options "DENY"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
         X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
         Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
+        Cross-Origin-Opener-Policy "same-origin"
         -Server
     }
 
-    # Incluye /api/* y /api/socket.io/* (WebSockets y polling)
+    # Proxy hacia sgrai-api para endpoints REST, Socket.IO y descargas autenticadas
     handle /api/* {
-        reverse_proxy grupo1_backend:4001
+        reverse_proxy 127.0.0.1:4001 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 
-    # Sirve la plataforma web y reescribe internamente /terreno* -> grupo1_pwa:7001 y /uploads/* -> grupo1_backend:4001
+    handle /uploads/* {
+        reverse_proxy 127.0.0.1:4001 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    # PWA Terreno (/terreno)
+    handle /terreno* {
+        reverse_proxy 127.0.0.1:7001 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    # Plataforma Web principal
     handle {
-        reverse_proxy grupo1_frontend:3001
+        reverse_proxy 127.0.0.1:3001 {
+            header_up X-Forwarded-Proto {scheme}
+            header_up X-Real-IP {remote_host}
+        }
     }
 }
