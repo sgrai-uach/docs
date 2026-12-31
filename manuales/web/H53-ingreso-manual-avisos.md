@@ -1,12 +1,12 @@
 # Manual de Usuario: H53 - Ingreso Manual de Incidentes (Call Center)
 
-Este manual documenta el uso del módulo de **Ingreso Manual de Reportes** en el Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Municipalidad de Valdivia, diseñado para los operadores del rol **Call Center** (Mesa 1451) y recepción de avisos de funcionarios en terreno.
+Este manual documenta el uso del módulo de **Ingreso Manual de Reportes** en el Sistema de Gestión de Recursos para Atención de Incidentes (SGRAI) de la Municipalidad de Valdivia, diseñado para los operadores del rol **Call Center** (Mesa Central de Emergencias) y recepción de avisos de funcionarios en terreno.
 
 ---
 
 ## 1. Información General
 
-- **Rol al que está dirigido:** Call Center (Operadores de la Mesa Central 1451) y Administrador.
+- **Rol al que está dirigido:** Call Center (Operadores de la Mesa Central de Emergencias) y Administrador.
 - **Objetivo de la funcionalidad:** Permitir al operador registrar inmediatamente un incidente recibido vía llamada telefónica o aviso directo de funcionarios en terreno, enviando la alerta al Encargado municipal para su rápida atención y despacho.
 - **Acceso:** Desde la barra de navegación del Centro Call Center presionando el botón **"+ Nuevo Reporte Manual"** o ingresando directamente a la ruta canónica:
   ```
@@ -19,7 +19,7 @@ Este manual documenta el uso del módulo de **Ingreso Manual de Reportes** en el
 
 ### Paso 1: Selección del Origen del Reporte
 Al ingresar al formulario, el operador debe identificar la procedencia de la información mediante los dos bloques superiores:
-1. **Llamada Telefónica:** (ícono `Phone`) Selecciona esta opción si el aviso proviene de un vecino o ciudadano comunicándose vía línea telefónica (Mesa 1451 de Valdivia).
+1. **Llamada Telefónica:** (ícono `Phone`) Selecciona esta opción si el aviso proviene de un vecino o ciudadano comunicándose vía línea telefónica (Mesa Central de Emergencias de Valdivia).
 2. **Funcionario en Terreno:** (ícono `HardHat`) Selecciona esta opción si la novedad fue transmitida por una patrulla, cuadrilla u otro funcionario municipal desplegado en la comuna.
 
 ---

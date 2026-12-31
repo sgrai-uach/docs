@@ -96,3 +96,6 @@
 | 87 | `/api/eventos-atp/asistencia-social/[id]/fibe/pdf` | `GET` | Descarga en PDF oficial de la Ficha Básica de Emergencia (FIBE) |
 | 88 | `/api/incidentes/[id]/relacionar` | `GET, POST, DELETE` | Consulta, vinculación (`DUPLICADO`/`RELACIONADO`) y desvinculación entre incidentes |
 | 89 | `/api/incidentes/prioridad/base` | `POST` | Cálculo de puntaje y prioridad base automática en Call Center según grupo familiar |
+| 90 | `/api/notificaciones` | `GET, POST` | Listado y registro de notificaciones del Centro de Notificaciones (`notificacion_operativa`) |
+| 91 | `/api/notificaciones/[id]/leer` | `PATCH` | Marca una notificación del Centro de Notificaciones como leída |
+| 92 | `/api/notificaciones/leer-todas` | `POST` | Marca todas las notificaciones del usuario autenticado como leídas |

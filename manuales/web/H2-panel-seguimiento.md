@@ -78,7 +78,7 @@ El panel incorpora conexión continua vía WebSocket con el servidor municipal:
 Si ingresas un código inexistente o te equivocas al escribirlo:
 - El sistema presentará una pantalla clara y amigable: *"No encontramos ningún reporte con el código ingresado. Por favor, verifica el número entregado por el asistente."*
 - Podrás presionar el botón **"Buscar otro código"** para reintentar.
-- Si consideras que se trata de una urgencia mayor o tienes dudas sobre tu aviso, puedes presionar directamente el botón rojo **"Llamar al Call Center (1451)"** para comunicarte por teléfono con el operador de turno.
+- Si consideras que se trata de una urgencia mayor o tienes dudas sobre tu aviso, puedes presionar directamente el botón rojo **"Llamar al Call Center"** (teléfono institucional vigente `+56 63 228 8600`) para comunicarte por teléfono con el operador de turno.
 
 ### Política de No Caducidad
 - Los códigos de seguimiento **no expiran**.
