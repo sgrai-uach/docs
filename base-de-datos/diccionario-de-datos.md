@@ -895,7 +895,7 @@ Para mantener la integridad referencial y permitir pruebas end-to-end homogénea
 ```bash
 npm run db:migrate
 ```
-El runner Kysely (`src/lib/db/migrator.ts`) detecta los archivos en `src/lib/db/migrations/` y los aplica en estricto orden correlativo contiguo (**`001` a `082`**, sin saltos de numeración; `reconciliarMigracionesRenumeradas()` concilia por sufijo cualquier base de datos histórica).
+El runner Kysely (`src/lib/db/migrator.ts`) detecta los archivos en `src/lib/db/migrations/` y los aplica en estricto orden correlativo contiguo (**`001` a `005` en el esquema consolidado v1.0**, con `allowUnorderedMigrations: false` y **0 usuarios creados por migración**).
 
 La migración `057_evento_prevencion_edicion_auditoria.ts` incorpora `fecha_estimada_fin`, `actualizado_por_id` y el índice de auditoría de edición de eventos de prevención (HU-77). La migración `080_evento_prevencion_cierre.ts` (H78) agrega la auditoría de cierre en `evento_prevencion` (`fecha_cierre`, `observaciones_cierre`, `cerrado_por_id`), la trazabilidad de restitución en `evento_prevencion_recurso` (`cantidad_consumida`, `cantidad_devuelta`, `devuelto_en`), normaliza estados históricos `EN_CURSO` a `EN_EJECUCION`, registra el permiso `prevencion:eventos:cerrar` para Encargado y Administrador, y crea el índice `idx_evento_prevencion_cerrado_por`.
 

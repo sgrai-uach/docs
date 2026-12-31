@@ -28,4 +28,4 @@ Este directorio reúne las evidencias técnicas, matrices, inventarios y procedi
 10. [Caddyfile.production.example](Caddyfile.production.example) — Plantilla de reverse proxy TLS 1.2/1.3 y cabeceras de seguridad.
 
 > [!NOTE]
-> **Nota operativa sobre cuentas semilla:** Las cuentas semilla actuales de desarrollo/demostración no fueron modificadas ni bloqueadas en el código fuente, ya que serán eliminadas posteriormente por el equipo operativo antes del paso a producción.
+> **Provisión segura de usuarios (`PCG-02` / `PCG-06`):** Las migraciones Kysely (`001`–`005`) no crean usuarios ni embeben contraseñas predeterminadas. Las cuentas de desarrollo/QA viven únicamente en `api/scripts/seed/` (bloqueado en `NODE_ENV=production`), y la provisión inicial en producción se realiza vía `npm run db:bootstrap-admin` (además de `npm run db:purge-demo-users` para saneamiento). El rol de BD `sgrai_app` opera con tablas de auditoría estrictamente *append-only* (`SELECT, INSERT`).

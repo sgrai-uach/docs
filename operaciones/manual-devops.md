@@ -262,16 +262,23 @@ docker compose -f web/docker-compose.server.yml pull && docker compose -f web/do
 docker compose -f web-app/docker-compose.server.yml pull && docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
 # 3. Ejecutar migraciones desde entorno controlado con Node/tsx y credenciales admin (no dentro de grupo1_backend)
 npm run db:migrate
+# 4. Re-aplicar privilegios mínimos de sgrai_app (incluye auditoría append-only y protección de kysely_migration)
+PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -p 5001 -U "$POSTGRES_USER" -d "${POSTGRES_DB:-sgrai}" \
+  -v app_user="${POSTGRES_APP_USER:-sgrai_app}" -f api/scripts/db/init-least-privilege.sql
+# 5. Solo en despliegue inicial: crear el primer Administrador real por variables de entorno efímeras
+BOOTSTRAP_ADMIN_EMAIL="..." BOOTSTRAP_ADMIN_RUT="..." BOOTSTRAP_ADMIN_PASSWORD="..." npm run db:bootstrap-admin
 ```
 
 ---
 
 ## 7. Operación y Mantenimiento de Base de Datos (PostGIS + Kysely)
 
-### 7.1 Migraciones, Mínimo Privilegio y Semillas
-- **Motor y esquema:** `postgis/postgis:16-3.4-alpine`, SRID 4326 (WGS84), **94 migraciones** Kysely (`001`–`094`).
-- **Mínimo privilegio (`PCG-03`/`PCG-06`):** `api/scripts/db/init-least-privilege.sql` crea `sgrai_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT`, solo DML). `postgres` se reserva para DDL y `npm run db:migrate`.
-- **Semillas (bloqueadas si `NODE_ENV=production`):** `npm run db:seed` (completo), `npm run db:seed:base` (operativo limpio), `npm run db:limites`, flags `--only=<id>`, `--skip=<id>`, `--clean`. Las cuentas demo (`Valdivia2026!`) deben retirarse antes del paso a producción.
+### 7.1 Migraciones, Mínimo Privilegio, Bootstrap y Semillas
+- **Motor y esquema:** `postgis/postgis:16-3.4-alpine`, SRID 4326 (WGS84), **5 migraciones fundacionales v1.0** (`001`–`005`) con **0 usuarios** (solo esquema, 4 cuadrantes base, 9 roles del sistema `es_sistema = true` y matriz RBAC). El runner `migrator.ts` opera en modo estricto (`allowUnorderedMigrations: false`, sin borrado automático de historial).
+- **Mínimo privilegio y append-only (`PCG-03`/`PCG-06`/`PCG-09`):** `api/scripts/db/init-least-privilege.sql` crea `sgrai_app` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT`), revoca `UPDATE/DELETE/TRUNCATE` sobre `auditoria_seguridad` y `auditoria_exportacion_reporte` (estrictamente *append-only* para la aplicación) y revoca escritura sobre `kysely_migration*`. `postgres` se reserva para DDL, `npm run db:migrate` y re-aplicación tras `pg_restore`.
+- **Provisión de Administrador (`db:bootstrap-admin`):** crea de forma idempotente el primer `ADMIN` activo leyendo `BOOTSTRAP_ADMIN_{EMAIL,RUT,PASSWORD,...}` de variables de entorno efímeras (validando `PoliticaPasswordSchema`, costo bcrypt 12 y auditoría `ADMIN_BOOTSTRAP_CREADO`).
+- **Saneamiento de cuentas demo (`db:purge-demo-users`):** en entornos heredados, audita con `--dry-run` y elimina o neutraliza con `--apply` las cuentas demo (protegido por guardrail anti-lockout).
+- **Semillas (bloqueadas si `NODE_ENV=production`):** `npm run db:seed` (completo, incluye `usuarios-base` y `usuarios-qa`), `npm run db:seed:base` (operativo limpio con `usuarios-base`), `npm run db:limites`, flags `--only=<id>`, `--skip=<id>`, `--clean`. Las cuentas demo (`Valdivia2026!`) jamás se crean en `db:migrate`.
 
 ### 7.2 Respaldos Cifrados, Verificación Aislada y Retención (`PCG-06` / `PCG-07`)
 - **Respaldo diario (`api/scripts/ops/backup-db.sh`):** Usa `docker exec -i` (sin `-t`), formato custom comprimido (`--format=custom --compress=9 --no-owner --no-acl`), cifrado GPG obligatorio (`REQUIRE_GPG_ENCRYPTION=true`, `BACKUP_GPG_RECIPIENT`), checksum `.sha256`, permisos `600` y rotación de `14` días en `/var/backups/sgrai`.
