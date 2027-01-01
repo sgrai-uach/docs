@@ -35,7 +35,7 @@ El **Sistema de Gestión de Respuesta ante Incidentes (SGRAI)** opera como una p
    - **Panel Administrador:** Catastro de puntos críticos, gestión de personal, cuadrantes y seguridad RBAC.
    - **Panel Asistente Social:** Fichas Básicas de Emergencia (FIBE) y asistencia social prioritaria.
 3. **`sgrai-pwa` (Aplicación Móvil en Terreno):**  
-   Cliente PWA en Next.js 16.5.3 (React 19, `basePath: /terreno`) para **Patrulla Verificadora** y **Delegado de Cuadrilla**, con soporte *offline-first* (IndexedDB), geolocalización GPS y Socket.IO.
+   Cliente PWA en Next.js 16.5.3 (React 19, `basePath: /terreno`) para **Patrulla Verificadora** y **Capataz de Cuadrilla** (`CAPATAZ_CUADRILLA`) / **Brigadista**, con soporte *offline-first* (IndexedDB), geolocalización GPS y Socket.IO.
 
 > **Regla de Arquitectura:** `sgrai-web` y `sgrai-pwa` no poseen lógica de negocio propia; consumen exclusivamente `sgrai-api` vía HTTPS/REST (`openapi-fetch`) y Socket.IO para sincronización cartográfica en vivo.
 
@@ -70,16 +70,24 @@ Todos los servicios y sus dependencias se orquestan en contenedores Docker comun
 Toda la configuración se gestiona mediante variables de entorno bajo los principios de Twelve-Factor App. Cada repositorio (`api/`, `web/`, `web-app/`) provee un `.env.example` que **debe copiarse a `.env`** antes de iniciar el entorno local.
 
 > [!IMPORTANT]
-> **Política `PCG-01` / H-01 para `JWT_SECRET`:**
-> Los archivos `.env.example` dejan `JWT_SECRET=` **vacío** intencionalmente para impedir secretos predeterminados versionados en Git (`obtenerJwtSecret()` en `api/src/lib/config/env.ts` rechaza explícitamente claves < 32 caracteres o secretos legacy). Antes de levantar Docker, es obligatorio generar un secreto único (`openssl rand -base64 48`) y asignarlo con el **mismo valor** en `api/.env`, `web/.env` y `web-app/.env`. En `NODE_ENV=production`, `validarConfiguracionSeguridad()` exige además `DATABASE_URL`, `ALLOWED_ORIGINS` explícito (sin `*`), `REDIS_URL` con contraseña, `MAIL_TRANSPORT=smtp` y `ANTIVIRUS_ENABLED != false`.
+> **Política `PCG-01` / `PCG-06` (Arranque *Fail-Closed*):**
+> - Los archivos `.env.example` dejan `JWT_SECRET=` y `DATA_ENCRYPTION_KEY=` **vacíos** intencionalmente para impedir secretos predeterminados versionados en Git (`obtenerJwtSecret()` rechaza claves < 32 caracteres o secretos legacy; `DATA_ENCRYPTION_KEY` exige 32 bytes en 64 hex o 44 base64).
+> - Antes de levantar Docker (o en producción), genera un `JWT_SECRET` único (`openssl rand -base64 48`) y asígnalo con el **mismo valor** en `api/.env`, `web/.env` y `web-app/.env`, junto con `DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`) en `api/.env`.
+> - En `NODE_ENV=production`, `validarConfiguracionSeguridad()` en `api/src/lib/config/env.ts` aborta el arranque si falta `DATA_ENCRYPTION_KEY`, `DATABASE_URL` apunta al superusuario `postgres` (sin `ALLOW_SUPERUSER_DB_IN_PROD=true`), `ALLOWED_ORIGINS` está vacío o usa `*`, `COOKIE_SECURE=false`, `REDIS_URL` no tiene contraseña, `MAIL_TRANSPORT!=smtp`, `ANTIVIRUS_ENABLED=false`, `ANTIVIRUS_FAIL_OPEN=true`, o `SECURITY_ALERT_WEBHOOK_URL` no es HTTPS externo.
 
 ### 2.1 Variables del Backend (`sgrai-api`)
 
 ```bash
-# Conexión a Base de Datos en host (docker-compose.yml local sobreescribe a grupo1_postgres:5432)
+# Conexión a Base de Datos en host (docker-compose*.yml sobreescribe a grupo1_postgres:5432)
 DATABASE_URL=postgresql://sgrai:sgrai_dev@localhost:5001/sgrai
+DATABASE_SSL=false
+DATABASE_SSL_REJECT_UNAUTHORIZED=true
+DATABASE_STATEMENT_TIMEOUT_MS=15000
+# URL privilegiada opcional para `npm run db:apply-privileges` (por defecto usa DATABASE_URL)
+MIGRATION_DATABASE_URL=
+MIGRATION_STATEMENT_TIMEOUT_MS=0
 
-# Memoria Caché y Mensajería Redis en host (docker-compose.yml local sobreescribe a grupo1_redis:6379)
+# Memoria Caché y Mensajería Redis en host (docker-compose*.yml sobreescribe a grupo1_redis:6379)
 REDIS_URL=redis://:sgrai_redis_dev@localhost:6001
 REDIS_PASSWORD=sgrai_redis_dev
 
@@ -87,17 +95,21 @@ REDIS_PASSWORD=sgrai_redis_dev
 PORT=4001
 NODE_ENV=development
 
-# Seguridad y Firma Criptográfica JWT (OBLIGATORIO, mínimo 32 caracteres)
+# Seguridad, Firma JWT y Cifrado AES-256-GCM (OBLIGATORIOS en Docker y producción)
 JWT_SECRET=<generar-con-openssl-rand-base64-48>
+JWT_SECRET_PREVIOUS=                         # Opcional para rotación sin corte
 JWT_EXPIRES_IN=8h
+DATA_ENCRYPTION_KEY=<generar-con-openssl-rand-hex-32>
+DATA_ENCRYPTION_KEY_PREVIOUS=                # Opcional para rotación sin corte de datos FIBE
 AUTH_MAX_FAILED_ATTEMPTS=5
 AUTH_LOCKOUT_MINUTES=15
-COOKIE_SECURE=false # Solo desarrollo local HTTP; omitir o fijar true en producción HTTPS
+COOKIE_SECURE=false # Solo `npm run dev` HTTP local; usar `true` en Docker y producción HTTPS
 
 # CORS / CSRF y Alertas (en prod: ALLOWED_ORIGINS=https://sgrai.inf.uach.cl, APP_WEB_URL=https://sgrai.inf.uach.cl)
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001,http://localhost:7001,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:7001
 TRUSTED_PROXY_HOPS=1
-SECURITY_ALERT_WEBHOOK_URL=
+SECURITY_ALERT_WEBHOOK_URL=                  # Debe ser HTTPS externo (no loopback/IP privada)
+SECURITY_ALERT_WEBHOOK_SECRET=               # Opcional: firma HMAC de alertas salientes
 
 # Antivirus ClamAV (en Docker se sobreescribe a grupo1_clamav:3310, ANTIVIRUS_ENABLED=true, ANTIVIRUS_FAIL_OPEN=false)
 CLAMAV_HOST=127.0.0.1
@@ -116,11 +128,16 @@ SMTP_PORT=9101
 SMTP_SECURE=false
 SMTP_FROM=Dirección de Gestión de Riesgos <no-reply@valdivia.cl>
 
-# Variables PostgreSQL local (en servidor se usa POSTGRES_USER=postgres + POSTGRES_APP_USER=sgrai_app)
+# Variables PostgreSQL local (en servidor se segregan 3 roles sin superusuario)
 POSTGRES_DB=sgrai
 POSTGRES_USER=sgrai
 POSTGRES_PASSWORD=sgrai_dev
 ```
+
+#### Variables Adicionales de Producción, Roles BD y Scripts Operativos (`api/`)
+- **Segregación de 3 roles PostgreSQL (`init-least-privilege.sql`):** `POSTGRES_APP_USER` (`sgrai_app`), `POSTGRES_APP_PASSWORD` (>= 16 chars, obligatorio), `POSTGRES_MIGRATOR_USER` (`sgrai_migrator`), `POSTGRES_MIGRATOR_PASSWORD` (>= 16 chars), `POSTGRES_MAINTENANCE_USER` (`sgrai_maintenance`), `POSTGRES_MAINTENANCE_PASSWORD` (>= 16 chars).
+- **Provisión efímera del primer Administrador (`npm run db:bootstrap-admin`):** `BOOTSTRAP_ADMIN_EMAIL` (`@valdivia.cl`), `BOOTSTRAP_ADMIN_RUT` (Módulo 11 válido), `BOOTSTRAP_ADMIN_PASSWORD` (cumple `PoliticaPasswordSchema`, distinta de dev), `BOOTSTRAP_ADMIN_NOMBRES`, `BOOTSTRAP_ADMIN_APELLIDOS`, `BOOTSTRAP_ADMIN_TELEFONO` (opcional E.164) y `BOOTSTRAP_ADMIN_FORCE_PASSWORD_CHANGE` (`true` por defecto). **Nunca deben guardarse en `.env`.**
+- **Respaldos nativos, FIM y retención (`api/scripts/ops/*.sh`):** `BACKUP_DIR` (`/var/backups/sgrai`), `BACKUP_GPG_RECIPIENT`, `REQUIRE_GPG_ENCRYPTION` (`true`), `INCLUDE_ENV_ENCRYPTED` (`false`), `BACKUP_OFFSITE_TARGET`, `RETENTION_DAYS` (`14`), `UPLOAD_DIR` (`/var/lib/sgrai/uploads`), `POSTGRES_BACKUP_USER`, `RTO_TARGET_SECONDS` (`7200`), `FIM_BASELINE_FILE` (`scripts/ops/.fim-baseline.sha256`).
 
 ### 2.2 Variables de los Frontends (`sgrai-web` y `sgrai-pwa`)
 
@@ -135,6 +152,11 @@ INTERNAL_PWA_URL=http://localhost:7001
 
 # Secreto compartido en servidor (proxy.ts) — DEBE ser idéntico al de api/.env (NUNCA usar NEXT_PUBLIC_)
 JWT_SECRET=<mismo-secreto-que-api/.env>
+
+# Protección contra Host Header Injection y rutas en producción (opcional en local)
+PUBLIC_APP_ORIGIN=https://sgrai.inf.uach.cl
+ALLOWED_HOSTS=sgrai.inf.uach.cl
+NEXT_PUBLIC_LOGIN_URL=/login                 # Solo sgrai-pwa
 
 # Teléfono municipal de emergencias e institucionales (solo sgrai-web)
 NEXT_PUBLIC_EMERGENCY_PHONE="632 288600"
@@ -167,39 +189,68 @@ Los tres repositorios implementan compilación multi-etapa sobre `node:24-alpine
 
 ### 4.1 Entorno de Desarrollo Local (`docker-compose.yml`)
 
-```bash
-# 1. Copiar .env.example a .env en los 3 repos y fijar el MISMO JWT_SECRET (openssl rand -base64 48)
-cp api/.env.example api/.env && cp web/.env.example web/.env && cp web-app/.env.example web-app/.env
-
-# 2. Levantar API + infraestructura (PostgreSQL, Redis, Mailpit, ClamAV)
-cd api && docker compose up -d --build
-
-# 3. Ejecutar migraciones y semillas desde el host
-npm run db:migrate && npm run db:seed
-
-# 4. Levantar sgrai-web y sgrai-pwa conectados a red_taller_software
-(cd ../web && docker compose up -d --build) &
-(cd ../web-app && docker compose up -d --build) &
-wait
-```
+1. **Preparar variables de entorno:**
+   ```bash
+   cp api/.env.example api/.env && cp web/.env.example web/.env && cp web-app/.env.example web-app/.env
+   # Generar e inyectar el MISMO JWT_SECRET en los 3 .env: openssl rand -base64 48
+   # Generar DATA_ENCRYPTION_KEY en api/.env: openssl rand -hex 32
+   ```
+2. **Modo Híbrido Recomendado (infraestructura en Docker + apps en host con hot-reload):**
+   ```bash
+   cd api && docker compose up -d postgres redis mailpit clamav
+   npm run db:migrate && npm run db:seed
+   npm run dev          # en api/ (:4001)
+   # En otras terminales: (cd web && npm run dev) y (cd web-app && npm run dev)
+   ```
+3. **Modo Docker Completo (todos los contenedores):**
+   ```bash
+   cd api && docker compose up -d --build
+   npm run db:migrate && npm run db:seed
+   (cd ../web && docker compose up -d --build) &
+   (cd ../web-app && docker compose up -d --build) &
+   wait
+   ```
 
 > [!NOTE]
-> `grupo1_backend` depende de `grupo1_clamav` con `condition: service_started`. En el primer arranque `grupo1_clamav` tarda ~60–120 s en cargar sus firmas; mientras no pase a `healthy`, la carga de adjuntos (`POST /api/evidencia/adjuntos`) rechazará archivos en modo *fail-closed* (`ANTIVIRUS_FAIL_OPEN=false`).
+> `grupo1_backend` depende de `grupo1_clamav` con `condition: service_started`. En el primer arranque `grupo1_clamav` tarda ~60–120 s en cargar sus firmas; mientras no pase a `healthy`, la carga de adjuntos (`POST /api/evidencia/adjuntos`) rechazará archivos en modo *fail-closed* (`ANTIVIRUS_FAIL_OPEN=false`). Asimismo, `api/docker-compose.yml` fija `NODE_ENV=production` y `COOKIE_SECURE=true` por defecto.
 
 ### 4.2 Servidor de Producción On-Premise (`docker-compose.server.yml`)
-En producción, los 3 repositorios consumen imágenes inmutables publicadas en GHCR (exigiendo `IMAGE_TAG` obligatorio sin valor por defecto), enlazan puertos exclusivamente en `127.0.0.1:*01`, habilitan Redis AOF (`--appendonly yes`), inicializan el usuario de mínimo privilegio `sgrai_app` (`./scripts/db/init-least-privilege.sql`) y aplican endurecimiento de contenedores (`cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `read_only: true`, `tmpfs: [/tmp]` en apps):
+En producción, los 3 repositorios consumen imágenes inmutables publicadas en GHCR (exigiendo `IMAGE_TAG` obligatorio sin valor por defecto), enlazan puertos exclusivamente en `127.0.0.1:*01`, habilitan Redis AOF (`--appendonly yes`), segregan los 3 roles PostgreSQL (`./scripts/db/init-least-privilege.sql`) y aplican endurecimiento de contenedores (`cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `read_only: true`, `tmpfs: [/tmp]` en apps):
 
+#### 4.2.1 Arranque Inicial desde Cero (Bootstrap de Producción)
 ```bash
+# 1. Crear red compartida y configurar .env en api/, web/ y web-app/
+#    (JWT_SECRET, DATA_ENCRYPTION_KEY, IMAGE_TAG, POSTGRES_PASSWORD, POSTGRES_APP_PASSWORD,
+#     POSTGRES_MIGRATOR_PASSWORD, POSTGRES_MAINTENANCE_PASSWORD, REDIS_PASSWORD, ALLOWED_ORIGINS)
 docker network inspect red_taller_software >/dev/null 2>&1 || docker network create red_taller_software
 
-docker compose -f api/docker-compose.server.yml pull
-docker compose -f web/docker-compose.server.yml pull
-docker compose -f web-app/docker-compose.server.yml pull
+# 2. Descargar imágenes y levantar infraestructura + servicios
+docker compose -f api/docker-compose.server.yml pull && docker compose -f api/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web/docker-compose.server.yml pull && docker compose -f web/docker-compose.server.yml up -d --remove-orphans
+docker compose -f web-app/docker-compose.server.yml pull && docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
 
-docker compose -f api/docker-compose.server.yml up -d --remove-orphans
-docker compose -f web/docker-compose.server.yml up -d --remove-orphans
-docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
+# 3. Aplicar roles PostgreSQL (sgrai_app, sgrai_migrator, sgrai_maintenance), ejecutar migraciones 001–006 y sellar privilegios tabla por tabla
+cd api
+MIGRATION_DATABASE_URL="postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:apply-privileges
+DATABASE_URL="postgresql://${POSTGRES_MIGRATOR_USER:-sgrai_migrator}:${POSTGRES_MIGRATOR_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:migrate
+DATABASE_URL="postgresql://${POSTGRES_MIGRATOR_USER:-sgrai_migrator}:${POSTGRES_MIGRATOR_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:migrate:status
+MIGRATION_DATABASE_URL="postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:apply-privileges
+
+# 4. Crear el primer ADMIN real por variables efímeras (NUNCA usar db:seed en producción)
+DATABASE_URL="postgresql://${POSTGRES_MIGRATOR_USER:-sgrai_migrator}:${POSTGRES_MIGRATOR_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" \
+  BOOTSTRAP_ADMIN_EMAIL="admin.dgrd@valdivia.cl" \
+  BOOTSTRAP_ADMIN_RUT="<RUT-VALIDO>" \
+  BOOTSTRAP_ADMIN_PASSWORD="<CLAVE-SEGURA>" \
+  BOOTSTRAP_ADMIN_NOMBRES="Administrador" \
+  BOOTSTRAP_ADMIN_APELLIDOS="DGRD" \
+  npm run db:bootstrap-admin
+
+# 5. Inicializar baseline FIM de archivos críticos
+./scripts/ops/verify-file-integrity.sh --init
 ```
+
+#### 4.2.2 Despliegue Incremental (Actualización de Versión)
+Para actualizaciones posteriores sobre un entorno ya inicializado, seguir el procedimiento de la Sección 6 (respaldo previo, actualización de `IMAGE_TAG`, `db:migrate`, `db:apply-privileges` y verificación FIM).
 
 ---
 
@@ -211,7 +262,7 @@ docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
 - En `sgrai-pwa`: `npm run api:generate` (`openapi-typescript http://localhost:4001/openapi.json -o src/types/api-generated.d.ts`).
 
 > [!IMPORTANT]
-> Cuando `NODE_ENV=production`, `GET /openapi.json` exige sesión autenticada de **Administrador** (`api/src/app/openapi.json/route.ts`). Para regenerar tipos localmente ejecuta `npm run dev` en `api/`.
+> Cuando `NODE_ENV=production`, `GET /openapi.json` exige sesión autenticada con el permiso RBAC `sistema:configuracion:leer` (`api/src/app/openapi.json/route.ts`). Para regenerar tipos localmente ejecuta `npm run dev` en `api/`.
 
 ### 5.2 Canal en Tiempo Real (Socket.IO + Redis Pub/Sub)
 - Ruta unificada en el mismo puerto HTTP de `sgrai-api`: `/api/socket.io/`.
@@ -260,13 +311,14 @@ cd /srv/sgrai
 docker compose -f api/docker-compose.server.yml pull && docker compose -f api/docker-compose.server.yml up -d --remove-orphans
 docker compose -f web/docker-compose.server.yml pull && docker compose -f web/docker-compose.server.yml up -d --remove-orphans
 docker compose -f web-app/docker-compose.server.yml pull && docker compose -f web-app/docker-compose.server.yml up -d --remove-orphans
-# 3. Ejecutar migraciones desde entorno controlado con Node/tsx y credenciales admin (no dentro de grupo1_backend)
-npm run db:migrate
-# 4. Re-aplicar privilegios mínimos de sgrai_app (incluye auditoría append-only y protección de kysely_migration)
-PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -p 5001 -U "$POSTGRES_USER" -d "${POSTGRES_DB:-sgrai}" \
-  -v app_user="${POSTGRES_APP_USER:-sgrai_app}" -f api/scripts/db/init-least-privilege.sql
-# 5. Solo en despliegue inicial: crear el primer Administrador real por variables de entorno efímeras
-BOOTSTRAP_ADMIN_EMAIL="..." BOOTSTRAP_ADMIN_RUT="..." BOOTSTRAP_ADMIN_PASSWORD="..." npm run db:bootstrap-admin
+# 3. Ejecutar migraciones como sgrai_migrator (nunca dentro de grupo1_backend) y verificar estado
+cd api
+DATABASE_URL="postgresql://${POSTGRES_MIGRATOR_USER:-sgrai_migrator}:${POSTGRES_MIGRATOR_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:migrate
+DATABASE_URL="postgresql://${POSTGRES_MIGRATOR_USER:-sgrai_migrator}:${POSTGRES_MIGRATOR_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:migrate:status
+# 4. Re-aplicar privilegios mínimos tabla por tabla (incluye auditoría append-only y protección de kysely_migration)
+MIGRATION_DATABASE_URL="postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@127.0.0.1:5001/${POSTGRES_DB:-sgrai}" npm run db:apply-privileges
+# 5. Validar integridad de archivos críticos (FIM)
+./scripts/ops/verify-file-integrity.sh --check
 ```
 
 ---
@@ -284,9 +336,27 @@ BOOTSTRAP_ADMIN_EMAIL="..." BOOTSTRAP_ADMIN_RUT="..." BOOTSTRAP_ADMIN_PASSWORD="
 ### 7.2 Respaldos Cifrados Nativos, Verificación Aislada, Integridad y Retención (`PCG-06` / `PCG-07`)
 - **Respaldo diario nativo (`api/scripts/ops/backup-db.sh`):** Ejecución nativa sin Docker mediante `pg_dump`/`pg_dumpall` (con `--format=custom --compress=9 --no-owner --no-acl`), cifrado GPG en *streaming* (`pipe` directo sin `.dump` en claro en disco), respaldo cifrado de `uploads/` y configuración/scripts críticos, manifiesto `SHA256SUMS`, permisos `600` y rotación de `14` días en `/var/backups/sgrai`.
 - **Verificación aislada (`api/scripts/ops/verify-restore.sh`):** Valida `SHA256SUMS` obligatorio, descifra en *streaming* hacia una base PostgreSQL temporal nativa con `--exit-on-error`, verifica conteo de tablas (`>= 41`), tablas críticas, integridad de `adjunto.url` vs archivos en `uploads/` y mide el RTO real antes de limpiar la BD temporal.
-- **Integridad de adjuntos (`api/scripts/ops/verify-file-integrity.sh`):** Recalcula SHA-256 de archivos en disco respecto a `adjunto.checksum_sha256` y detecta alteraciones o faltantes.
+- **Integridad de archivos críticos — FIM (`api/scripts/ops/verify-file-integrity.sh`):** Genera (`--init`) y verifica (`--check`) las sumas SHA-256 de archivos críticos del servidor (`package.json`, `next.config.ts`, `src/proxy.ts`, `src/lib/config/env.ts`, `scripts/db/init-least-privilege.sql`, `scripts/ops/backup-db.sh`, `scripts/ops/verify-restore.sh`, `scripts/ops/purge-retention.sql`) contra `scripts/ops/.fim-baseline.sha256`.
 - **Purga de retención y huérfanos (`api/scripts/ops/purge-retention.sql` y `purge-orphan-uploads.sh`):** Elimina `rate_limit_buckets` > 1 día, `jwt_revocados` > 1 día, `token_recuperacion_contrasena` > 7 días, `auditoria_seguridad` > 180 días y limpia archivos huérfanos en `uploads/` fuera de BD.
 - **Metas operativas:** **RPO <= 24 horas** · **RTO <= 2 horas**.
+
+### 7.3 Matriz de Scripts Operativos (`npm run` y `scripts/ops/`)
+
+| Comando / Script | Propósito | Rol BD / Permiso | Variables / Flags Requeridas | Apto en Producción |
+|---|---|---|---|---|
+| `npm run db:migrate` | Ejecuta migraciones pendientes (`001`–`006`) | `sgrai_migrator` o admin | `DATABASE_URL`, `MIGRATION_STATEMENT_TIMEOUT_MS` | Sí |
+| `npm run db:migrate:status` | Lista estado (`APLICADA` / `PENDIENTE`) | `sgrai_migrator` / `sgrai_app` | `DATABASE_URL` | Sí |
+| `npm run db:migrate:down -- --confirm` | Revierte la última migración | `sgrai_migrator` o admin | `DATABASE_URL`, flag `--confirm` obligatorio | Solo contingencia |
+| `npm run db:apply-privileges` | Crea roles y aplica matriz por tabla | `postgres` (admin BD) | `MIGRATION_DATABASE_URL`, `POSTGRES_APP_PASSWORD` (>= 16 chars) | Sí (obligatorio post-migrate) |
+| `npm run db:bootstrap-admin` | Crea el 1er `ADMIN` idempotente | `sgrai_migrator` o admin | `BOOTSTRAP_ADMIN_{EMAIL,RUT,PASSWORD,NOMBRES,APELLIDOS}` | Sí (solo bootstrap) |
+| `npm run db:purge-demo-users` | Audita/purga cuentas demo heredadas | `sgrai_migrator` o admin | `--dry-run` (auditar) / `--apply` (ejecutar) | Sí (saneamiento) |
+| `npm run db:seed` / `db:seed:base` | Pobla datos de desarrollo/QA | `sgrai` (dev) | Bloqueado si `NODE_ENV=production` | **No** |
+| `npm run arco:export` | Exporta datos personales de un titular | `sgrai_maintenance` o admin | `--rut <RUT> [--ticket <ID>]`, `DATA_ENCRYPTION_KEY` | Sí |
+| `npm run arco:anonymize` | Anonimiza registros ARCO | `sgrai_maintenance` o admin | `--rut <RUT> --ticket <ID> [--apply]` | Sí |
+| `./scripts/ops/backup-db.sh` | Respaldo nativo cifrado GPG (4 activos) | `postgres` / `BACKUP_USER` | `BACKUP_GPG_RECIPIENT`, `BACKUP_DIR`, `UPLOAD_DIR` | Sí |
+| `./scripts/ops/verify-restore.sh` | Prueba aislada de restauración y RTO | `postgres` | Ruta a `sgrai_backup_...`, `MIN_EXPECTED_TABLES=41` | Sí |
+| `./scripts/ops/verify-file-integrity.sh` | Monitoreo FIM sobre código/scripts críticos | Sistema de archivos | `--init` o `--check` | Sí |
+| `./scripts/ops/purge-orphan-uploads.sh` | Detecta/limpia archivos huérfanos en disco | `sgrai_maintenance` | `--apply` (sin flag opera en dry-run) | Sí |
 
 ---
 
@@ -319,9 +389,10 @@ BOOTSTRAP_ADMIN_EMAIL="..." BOOTSTRAP_ADMIN_RUT="..." BOOTSTRAP_ADMIN_PASSWORD="
 
 | Síntoma | Causa Probable | Mitigación Inmediata |
 |---|---|---|
-| **API aborta al arrancar** | `JWT_SECRET` faltante/legacy o falla `validarConfiguracionSeguridad()` en prod. | Verificar `JWT_SECRET` (`>= 32` chars, idéntico en 3 `.env`), `ALLOWED_ORIGINS`, `REDIS_URL` con clave y `MAIL_TRANSPORT=smtp`. |
+| **API aborta al arrancar** | `JWT_SECRET` o `DATA_ENCRYPTION_KEY` faltante/inválida, `COOKIE_SECURE=false` en prod, `DATABASE_URL` como `postgres` o falla `validarConfiguracionSeguridad()`. | Verificar `JWT_SECRET` (`>= 32` chars, idéntico en 3 `.env`), `DATA_ENCRYPTION_KEY` (32 bytes hex/base64), `COOKIE_SECURE=true`, `DATABASE_URL` con `sgrai_app`, `ALLOWED_ORIGINS` y `REDIS_URL`. |
 | **Adjuntos fallan tras levantar Docker** | `grupo1_clamav` aún cargando firmas (60–120 s). | Esperar estado `healthy`: `docker inspect --format='{{.State.Health.Status}}' grupo1_clamav`. |
 | **`403 CSRF_RECHAZADO`** | `Origin`/`Referer` fuera de `ALLOWED_ORIGINS` o `TRUSTED_PROXY_HOPS`. | Verificar `ALLOWED_ORIGINS=https://sgrai.inf.uach.cl` y cabeceras `X-Forwarded-Host` en Caddy. |
-| **Error `401`/`403` en `/openapi.json`** | En `NODE_ENV=production` exige sesión de Administrador. | Regenerar tipos localmente con `npm run dev` en `api/`. |
+| **Error `401`/`403` en `/openapi.json`** | En `NODE_ENV=production` exige sesión con permiso `sistema:configuracion:leer`. | Regenerar tipos localmente con `npm run dev` en `api/`. |
+| **Error `permission denied` en migración/app** | `db:migrate` corrió como `sgrai_app`, o faltó re-ejecutar `db:apply-privileges`. | Ejecutar `db:migrate` con `sgrai_migrator` y luego `npm run db:apply-privileges` como admin de BD. |
 | **Redis no responde** | Servicio detenido o contraseña incorrecta en `REDIS_URL`. | Verificar `REDISCLI_AUTH=<clave> redis-cli ping`; el rate-limit opera con fallback en `rate_limit_buckets` (PostgreSQL). |
 | **Regresión tras despliegue** | Bug en nueva imagen GHCR. | Fijar `IMAGE_TAG=sha-<previo>` en `.env` y ejecutar `docker compose -f <repo>/docker-compose.server.yml up -d --force-recreate`. |
