@@ -1,21 +1,21 @@
 # Informe de Pruebas Internas de Seguridad (`PCG-10A`) y Plan de Despliegue
 
-**Fecha de ejecución:** 19 de diciembre de 2026  
-**Ramas evaluadas:** `bugfix/correcciones-ciberseguridad` (`api`, `web`, `web-app`) y `feature/ciberseguridad-y-estandarizacion` (`docs`).
+**Fecha de ejecución:** 31 de diciembre de 2026  
+**Rama evaluada:** `develop` (`api`, `web`, `web-app`, `docs`).
 
 ---
 
 ## 1. Resumen de Resultados Verificados (`PCG-10A`)
 
-| Repositorio | Suite Unitaria / Regresión | Lint (`eslint`) | Typecheck (`tsc --noEmit`) | Build (`next build`) | `npm audit` |
+| Repositorio | Suite Unitaria / Regresión | Lint (`eslint`) | Typecheck (`tsc --noEmit`) | Build (`next build`) | `bash -n` / Otros |
 |---|---|---|---|---|---|
-| **`api/` (`sgrai-api`)** | **226 / 226** archivos (**2014 / 2014** pruebas pasando) | `0` errores | `0` errores | Exitoso | **`0` vulnerabilidades** |
-| **`web/` (`sgrai-web`)** | **230 / 230** archivos (**1894 / 1894** pruebas pasando) | `0` errores | `0` errores | Exitoso | **`0` vulnerabilidades** |
-| **`web-app/` (`sgrai-pwa`)** | **86 / 86** archivos (**605 / 605** pruebas pasando) | `0` errores | `0` errores | Exitoso | **`0` vulnerabilidades** |
+| **`api/` (`sgrai-api`)** | **223 / 223** archivos (**2.117 / 2.117** pruebas pasando) | `0` errores | `0` errores | Exitoso (Turbopack) | Scripts ops `bash -n` OK |
+| **`web/` (`sgrai-web`)** | **280 / 280** archivos (**2.174 / 2.174** pruebas pasando) | `0` errores | `0` errores | Exitoso (`next build --webpack`) | CSP con `nonce` dinámico |
+| **`web-app/` (`sgrai-pwa`)** | **96 / 96** archivos (**656 / 656** pruebas pasando) | `0` errores | `0` errores | Exitoso (`next build --webpack`) | CSP con `nonce` dinámico |
 
 Adicionalmente:
-- Validación sintáctica de scripts operativos: `bash -n api/scripts/ops/backup-db.sh` y `verify-restore.sh` → **OK (código 0)**.
-- Validación de secuencia contigua de migraciones Kysely (`secuencia_migraciones.test.ts`): **001–082 sin saltos ni sufijos duplicados**.
+- Validación sintáctica de scripts operativos nativos (sin Docker): `bash -n api/scripts/ops/backup-db.sh`, `verify-restore.sh`, `purge-orphan-uploads.sh` y `verify-file-integrity.sh` → **OK (código 0)**.
+- Validación de integridad de migraciones Kysely (`001`–`006`, incluyendo `006_integridad_auditoria.ts`): **OK**.
 
 ---
 

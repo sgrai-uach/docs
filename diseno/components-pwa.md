@@ -79,7 +79,7 @@ Catálogo dinámico de módulos y funcionalidades habilitadas en terreno filtrad
 
 ## 6. `<ToastProvider />` y `useToast`
 
-Sistema universal de alertas flotantes montado en la raíz (`layout.tsx`). Soporta `dedupKey` opcional (ventana de deduplicación de 3 segundos) vía `useToastOptional()` para evitar duplicados en terreno al confirmar o sincronizar acciones.
+Sistema universal de alertas flotantes montado en la raíz (`layout.tsx`). Soporta `dedupKey` opcional (ventana de deduplicación de 3 segundos) vía `useToastOptional()` para evitar duplicados en terreno al confirmar o sincronizar acciones. `ToastItem` muestra una barra de progreso plana (`3px`, `border-radius: 0px`) en el borde inferior que indica el tiempo restante antes de desaparecer y pausa la cuenta regresiva al interactuar (`hover`/`focus`).
 
 ---
 

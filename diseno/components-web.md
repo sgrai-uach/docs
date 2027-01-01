@@ -106,9 +106,9 @@ Ubicado en `src/components/layout/`, provee la estructura envolvente unificada p
 ### 3.1 Arquitectura del Shell
 - **`<AppShell />`:** Maneja el estado contraído/expandido de la barra lateral, renderiza `<AppHeader />`, `<AppSidebar />`, el contenedor principal de ancho acotado (`--container-max-width: 1400px`) y `<AppFooter />`.
 - **`<AppSidebar />`:** Menú lateral institucional (`#24252A`) con logotipo municipal blanco (`<MunicipalBrand />`) en cabecera, estructurado por grupos funcionales (*Operaciones*, *Estratégico*, *Administración*). Soporta colapsado compacto (`64px` a `240px`) y botón de salida al portal principal.
-- **`<AppHeader />`:** Franja superior limpia (`--color-primary-teal-dark: #1F4552` con borde inferior `#A0D0AD`), título dinámico del módulo activo (`getSectionTitle()`) y `<HeaderUserWidget />` a la derecha.
-- **`<MunicipalHeader />` y `<AuthHeader />`:** Cabeceras limpias para portal ciudadano y rutas `(auth)` respectivamente, incorporando `<MunicipalBrand />` con bajada DGRD (Forma 2, pág. 7 del Manual 2021).
-- **`<AppFooter />`:** Pie institucional unificado y plano (`#24252A`) con créditos de la Municipalidad de Valdivia y eslogan oficial en blanco.
+- **`<AppHeader />`:** Franja superior limpia (`--color-primary-teal-dark: #1F4552` con borde inferior `#A0D0AD`), título dinámico del módulo activo (`getSectionTitle()`) y, a la derecha, los controles utilitarios estandarizados (`<NotificacionesBellWidget />` y `<UiScaleWidget />`) junto a `<HeaderUserWidget />`.
+- **`<MunicipalHeader />` y `<AuthHeader />`:** Cabeceras limpias para portal ciudadano y rutas `(auth)` respectivamente, incorporando `<MunicipalBrand />` con bajada DGRD (Forma 2, pág. 7 del Manual 2021). En móvil (`<= 640px`), `<MunicipalHeader />` oculta la franja superior verde salvia (trasladando noticias y redes al footer) y compacta logo, título y botón de emergencias en una sola fila (~58px).
+- **`<AppFooter />`:** Pie institucional plano (`#24252A`) con tres variantes: `internal` (barra tipográfica compacta de `42px` en `AppShell`, sin imágenes diminutas), `citizen` (footer estructurado con `logo-slogan-blanco.png` legible a `68px` escritorio / `54px` móvil, emergencias, noticias, sitio oficial y redes sociales, sin mencionar `SGRAI`) y `public` (misma estructura para portada `/` y autenticación, incluyendo referencia `SGRAI`).
 
 ### 3.2 Ejemplo de Uso en Layouts de Ruta
 ```tsx
@@ -124,7 +124,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
 ## 4. Notificaciones Flotantes (`ToastProvider` y `useToast`)
 
-Ubicado en `src/components/ui/Toast/`, provee un sistema universal de alertas flotantes (toasts) montado en la raíz de la aplicación (`src/app/layout.tsx`).
+Ubicado en `src/components/ui/Toast.tsx` (junto a `ToastItem.tsx`), provee un sistema universal de alertas flotantes (toasts) montado en la raíz de la aplicación (`src/app/layout.tsx`).
+
+- **Sincronización con Centro de Notificaciones (`<NotificacionesBellWidget />`):** Cuando existe una sesión autenticada, toda notificación mostrada mediante `showToast` / `showSuccess` / `showError` / `showWarning` / `showInfo` se persiste automáticamente en `notificacion_operativa` vía `POST /api/notificaciones` (salvo que se indique `persistirEnCentro: false`) y actualiza en vivo la campanita de `AppHeader`. Asimismo, las notificaciones originadas en backend que llegan por Socket.IO (`notificacion:nueva` con `origen !== 'TOAST_WEB'`) se muestran en pantalla como toast flotante sin duplicar su registro.
+- **Indicador de desaparición (`ToastItem`):** Incorpora una barra de progreso plana (`3px`, `border-radius: 0px`) en el borde inferior con color semántico según severidad (`success`, `error`, `warning`, `info`) que disminuye linealmente según `durationMs` y se pausa al posicionar el puntero (`hover`) o enfocar con teclado (`focus`).
 
 ### 4.1 Métodos Disponibles
 ```tsx
@@ -133,7 +136,7 @@ const { showSuccess, showError, showWarning, showInfo } = useToast();
 
 ### 4.2 Ejemplo de Uso
 ```tsx
-import { useToast } from '@/components/ui/Toast/ToastProvider';
+import { useToast } from '@/components/ui/Toast';
 
 export default function MiComponente() {
   const { showError, showSuccess } = useToast();
